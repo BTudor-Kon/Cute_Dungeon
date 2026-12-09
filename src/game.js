@@ -52,14 +52,55 @@ function groupDice(list) {
   return [...g].map(([faces, n]) => `${n}x ${faces}`);
 }
 
+
+// Desen mic al hărții, ca omul să vadă cum arată fiecare mod (nu doar text).
+const ZONE_COL = { 1: '#5fa845', 2: '#7aa7d6', 3: '#9a5fc0' };
+function miniMap(m) {
+  const px = 13;
+  if (m.free) {
+    const N = 13, cells = [];
+    const sd = [['#ffd23c', 'to top'], ['#4a8cff', 'to right'], ['#5fd47a', 'to bottom'], ['#f05050', 'to left']];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const inP = r >= 5 && r <= 7 && c >= 5 && c <= 7;
+      let st = '';
+      if (inP) {
+        const g = [];
+        if (r === 7) g.push(`linear-gradient(${sd[0][1]}, ${sd[0][0]}, transparent)`);
+        if (c === 5) g.push(`linear-gradient(${sd[1][1]}, ${sd[1][0]}, transparent)`);
+        if (r === 5) g.push(`linear-gradient(${sd[2][1]}, ${sd[2][0]}, transparent)`);
+        if (c === 7) g.push(`linear-gradient(${sd[3][1]}, ${sd[3][0]}, transparent)`);
+        g.push('linear-gradient(#e1d2b4,#e1d2b4)');
+        st = `background:${g.join(',')}`;
+      } else {
+        const d = Math.max(Math.abs(r - 6), Math.abs(c - 6));
+        const near = (r + c * 3) % 5 !== 0 && d <= 3 && !((r * 7 + c * 5) % 4 === 0 && d > 2);
+        st = near ? `background:${ZONE_COL[d <= 2 ? 1 : 2]}` : 'background:transparent';
+        if (d === 4 && (r * 3 + c) % 3 === 0) st = `background:${ZONE_COL[3]}`;
+      }
+      cells.push(`<i style="${st}"></i>`);
+    }
+    return `<div class="mini" style="grid-template-columns:repeat(${N},${px}px)">${cells.join('')}</div>`;
+  }
+  const N = GRID_N, cells = [];
+  const starts = new Map(m.starts.map((s, i) => [`${s.r},${s.c}`, COLORS[i]]));
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const k = `${r},${c}`;
+    let inner = '';
+    if (r === MID && c === MID) inner = '<b class="dr">D</b>';
+    else if (starts.has(k)) inner = `<b class="st" style="background:${starts.get(k)}"></b>`;
+    cells.push(`<i style="background:${ZONE_COL[m.zoneAt(r, c)]}">${inner}</i>`);
+  }
+  return `<div class="mini" style="grid-template-columns:repeat(${N},${px}px)">${cells.join('')}</div>`;
+}
+
 function renderSelect() {
   const mr = $('mode-row');
   mr.innerHTML = '';
   Object.values(MODES).forEach((m) => {
     const b = document.createElement('button');
-    b.textContent = m.short;
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
-    b.onclick = () => { SEL.mode = m.id; SEL.picks = []; renderSelect(); };
+    b.innerHTML = `${miniMap(m)}<span class="mname">${m.short}</span>`;
+    b.onclick = () => { SEL.mode = m.id; renderSelect(); };
     mr.appendChild(b);
   });
   $('mode-desc').textContent = MODES[SEL.mode].desc;
