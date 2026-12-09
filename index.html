@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cute Dungeon - prototip</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <!-- Ecranul 1: alegi personajul -->
+  <section id="select-screen" class="screen">
+    <h1>Cute Dungeon</h1>
+    <p class="subtitle">Alege-ți personajul. Întoarce cartea ca să vezi cealaltă față.</p>
+    <div id="class-list"></div>
+  </section>
+
+  <!-- Ecranul 2: jocul -->
+  <section id="game-screen" class="screen hidden">
+    <div id="board-wrap"><div id="board"></div></div>
+    <aside id="panel">
+      <div id="hero">
+        <img id="hero-img" alt="">
+        <div>
+          <div id="hero-name"></div>
+          <div id="hero-class"></div>
+          <div id="lives"></div>
+        </div>
+      </div>
+      <div id="stats"></div>
+      <div id="turn-info"></div>
+      <h3>Plăcile din mână</h3>
+      <div id="hand"></div>
+      <div class="hint">Alege o placă, apoi apasă pe un loc verde de pe hartă. Rotești cu <b>R</b>, clic dreapta sau butonul ⟳.</div>
+      <button id="discard-btn" class="hidden">Nu pot pune nimic: aruncă placa aleasă</button>
+      <h3>Jurnal</h3>
+      <div id="log"></div>
+    </aside>
+  </section>
+
+  <!-- Fereastra pentru monștri, comori, mesaje -->
+  <div id="modal" class="hidden"><div id="modal-box"></div></div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>

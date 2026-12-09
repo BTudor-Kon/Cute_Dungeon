@@ -2,7 +2,16 @@
 
 Prototip de joc de masă, jucat în browser. Stil pixel art, jucători ocazionali 16+, un fel de Carcassonne cu monștri.
 
-Starea acum: **doar regulile sunt scrise** (acest fișier și `src/rules.js`). Jocul în browser nu e început.
+Starea acum: **prototip jucabil în browser** (doar pe calculator, 1 jucător). Lupta e deocamdată simplă, vrăjile nu au încă efect.
+
+## Cum joci prototipul
+
+1. Deschide `index.html` printr-un server (de exemplu GitHub Pages). Dacă îl deschizi direct ca fișier, browserul îl blochează.
+2. Alegi personajul (butonul „Întoarce” arată cealaltă față a cărții).
+3. În dreapta ai 3 plăci în mână. Apeși pe una, o rotești (tasta **R**, clic dreapta pe hartă sau butonul ⟳) și o pui pe un loc verde de pe hartă.
+4. O placă se poate pune doar lângă alta, cu drumurile potrivite, și trebuie să lase măcar un drum deschis (ca harta să nu se blocheze).
+5. După ce pui placa, explorezi ce e pe ea: monstru, comoară, fântână sau nimic.
+6. Harta are 13 x 13 locuri: jos Pădurea (zona 1), la mijloc Muntele (zona 2), sus Peștera (zona 3). După 5 plăci puse în Peșteră tragi bârlogul Dragonului. Îl învingi și ai câștigat.
 
 ## Ideea
 
@@ -56,6 +65,16 @@ Dacă **nu reușești**: întorci cartea și te lupți cu el cu vrăjile tale. D
 
 Comorile dau bonusuri permanente (câte unul din: o luptă în plus, energie, zar, daune brute, viață).
 
+## Ce e provizoriu în prototip (de schimbat după ce hotărâm)
+
+- **Lupta**: dacă monstrul nu se lasă îmblânzit, aruncați din nou zarurile, la fel ca la îmblânzire. Câștigi = primești o vrajă. Pierzi = pierzi 1 viață.
+- **Vrăjile** sunt doar un număr, nu fac nimic încă.
+- **Bossul** (Dragonul): 4 fix + 5 zaruri, nu poate fi îmblânzit. Dacă pierzi, rămâne pe hartă și îl poți ataca din nou (apeși pe el).
+- **Comorile** dau la întâmplare: +1 viață, +1 zar, +1 daune (la fiecare aruncare), +1 energie (o mutare în plus pe tură, maximum 2) sau o luptă în plus (repeți o luptă pierdută).
+- **Ce găsești pe o placă**: pe drumuri 45% monstru, 12% comoară, 4% fântână; la fundături 50% comoară, 35% monstru. Castelele vindecă, peștera din zona 2 are mereu comoară.
+- **Zarurile peste 6**: fiecare zar în plus devine bonus fix (+1 în zona 2, +3 în zona 3).
+- Plăcile trase sunt din cea mai înaltă zonă la care ai ajuns. Dacă o pui în altă zonă, primește desenul zonei aceleia.
+
 ## Ce nu e hotărât încă
 
 - Vrăjile și lupta: câte sloturi, cum funcționează cele 5 niveluri de cost, ce face fiecare vrajă.
@@ -65,6 +84,10 @@ Comorile dau bonusuri permanente (câte unul din: o luptă în plus, energie, za
 
 ## Fișiere
 
+- `index.html`: pagina jocului.
+- `src/game.js`: jocul (harta, plăcile, monștrii, turele).
+- `src/tiles.js`: plăcile (ce drumuri are fiecare) și monștrii pe zone.
 - `src/rules.js`: regulile de mai sus ca date (clase, zaruri, zone), folosit de joc.
+- `src/style.css`: cum arată.
 - `tools/odds.py`: calculează șansele de îmblânzire.
-- Imaginile (personaje, monștri, plăci) sunt pe calculatorul lui Tudor, în `Agent Hollow\Projects\Board Game`, nu sunt încă în repository.
+- `assets/`: imaginile micșorate pentru web (originalele sunt pe calculatorul lui Tudor, în `Agent Hollow\Projects\Board Game`). S-au folosit plăcile din `tillings` (2.x, 4.x, 6.x), nu cele din `new Tiles`.
