@@ -105,7 +105,7 @@ function renderSelect() {
   });
   $('mode-desc').textContent = MODES[SEL.mode].desc;
   const cr = $('count-row');
-  cr.innerHTML = '<span>Câți jucători?</span>';
+  cr.innerHTML = '<span>Players</span>';
   for (let i = 1; i <= 4; i++) {
     const b = document.createElement('button');
     b.textContent = i;
@@ -116,7 +116,7 @@ function renderSelect() {
   const k = SEL.picks.length + 1;
   $('select-title').textContent = SEL.n === 1
     ? 'Alege-ți personajul.'
-    : `Jucătorul ${k} din ${SEL.n}: alege-ți personajul.`;
+    : `Player ${k} din ${SEL.n}: alege-ți personajul.`;
   const list = $('class-list');
   list.innerHTML = '';
   for (const [ck, cls] of Object.entries(CLASSES)) {
@@ -179,7 +179,7 @@ function startGame(picks, modeId) {
   $('select-screen').classList.add('hidden');
   $('game-screen').classList.remove('hidden');
   $('log').innerHTML = '';
-  log(`Modul ${mode.name}. ` + (n === 1 ? `Ești ${picks[0].ch.label}.` : `${n} jucători.`));
+  log(`Modul ${mode.name}. ` + (n === 1 ? `Ești ${picks[0].ch.label}.` : `${n} players.`));
   render();
   if (mode.free) arrowSetup();
 }
@@ -220,7 +220,7 @@ function arrowSetup() {
     const giver = S.players[i], taker = S.players[(i + 1) % S.n];
     const hand = [0, 1, 2].map(() => ({ kind: deck.pop(), color: cols.pop() }));
     const gname = SIDES[giver.side].name, tname = SIDES[taker.side].name;
-    showModal(`<h2>Tura 0: săgeți</h2><p class="info">Jucătorul ${giver.idx + 1} (<b>${gname}</b>) a tras 3 săgeți.<br>Alege una pentru jucătorul ${taker.idx + 1} (<b>${tname}</b>). Celelalte două se aruncă.</p>`,
+    showModal(`<h2>Tura 0: săgeți</h2><p class="info">Player ${giver.idx + 1} (<b>${gname}</b>) a tras 3 săgeți.<br>Alege una pentru Player ${taker.idx + 1} (<b>${tname}</b>). Celelalte două se aruncă.</p>`,
       [], true);
     const box = document.querySelector('#modal-box .buttons');
     box.className = 'arrow-btns';
@@ -656,7 +656,7 @@ function bossBeaten(m, bk, res) {
   S.board.get(bk).defeated = true;
   P.trophies++;
   S.bossesDefeated++;
-  log(`Boss învins! (${S.bossesDefeated}/${S.bossNeed}). Trofeu pentru jucătorul ${P.idx + 1}.`);
+  log(`Boss învins! (${S.bossesDefeated}/${S.bossNeed}). Trofeu pentru Player ${P.idx + 1}.`);
   if (S.bossesDefeated >= S.bossNeed) {
     res.textContent = `L-ai învins pe ${m.name}! Jocul s-a terminat.`;
     S.over = true;
@@ -710,7 +710,7 @@ function afterMove() {
 
 function showTurnModal() {
   const P = cp();
-  showModal(`<h2>Rândul jucătorului ${P.idx + 1}</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
+  showModal(`<h2>Rândul lui Player ${P.idx + 1}</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
     [['Gata, începem', () => { hideModal(); render(); }]]);
 }
 
@@ -757,7 +757,7 @@ function defeat() {
 
 function victory() {
   const winners = S.players.filter((p) => p.trophies > 0);
-  const names = winners.map((p) => `Jucătorul ${p.idx + 1} (${p.ch.label})`).join(' și ');
+  const names = winners.map((p) => `Player ${p.idx + 1} (${p.ch.label})`).join(' și ');
   showModal(`<h2>${winners.length > 1 ? 'Au câștigat!' : (S.n > 1 ? 'A câștigat!' : 'Ai câștigat!')}</h2>
     <div style="display:flex;gap:12px;justify-content:center">${winners.map((p) => `<img src="${p.img}" style="width:130px;border-radius:12px;border:4px solid ${p.color}">`).join('')}</div>
     <p class="info"><b>${names}</b><br>Boși învinși: ${S.bossesDefeated}, în <b>${S.turn}</b> ture.</p>`,
@@ -897,9 +897,9 @@ function renderPanel() {
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
-    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>J${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
+    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>P${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
   $('hero-img').src = P.img;
-  $('hero-name').textContent = (S.n > 1 ? `Jucătorul ${P.idx + 1}: ` : '') + P.ch.label;
+  $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.ch.label;
   $('hero-class').textContent = `Clasa ${P.classKey} · ${P.gender === 'female' ? 'femeie' : 'bărbat'}`;
   const ml = maxLives(P);
   $('lives').innerHTML = Array.from({ length: ml }, (_, i) =>
@@ -965,7 +965,7 @@ function rotateSelected() {
 
 function log(text) {
   const d = document.createElement('div');
-  d.textContent = S && S.n > 1 && S.players ? `[J${cp().idx + 1}] ${text}` : text;
+  d.textContent = S && S.n > 1 && S.players ? `[P${cp().idx + 1}] ${text}` : text;
   $('log').prepend(d);
 }
 

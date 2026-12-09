@@ -188,3 +188,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .arena .side.winner img { box-shadow: 0 0 22px #ffd36b; }
 @keyframes dieshake { 0% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(12deg) translateY(-5px); } 100% { transform: rotate(-12deg) translateY(0); } }
 @keyframes sidebob { 0% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: translateX(-3px); } }
+/* Ecranul de start mai mic (60%) și cu mai mult aer între rânduri */
+#select-screen { zoom: .6; }
+#select-screen h1 { margin-bottom: 36px; }
+#select-screen .subtitle { margin: 36px 0 44px; }
+#select-screen .mode-title { margin: 44px 0 14px; }
