@@ -148,3 +148,18 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .char-card .choose { width: 100%; }
 .char-card.taken { opacity: .5; }
 .cell .badge.boss { right: 15%; bottom: 15%; width: 70%; height: 70%; }
+
+/* Moduri, End turn, butoane noi */
+#mode-row { display: flex; gap: 12px; justify-content: center; margin: 8px 0 4px; }
+.mode-btn { padding: 10px 18px; font-size: 17px; }
+.mode-btn.active { background: #e8a93a; color: #3a2210; border-color: #fff4d6; }
+.mode-desc { max-width: 760px; margin: 4px auto 12px; font-size: 14px; opacity: .9; }
+#endturn-box { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); z-index: 3; text-align: center; }
+#endturn-btn { font-size: 18px; padding: 12px 20px; }
+#timer { margin-top: 8px; font-weight: bold; font-size: 15px; text-shadow: 0 2px 4px #000; min-height: 20px; }
+#extra-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+#extra-btns button { width: 100%; }
+.cell.plaza { border: 1px solid rgba(60, 40, 20, .5); }
+.arrow-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.arrow-card { width: 120px; padding: 10px 6px; border-radius: 10px; font-size: 15px; background: #fff4dc; color: #3a2210; border: 4px solid var(--ac); cursor: pointer; box-shadow: 0 3px 0 #3d1d0c; }
+.arrow-card .big { font-size: 38px; display: block; }
