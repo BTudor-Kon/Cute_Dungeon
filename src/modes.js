@@ -30,21 +30,21 @@ export const SIDE_ORDER = { 1: [0], 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
 
 export const MODES = {
   rings: {
-    id: 'rings', name: 'Cercuri', short: '1. Cercuri',
-    desc: 'Harta 13 x 13, zonele sunt cercuri: marginea, apoi mijlocul, apoi centrul cu Dragonul. Start de la mijlocul laturilor.',
+    id: 'rings', name: 'Pătrat', short: 'Pătrat',
+    desc: 'Harta 13 x 13, zonele sunt pătrate unul în altul: marginea, apoi mijlocul, apoi centrul cu Dragonul. Start de la mijlocul laturilor.',
     N: GRID_N, free: false,
     zoneAt: (r, c) => { const k = Math.max(Math.abs(r - MID), Math.abs(c - MID)); return k >= 5 ? 1 : k >= 3 ? 2 : 3; },
     starts: MID_STARTS,
   },
   diamond: {
-    id: 'diamond', name: 'Romb din colțuri', short: '2. Romb',
+    id: 'diamond', name: 'Romb din colțuri', short: 'Romb',
     desc: 'Harta 13 x 13, startul din colțuri. Zonele cresc în romb spre centru, iar centrul (zona 3) e mai mare. Dragonul e în mijloc.',
     N: GRID_N, free: false,
     zoneAt: (r, c) => { const k = Math.min(r, GRID_N - 1 - r) + Math.min(c, GRID_N - 1 - c); return k <= 3 ? 1 : k <= 7 ? 2 : 3; },
     starts: CORNER_STARTS,
   },
   free: {
-    id: 'free', name: 'Liber cu săgeți', short: '3. Liber',
+    id: 'free', name: 'Liber cu săgeți', short: 'Liber',
     desc: 'Hartă fără margini, pornește dintr-un pătrat 3x3 în mijloc. Săgețile decid de unde începe fiecare. Treci singur la zona următoare. Sunt mai multe bossuri.',
     N: FREE_N, free: true,
   },
