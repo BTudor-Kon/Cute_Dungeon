@@ -246,3 +246,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .char-card .g.m.active { background: #2879e4; border-color: #9cc4ff; }
 .char-card .choose.mine { color: #fff; font-weight: 800; font-size: 20px; border-color: #fff4d6; }
 .char-card.chosen { outline: 4px solid var(--pc, #ffd36b); box-shadow: 0 0 18px var(--pc, #ffd36b); }
+
+/* Cartea aleasă: conturul e în interior, ca să nu pară că se mărește */
+.char-card.chosen { outline: none; box-shadow: inset 0 0 0 5px var(--pc, #ffd36b); }
