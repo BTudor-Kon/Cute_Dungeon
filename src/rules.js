@@ -8,30 +8,31 @@ export const HAND_SIZE = 3; // plăci in mana
 export const TILE_CM = 5; // marimea fizica a unei placi
 export const MAP_CM = 65; // marimea fizica a hartii
 
+// Imaginile sunt in assets/characters/ (micsorate pentru web).
 // Clase: A / B / C. Fiecare personaj e o carte cu doua fete (femeie / barbat).
 export const CLASSES = {
   A: {
     lives: 4, moves: 1,
     dice: [[3, 2, 1, 1, 0, 0]], // 1 zar
     characters: [
-      { name: 'warrior', female: 'warrior 05.png', male: 'warrior 08.png' },
-      { name: 'vampire', female: 'vampire 04.png', male: 'vampire 05.png' },
+      { name: 'warrior', label: 'Războinic', female: 'warrior_05.jpg', male: 'warrior_08.jpg' },
+      { name: 'vampire', label: 'Vampir', female: 'vampire_04.jpg', male: 'vampire_05.jpg' },
     ],
   },
   B: {
     lives: 3, moves: 1,
     dice: [[2, 1, 1, 1, 0, 0], [2, 1, 1, 1, 0, 0]], // 2 zaruri
     characters: [
-      { name: 'fairy', female: 'fairy 01.png', male: 'fairy 05.png' },
-      { name: 'witch', female: 'witch 06.6.png', male: 'witch 09 wizzard.png' },
+      { name: 'fairy', label: 'Zână', female: 'fairy_01.jpg', male: 'fairy_05.jpg' },
+      { name: 'witch', label: 'Vrăjitoare', female: 'witch_06.6.jpg', male: 'witch_09_wizzard.jpg' },
     ],
   },
   C: {
     lives: 2, moves: 1,
     dice: [[1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 0, 0]], // 3 zaruri
     characters: [
-      { name: 'druid', female: 'druid 02.png', male: 'druid 05.png' },
-      { name: 'wolf', female: 'wolf 3.png', male: 'wolf 4 boy.png' },
+      { name: 'druid', label: 'Druid', female: 'druid_02.jpg', male: 'druid_05.jpg' },
+      { name: 'wolf', label: 'Lup', female: 'wolf_3.jpg', male: 'wolf_4_boy.jpg' },
     ],
   },
 };
