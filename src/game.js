@@ -139,10 +139,10 @@ function renderSelect() {
       <div class="class-stats">${cls.lives} vieți · ${cls.moves} mutare pe tură<br>Zaruri: ${groupDice(cls.dice).map((t) => `<span class="die-chip">${t}</span>`).join(' ')}</div>
       <div class="class-cards"></div>`;
     const cards = col.querySelector('.class-cards');
-    for (const ch of cls.characters) {
+    for (const [ci, ch] of cls.characters.entries()) {
       const taken = SEL.picks.find((p) => p.ch === ch);
       const takenByOther = !taken && SEL.picks.length >= SEL.n;
-      let gender = taken ? taken.gender : 'female';
+      let gender = taken ? taken.gender : (ci === 0 ? 'female' : 'male');
       const card = document.createElement('div');
       card.className = 'char-card' + (taken ? ' chosen' : '');
       const draw = () => {

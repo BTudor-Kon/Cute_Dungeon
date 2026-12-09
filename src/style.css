@@ -208,8 +208,34 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .char-card button { font-size: 16px; }
 .char-card .g { filter: grayscale(.85); opacity: .65; background: #cdbfa6; color: #6e604d; border-color: #a99a80; }
 .char-card .g.active { filter: none; opacity: 1; color: #fff4ec; }
-.char-card .g.f.active { background: #b97a82; border-color: #e3b9bd; }
-.char-card .g.m.active { background: #5f819e; border-color: #aac4d9; }
+.char-card .g.f.active { background: #d9778a; border-color: #f6c6cf; }
+.char-card .g.m.active { background: #4a85bd; border-color: #b4d2ec; }
 .char-card.chosen { outline: 4px solid #ffd36b; box-shadow: 0 0 18px #ffd36b; }
-#start-btn { margin: 18px auto 24px; display: block; font-size: 22px; padding: 12px 46px; background: #3f9a52; border-color: #bfe8c6; }
+#start-btn { margin: 64px auto 40px; display: block; font-size: 26px; padding: 14px 55px; background: #3f9a52; border-color: #bfe8c6; }
 #start-btn:disabled { background: #6d6258; border-color: #8f8374; opacity: .55; cursor: not-allowed; }
+/* Start: roșu cu contur auriu în stil D&D (dublu chenar, relief) */
+#start-btn {
+  background: linear-gradient(#d23a2e, #8e1710); color: #fff1cf; text-shadow: 0 2px 0 #4a0a06; letter-spacing: 2px; font-weight: bold;
+  border: 3px solid #f1c25a; border-radius: 10px;
+  box-shadow: 0 0 0 3px #6b4a12, 0 0 0 5px #f1c25a, 0 0 0 7px #4a3008, inset 0 2px 0 rgba(255, 220, 160, .45), inset 0 -4px 0 rgba(60, 0, 0, .5), 0 8px 18px #000;
+}
+#start-btn:hover:not(:disabled) { outline-color: #ffd96b; background: linear-gradient(#e64a3c, #a31c14); box-shadow: 0 0 0 3px #6b4a12, 0 0 0 5px #ffd96b, 0 0 0 7px #4a3008, inset 0 2px 0 rgba(255, 220, 160, .6), inset 0 -4px 0 rgba(60, 0, 0, .5), 0 0 22px #ffb81c; }
+#start-btn:disabled { background: #6d6258; border-color: #8f8374; box-shadow: 0 0 0 3px #3f372f, 0 0 0 5px #8f8374; text-shadow: none; }
+/* Start: ornamente în plus (colțuri și romburi aurii), săgeată mai mică */
+#start-btn { position: relative; padding: 14px 70px; outline: 2px solid #8a5f16; outline-offset: 9px; }
+#start-btn .arr { font-size: .55em; vertical-align: middle; margin-left: 4px; }
+#start-btn::before, #start-btn::after {
+  content: '❖'; position: absolute; top: 50%; transform: translateY(-50%); font-size: 22px; color: #ffd96b; text-shadow: 0 0 6px #b37a10, 0 2px 0 #4a3008; letter-spacing: 0;
+}
+#start-btn::before { left: 16px; }
+#start-btn::after { right: 16px; }
+#start-btn:disabled::before, #start-btn:disabled::after { color: #9a8e7e; text-shadow: none; }
+#start-btn:disabled { outline-color: #5a5044; }
+
+/* Textul de sub hărți: mai jos, aliniat stânga-dreapta pe lățimea celor 3 pătrate */
+#mode-box { display: inline-block; }
+#mode-desc { width: 0; min-width: 100%; margin: 22px 0 0; text-align: justify; text-align-last: center; }
+/* Mai puțin contur auriu pe Start: un singur inel subțire */
+#start-btn { outline: none; border-width: 2px; box-shadow: 0 0 0 2px #5a3d0e, 0 0 0 4px #f1c25a, inset 0 2px 0 rgba(255, 220, 160, .45), inset 0 -4px 0 rgba(60, 0, 0, .5), 0 8px 18px #000; }
+#start-btn:hover:not(:disabled) { box-shadow: 0 0 0 2px #5a3d0e, 0 0 0 4px #ffd96b, inset 0 2px 0 rgba(255, 220, 160, .6), inset 0 -4px 0 rgba(60, 0, 0, .5), 0 0 20px #ffb81c; }
+#start-btn:disabled { box-shadow: 0 0 0 2px #3f372f, 0 0 0 4px #8f8374; }
