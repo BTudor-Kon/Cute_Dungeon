@@ -34,14 +34,20 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Ecranul de joc */
 #game-screen { display: flex; height: 100%; }
-#board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+#board-wrap {
+  flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: #2b2118 url('../assets/background.jpg') center / cover no-repeat;
+}
+#view-btn { position: absolute; left: 12px; top: 12px; z-index: 3; }
+#board.table-view { background: rgba(25, 16, 8, .18); border: none; box-shadow: none; border-radius: 0; cursor: zoom-in; }
+#board.table-view .cell { border-color: rgba(255, 230, 180, .12); }
 #board {
   position: relative; display: grid; gap: 0;
   background: rgba(25, 16, 8, .78); border: 6px solid #6b4020; border-radius: 10px;
   box-shadow: 0 10px 40px rgba(0,0,0,.7);
 }
 .cell { position: relative; border: 1px solid rgba(255, 230, 180, .07); }
-.cell.locked { background: rgba(0, 0, 0, .45); }
+.cell.locked { background: rgba(0, 0, 0, .5); }
 .cell.valid { background: rgba(80, 220, 110, .28); outline: 2px solid rgba(120, 255, 150, .7); outline-offset: -2px; cursor: pointer; }
 .cell.valid:hover { background: rgba(80, 220, 110, .5); }
 .cell img.tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -65,10 +71,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #hero { display: flex; gap: 12px; align-items: center; }
 #hero-img { width: 96px; height: 120px; object-fit: cover; border-radius: 10px; border: 2px solid #ffd36b; }
 #hero-name { font-size: 20px; font-weight: bold; }
-#hero-class { font-size: 13px; opacity: .85; margin-bottom: 6px; }
-#lives { font-size: 22px; letter-spacing: 2px; }
-#stats { margin-top: 10px; font-size: 14px; line-height: 1.6; }
-#stats .dice-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
+#hero-class { font-size: 13px; opacity: .85; }
+
+
+
 .die-chip { font-size: 11px; background: #f6ead2; color: #3a2210; border-radius: 5px; padding: 1px 5px; }
 .die-chip.pet { background: #b6e3a8; }
 #turn-info { margin-top: 8px; padding: 8px; background: rgba(255, 211, 107, .12); border-radius: 8px; font-size: 14px; }
@@ -108,3 +114,37 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .result { font-size: 22px; font-weight: bold; margin-top: 10px; }
 .result.win { color: #1f7a2e; }
 .result.lose { color: #a11; }
+
+/* Panou nou */
+#players { display: flex; gap: 8px; margin-bottom: 10px; }
+.pchip { position: relative; width: 52px; text-align: center; font-size: 11px; opacity: .6; }
+.pchip img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; border: 3px solid var(--pc); display: block; margin: 0 auto 2px; }
+.pchip.current { opacity: 1; }
+.pchip.current img { box-shadow: 0 0 10px var(--pc); }
+#hero-img { border-color: var(--pc, #ffd36b); }
+.row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 28px; }
+.rl { width: 92px; font-size: 13px; opacity: .8; }
+#lives, #moves, #energy { font-size: 22px; letter-spacing: 2px; }
+.boot.used { opacity: .25; }
+.edot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #3d8bff; border: 2px solid #bcd8ff; margin-right: 4px; opacity: .45; }
+.enum { font-size: 13px; letter-spacing: 0; opacity: .7; margin-left: 4px; }
+#dice-row { margin-top: 10px; font-size: 14px; }
+#dice-row .dice-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.slots { display: flex; gap: 8px; flex-wrap: wrap; }
+.slot { width: 72px; min-height: 66px; border-radius: 10px; border: 2px dashed rgba(255, 220, 160, .35); text-align: center; font-size: 11px; padding: 4px 2px; }
+.slot.full { border-style: solid; border-color: #b98a3a; background: rgba(255, 211, 107, .1); }
+.slot .si { font-size: 26px; display: block; line-height: 1.2; }
+.slot img { width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto; }
+.slot.empty { opacity: .45; display: flex; align-items: center; justify-content: center; }
+#modal-box .buttons.wrap { flex-wrap: wrap; }
+
+/* Ecranul de alegere: jucători și gen */
+#count-row { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; margin-bottom: 4px; }
+.count-btn { width: 44px; height: 44px; font-size: 20px; padding: 0; }
+.count-btn.active { background: #e8a93a; color: #3a2210; border-color: #fff4d6; }
+.char-card .row2 { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+.char-card .g { padding: 4px 10px; font-size: 14px; background: #d8c3a0; color: #3a2210; border-color: #b98a3a; box-shadow: none; }
+.char-card .g.active { background: #7a3d1c; color: #fff4d6; border-color: #f1c25a; }
+.char-card .choose { width: 100%; }
+.char-card.taken { opacity: .5; }
+.cell .badge.boss { right: 15%; bottom: 15%; width: 70%; height: 70%; }
