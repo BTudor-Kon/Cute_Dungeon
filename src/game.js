@@ -33,10 +33,19 @@ const BONUS = {
   revive: { icon: '🧪', name: 'Poțiune de revive', text: 'când pierzi toate viețile, te ridici cu viața plină' },
 };
 // Ce găsești într-o comoară (procente, total 100).
+const RARITY = {
+  common: { name: 'NORMAL', color: '#c5cbd3' }, rare: { name: 'RAR', color: '#4a8cff' },
+  epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDAR', color: '#ffb81c' },
+};
+// Ce găsești într-o comoară (procente date de Tudor, 9 Dec; adunate fac 106, se scalează la 100):
+// normal: viață 70 | rar (albastru): zar 10, spell energy 10 | epic: mutare 5, poțiune revive 5 | legendar: daune 3, loc în plus 3.
 const CHEST_TABLE = [
-  { w: 60, type: 'hp' }, { w: 10, type: 'die' }, { w: 5, type: 'move' }, { w: 5, type: 'dmg' },
-  { w: 5, type: 'revive' }, { w: 5, type: 'slot' }, { w: 10, type: 'energy' },
+  { w: 70, type: 'hp', r: 'common' },
+  { w: 10, type: 'die', r: 'rare' }, { w: 10, type: 'energy', r: 'rare' },
+  { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'revive', r: 'epic' },
+  { w: 3, type: 'dmg', r: 'legendary' }, { w: 3, type: 'slot', r: 'legendary' },
 ];
+const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
 const bonusLabel = (b) => `${BONUS[b.type].icon} ${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`;
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
@@ -105,7 +114,7 @@ function renderSelect() {
   });
   $('mode-desc').textContent = MODES[SEL.mode].desc;
   const cr = $('count-row');
-  cr.innerHTML = '<span>Câți jucători?</span>';
+  cr.innerHTML = '<span>Players</span>';
   for (let i = 1; i <= 4; i++) {
     const b = document.createElement('button');
     b.textContent = i;
@@ -116,7 +125,7 @@ function renderSelect() {
   const k = SEL.picks.length + 1;
   $('select-title').textContent = SEL.n === 1
     ? 'Alege-ți personajul.'
-    : `Jucătorul ${k} din ${SEL.n}: alege-ți personajul.`;
+    : `Player ${k} din ${SEL.n}: alege-ți personajul.`;
   const list = $('class-list');
   list.innerHTML = '';
   for (const [ck, cls] of Object.entries(CLASSES)) {
@@ -179,7 +188,7 @@ function startGame(picks, modeId) {
   $('select-screen').classList.add('hidden');
   $('game-screen').classList.remove('hidden');
   $('log').innerHTML = '';
-  log(`Modul ${mode.name}. ` + (n === 1 ? `Ești ${picks[0].ch.label}.` : `${n} jucători.`));
+  log(`Modul ${mode.name}. ` + (n === 1 ? `Ești ${picks[0].ch.label}.` : `${n} players.`));
   render();
   if (mode.free) arrowSetup();
 }
@@ -220,7 +229,7 @@ function arrowSetup() {
     const giver = S.players[i], taker = S.players[(i + 1) % S.n];
     const hand = [0, 1, 2].map(() => ({ kind: deck.pop(), color: cols.pop() }));
     const gname = SIDES[giver.side].name, tname = SIDES[taker.side].name;
-    showModal(`<h2>Tura 0: săgeți</h2><p class="info">Jucătorul ${giver.idx + 1} (<b>${gname}</b>) a tras 3 săgeți.<br>Alege una pentru jucătorul ${taker.idx + 1} (<b>${tname}</b>). Celelalte două se aruncă.</p>`,
+    showModal(`<h2>Tura 0: săgeți</h2><p class="info">Player ${giver.idx + 1} (<b>${gname}</b>) a tras 3 săgeți.<br>Alege una pentru Player ${taker.idx + 1} (<b>${tname}</b>). Celelalte două se aruncă.</p>`,
       [], true);
     const box = document.querySelector('#modal-box .buttons');
     box.className = 'arrow-btns';
@@ -479,26 +488,31 @@ function openChest(zone) {
   const P = cp();
   let entry;
   do {
-    let x = Math.random() * 100;
+    let x = Math.random() * CHEST_TOTAL;
     entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
   } while (entry.type === 'slot' && P.petCap > BASE_PET_SLOTS);
-  const chest = '<img src="assets/items/chest.png" style="width:110px">';
+  const R = RARITY[entry.r];
+  const chest = `<img src="assets/items/chest.png" style="width:110px;filter:drop-shadow(0 0 14px ${R.color})">`;
+  const badge = `<div class="rar" style="background:${R.color}">${R.name}</div>`;
+  const open = (title, body, done) => {
+    showModal(`<h2 style="color:${R.color === '#c5cbd3' ? '#3a2210' : R.color}">${title}</h2>${badge}${chest}<p class="info">${body}</p>`, [['Super!', done]]);
+    const mb = $('modal-box');
+    mb.style.borderColor = R.color;
+    mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
+  };
   if (entry.type === 'slot') {
     P.petCap++; P.bonusCap++;
-    log('Comoară! Un loc în plus pentru un monstru și pentru un bonus.');
-    return showModal(`<h2>Comoară rară!</h2>${chest}<p class="info"><b>Loc în plus</b>: poți ține 4 monștri și 4 bonusuri.</p>`,
-      [['Super!', () => { hideModal(); afterMove(); }]]);
+    log('Comoară LEGENDARĂ! Un loc în plus pentru un monstru și pentru un bonus.');
+    return open('Comoară!', '<b>Loc în plus</b>: poți ține 4 monștri și 4 bonusuri.', () => { hideModal(); afterMove(); });
   }
   if (entry.type === 'energy') {
     P.energyMax++;
     log(`Comoară! Spell energy ${P.energyMax}/${P.energyMax}.`);
-    return showModal(`<h2>Comoară!</h2>${chest}<p class="info"><b>Spell energy +1</b>: acum ai ${P.energyMax}. Vrăjile nu au efect încă.</p>`,
-      [['Super!', () => { hideModal(); afterMove(); }]]);
+    return open('Comoară!', `<b>Spell energy +1</b>: acum ai ${P.energyMax}. Vrăjile nu au efect încă.`, () => { hideModal(); afterMove(); });
   }
-  const b = { type: entry.type };
+  const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg') b.val = zone === 1 ? 1 : 2;
-  showModal(`<h2>Comoară!</h2>${chest}<p class="info"><b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.</p>`,
-    [['Super!', () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); }]]);
+  open('Comoară!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
 // ---------- Zaruri ----------
@@ -537,7 +551,19 @@ function animateRoll(zone, monster, done) {
   const tick = () => {
     const p = rollPlayer(zone), m = rollMonster(monster);
     box.innerHTML = rollRow('Tu', p, '') + rollRow(monster.name, m, 'monster');
-    if (++n < 8) setTimeout(tick, 70); else done(p, m);
+    const small = (r, cls) => r.dice.map((d) => `<div class="die sm ${cls || (d.kind === 'pet' ? 'pet' : '')}">${d.value}</div>`).join('')
+      + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
+    const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
+    if (sm) sm.innerHTML = small(m, 'monster');
+    if (sp) sp.innerHTML = small(p, '');
+    document.querySelectorAll('#modal-box .arena .side').forEach((e) => e.classList.add('rolling'));
+    if (++n < 12) setTimeout(tick, 85);
+    else {
+      document.querySelectorAll('#modal-box .arena .side').forEach((e) => e.classList.remove('rolling'));
+      const win = document.querySelector(p.total > m.total ? '#modal-box .arena .side:last-child' : '#modal-box .arena .side:first-child');
+      if (win) win.classList.add('winner');
+      done(p, m);
+    }
   };
   tick();
 }
@@ -563,7 +589,11 @@ function bonusText(zone) {
 function monsterHtml(m, horror, text) {
   const P = cp();
   return `<h2>${m.name}${horror ? ' (furios)' : ''}</h2>
-    <img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.key}_${horror ? 'horror' : 'cute'}.webp">
+    <div class="arena">
+      <div class="side"><img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.key}_${horror ? 'horror' : 'cute'}.webp"><div class="sd sd-m"></div></div>
+      <div class="vs">VS</div>
+      <div class="side"><img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}"><div class="sd sd-p"></div></div>
+    </div>
     <p class="info">Zona ${m.zone} · Monstrul are <b>${m.fixed}</b> fix + <b>${m.dice}</b> ${m.dice === 1 ? 'zar' : 'zaruri'} 1 1 1 0 0 0.<br>
     Tu ai ${diceWord(Math.min(playerDice(P).length, MAX_PLAYER_DICE))}${bonusText(m.zone)}. La egalitate câștigă monstrul.</p>
     <p>${text}</p><div class="rolls"></div><div class="result"></div>`;
@@ -640,7 +670,7 @@ function bossBeaten(m, bk, res) {
   S.board.get(bk).defeated = true;
   P.trophies++;
   S.bossesDefeated++;
-  log(`Boss învins! (${S.bossesDefeated}/${S.bossNeed}). Trofeu pentru jucătorul ${P.idx + 1}.`);
+  log(`Boss învins! (${S.bossesDefeated}/${S.bossNeed}). Trofeu pentru Player ${P.idx + 1}.`);
   if (S.bossesDefeated >= S.bossNeed) {
     res.textContent = `L-ai învins pe ${m.name}! Jocul s-a terminat.`;
     S.over = true;
@@ -656,15 +686,15 @@ function bossBeaten(m, bk, res) {
 // ---------- Ture, vieți, sfârșit ----------
 function clearTimer() {
   if (S && S.timer) { clearInterval(S.timer.id); S.timer = null; }
-  const t = $('timer');
-  if (t) t.textContent = '';
+  const t = $('endturn-btn');
+  if (t) t.innerHTML = 'Încheie tura ⏭';
 }
 
 // După ultima mutare a turei: cronometru de 15 secunde (poți aranja lucruri sau apăsa Încheie tura).
 function startEndTimer() {
   clearTimer();
   let left = END_TURN_SECONDS;
-  const show = () => { $('timer').textContent = `Tura se încheie în ${left}s`; };
+  const show = () => { $('endturn-btn').innerHTML = `Încheie tura ⏭ <span class="cd">(${left})</span>`; };
   show();
   S.timer = {
     id: setInterval(() => {
@@ -694,7 +724,7 @@ function afterMove() {
 
 function showTurnModal() {
   const P = cp();
-  showModal(`<h2>Rândul jucătorului ${P.idx + 1}</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
+  showModal(`<h2>Rândul lui Player ${P.idx + 1}</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
     [['Gata, începem', () => { hideModal(); render(); }]]);
 }
 
@@ -741,7 +771,7 @@ function defeat() {
 
 function victory() {
   const winners = S.players.filter((p) => p.trophies > 0);
-  const names = winners.map((p) => `Jucătorul ${p.idx + 1} (${p.ch.label})`).join(' și ');
+  const names = winners.map((p) => `Player ${p.idx + 1} (${p.ch.label})`).join(' și ');
   showModal(`<h2>${winners.length > 1 ? 'Au câștigat!' : (S.n > 1 ? 'A câștigat!' : 'Ai câștigat!')}</h2>
     <div style="display:flex;gap:12px;justify-content:center">${winners.map((p) => `<img src="${p.img}" style="width:130px;border-radius:12px;border:4px solid ${p.color}">`).join('')}</div>
     <p class="info"><b>${names}</b><br>Boși învinși: ${S.bossesDefeated}, în <b>${S.turn}</b> ture.</p>`,
@@ -881,9 +911,9 @@ function renderPanel() {
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
-    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>J${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
+    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>P${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
   $('hero-img').src = P.img;
-  $('hero-name').textContent = (S.n > 1 ? `Jucătorul ${P.idx + 1}: ` : '') + P.ch.label;
+  $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.ch.label;
   $('hero-class').textContent = `Clasa ${P.classKey} · ${P.gender === 'female' ? 'femeie' : 'bărbat'}`;
   const ml = maxLives(P);
   $('lives').innerHTML = Array.from({ length: ml }, (_, i) =>
@@ -903,7 +933,7 @@ function renderPanel() {
   $('dice-row').innerHTML = `<b>Zaruri (${used})</b>${extra ? ` <span class="enum">+${extra} zaruri peste 6 = bonus fix</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
 
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
-    items[i] ? `<div class="slot full">${draw(items[i])}</div>` : '<div class="slot empty">liber</div>').join('');
+    items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">liber</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
     `<span class="si">${BONUS[b.type].icon}</span>${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`);
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
@@ -949,7 +979,7 @@ function rotateSelected() {
 
 function log(text) {
   const d = document.createElement('div');
-  d.textContent = S && S.n > 1 && S.players ? `[J${cp().idx + 1}] ${text}` : text;
+  d.textContent = S && S.n > 1 && S.players ? `[P${cp().idx + 1}] ${text}` : text;
   $('log').prepend(d);
 }
 
@@ -969,7 +999,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); }
+function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 document.addEventListener('keydown', (e) => {
@@ -1007,4 +1037,4 @@ addEventListener('resize', () => { if (S && !$('game-screen').classList.contains
 renderSelect();
 
 // Pentru teste din consolă.
-window.__cd = { get state() { return S; }, placeTile, validCells, retraceTo, retraceTargets, endTurnNow };
+window.__cd = { get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets, endTurnNow };
