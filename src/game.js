@@ -144,10 +144,11 @@ function renderSelect() {
       <div class="class-cards"></div>`;
     const cards = col.querySelector('.class-cards');
     for (const [ci, ch] of cls.characters.entries()) {
+      const idx = Object.keys(CLASSES).indexOf(ck) * 2 + ci; // 0-2 Female, 3-5 Male
       const slot = SEL.slots.findIndex((p) => p && p.ch === ch);
       const taken = slot >= 0 ? SEL.slots[slot] : null;
       const takenByOther = !taken && full;
-      let gender = taken ? taken.gender : (ci === 0 ? 'female' : 'male');
+      let gender = taken ? taken.gender : (idx < 3 ? 'female' : 'male');
       const card = document.createElement('div');
       card.className = 'char-card' + (taken ? ' chosen' : '');
       if (taken) card.style.setProperty('--pc', PCOLORS[slot]);
