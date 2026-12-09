@@ -163,3 +163,13 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .arrow-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 .arrow-card { width: 120px; padding: 10px 6px; border-radius: 10px; font-size: 15px; background: #fff4dc; color: #3a2210; border: 4px solid var(--ac); cursor: pointer; box-shadow: 0 3px 0 #3d1d0c; }
 .arrow-card .big { font-size: 38px; display: block; }
+
+/* Alegerea hărții, jos pe ecranul de start */
+.mode-title { margin: 22px 0 6px; }
+.mode-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 16px 10px; border-radius: 14px; }
+.mode-btn .mname { font-size: 16px; }
+.mini { display: grid; gap: 0; padding: 6px; background: #6b4423; border-radius: 16px; border: 3px solid #3a2210; box-sizing: content-box; }
+.mini i { width: 13px; height: 13px; position: relative; display: block; outline: 1px solid rgba(0,0,0,.12); }
+.mini .st { position: absolute; inset: -1px; border-radius: 50%; border: 1px solid #fff; }
+.mini .dr { position: absolute; inset: 0; background: #1b1030; color: #fff; font-size: 10px; line-height: 13px; text-align: center; }
+.mode-btn.active .mini { border-color: #fff4d6; box-shadow: 0 0 14px #ffd36b; }
