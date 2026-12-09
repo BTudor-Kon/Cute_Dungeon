@@ -86,7 +86,9 @@ function miniMap(m) {
         st = near ? `background:${ZONE_COL[d <= 2 ? 1 : 2]}` : 'background:transparent';
         if (d === 4 && (r * 3 + c) % 3 === 0) st = `background:${ZONE_COL[3]}`;
       }
-      cells.push(`<i style="${st}"></i>`);
+      const dots = { '8,6': '#ffd23c', '6,4': '#4a8cff', '4,6': '#5fd47a', '6,8': '#f05050' };
+      const dot = dots[`${r},${c}`] ? `<b class="st" style="background:${dots[`${r},${c}`]}"></b>` : '';
+      cells.push(`<i style="${st}">${dot}</i>`);
     }
     return `<div class="mini" style="grid-template-columns:repeat(${N},${px}px)">${cells.join('')}</div>`;
   }
@@ -123,9 +125,11 @@ function renderSelect() {
     cr.appendChild(b);
   }
   const k = SEL.picks.length + 1;
-  $('select-title').textContent = SEL.n === 1
-    ? 'Alege-ți personajul.'
-    : `Player ${k} din ${SEL.n}: alege-ți personajul.`;
+  $('select-title').textContent = SEL.picks.length >= SEL.n ? 'Gata, apasă Start.'
+    : (SEL.n === 1 ? 'Alege-ți personajul.' : `Player ${k} din ${SEL.n}: alege-ți personajul.`);
+  const sb = $('start-btn');
+  sb.disabled = SEL.picks.length < SEL.n;
+  sb.onclick = () => startGame(SEL.picks, SEL.mode);
   const list = $('class-list');
   list.innerHTML = '';
   for (const [ck, cls] of Object.entries(CLASSES)) {
@@ -135,23 +139,31 @@ function renderSelect() {
       <div class="class-stats">${cls.lives} vieți · ${cls.moves} mutare pe tură<br>Zaruri: ${groupDice(cls.dice).map((t) => `<span class="die-chip">${t}</span>`).join(' ')}</div>
       <div class="class-cards"></div>`;
     const cards = col.querySelector('.class-cards');
-    for (const ch of cls.characters) {
+    for (const [ci, ch] of cls.characters.entries()) {
       const taken = SEL.picks.find((p) => p.ch === ch);
-      let gender = 'female';
+      const takenByOther = !taken && SEL.picks.length >= SEL.n;
+      let gender = taken ? taken.gender : (ci === 0 ? 'female' : 'male');
       const card = document.createElement('div');
-      card.className = 'char-card' + (taken ? ' taken' : '');
+      card.className = 'char-card' + (taken ? ' chosen' : '');
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
           <div class="name">${ch.label}</div>
           <div class="row2">
-            <button class="g ${gender === 'female' ? 'active' : ''}" data-g="female">Femeie</button>
-            <button class="g ${gender === 'male' ? 'active' : ''}" data-g="male">Bărbat</button>
+            <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Femeie</button>
+            <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Bărbat</button>
           </div>
-          <button class="choose" ${taken ? 'disabled' : ''}>${taken ? 'Ales deja' : 'Alege'}</button>`;
-        card.querySelectorAll('.g').forEach((b) => { b.onclick = () => { gender = b.dataset.g; draw(); }; });
+          <button class="choose" ${takenByOther ? 'disabled' : ''}>${taken ? '✓ Ales (apasă ca să anulezi)' : 'Alege'}</button>`;
+        card.querySelectorAll('.g').forEach((b) => {
+          b.onclick = () => {
+            gender = b.dataset.g;
+            if (taken) taken.gender = gender;
+            draw();
+          };
+        });
         card.querySelector('.choose').onclick = () => {
-          SEL.picks.push({ classKey: ck, ch, gender });
-          if (SEL.picks.length === SEL.n) startGame(SEL.picks, SEL.mode); else renderSelect();
+          if (taken) SEL.picks = SEL.picks.filter((p) => p !== taken);
+          else if (SEL.picks.length < SEL.n) SEL.picks.push({ classKey: ck, ch, gender });
+          renderSelect();
         };
       };
       draw();
