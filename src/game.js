@@ -34,15 +34,18 @@ const BONUS = {
 };
 // Ce găsești într-o comoară (procente, total 100).
 const RARITY = {
-  common: { name: 'COMUN', color: '#c5cbd3' }, rare: { name: 'RAR', color: '#4a8cff' },
+  common: { name: 'NORMAL', color: '#c5cbd3' }, rare: { name: 'RAR', color: '#4a8cff' },
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDAR', color: '#ffb81c' },
 };
-// Raritate: comun 70%, rar 20%, epic 5%, legendar 5% (70+20+10+5 ar fi 105%, deci epic 5%).
+// Ce găsești într-o comoară (procente date de Tudor, 9 Dec; adunate fac 106, se scalează la 100):
+// normal: viață 70 | rar (albastru): zar 10, spell energy 10 | epic: mutare 5, poțiune revive 5 | legendar: daune 3, loc în plus 3.
 const CHEST_TABLE = [
-  { w: 60, type: 'hp', r: 'common' }, { w: 10, type: 'energy', r: 'common' },
-  { w: 10, type: 'die', r: 'rare' }, { w: 5, type: 'move', r: 'rare' }, { w: 5, type: 'dmg', r: 'rare' },
-  { w: 5, type: 'revive', r: 'epic' }, { w: 5, type: 'slot', r: 'legendary' },
+  { w: 70, type: 'hp', r: 'common' },
+  { w: 10, type: 'die', r: 'rare' }, { w: 10, type: 'energy', r: 'rare' },
+  { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'revive', r: 'epic' },
+  { w: 3, type: 'dmg', r: 'legendary' }, { w: 3, type: 'slot', r: 'legendary' },
 ];
+const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
 const bonusLabel = (b) => `${BONUS[b.type].icon} ${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`;
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
@@ -485,7 +488,7 @@ function openChest(zone) {
   const P = cp();
   let entry;
   do {
-    let x = Math.random() * 100;
+    let x = Math.random() * CHEST_TOTAL;
     entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
   } while (entry.type === 'slot' && P.petCap > BASE_PET_SLOTS);
   const R = RARITY[entry.r];
