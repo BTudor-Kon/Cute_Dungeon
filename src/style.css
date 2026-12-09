@@ -92,7 +92,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 /* Fereastra modală */
 #modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .62); display: flex; align-items: center; justify-content: center; z-index: 10; }
 #modal-box {
-  width: 560px; max-width: 94vw; max-height: 94vh; overflow-y: auto; text-align: center;
+  width: 640px; max-width: 94vw; max-height: 94vh; overflow-y: auto; text-align: center;
   background: #fff4dc; color: #3a2210; border: 4px solid #b98a3a; border-radius: 18px; padding: 18px 22px;
   box-shadow: 0 14px 50px #000;
 }
@@ -173,3 +173,18 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .mini .st { position: absolute; inset: -1px; border-radius: 50%; border: 1px solid #fff; }
 .mini .dr { position: absolute; inset: 0; background: #1b1030; color: #fff; font-size: 10px; line-height: 13px; text-align: center; }
 .mode-btn.active .mini { border-color: #fff4d6; box-shadow: 0 0 14px #ffd36b; }
+
+/* Lupta: monstrul în stânga, tu în dreapta, zaruri mici lângă fiecare */
+.arena { display: flex; align-items: flex-start; justify-content: center; gap: 14px; margin: 6px 0; }
+.arena .side { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 200px; transition: transform .2s; }
+#modal-box .arena .side .monster-img, #modal-box .arena .side .hero-img-fight { width: 180px; height: 180px; object-fit: cover; }
+.hero-img-fight { border-radius: 12px; border: 4px solid; background: #2b2118; }
+.arena .vs { align-self: center; font-weight: bold; font-size: 22px; color: #a03a1a; }
+.arena .sd { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 34px; }
+.die.sm { width: 28px; height: 28px; font-size: 16px; line-height: 28px; border-radius: 6px; }
+.arena .side.rolling .die { animation: dieshake .17s infinite; }
+.arena .side.rolling img { animation: sidebob .17s infinite; }
+.arena .side.winner { transform: scale(1.08); }
+.arena .side.winner img { box-shadow: 0 0 22px #ffd36b; }
+@keyframes dieshake { 0% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(12deg) translateY(-5px); } 100% { transform: rotate(-12deg) translateY(0); } }
+@keyframes sidebob { 0% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: translateX(-3px); } }

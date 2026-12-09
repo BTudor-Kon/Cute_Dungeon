@@ -537,7 +537,19 @@ function animateRoll(zone, monster, done) {
   const tick = () => {
     const p = rollPlayer(zone), m = rollMonster(monster);
     box.innerHTML = rollRow('Tu', p, '') + rollRow(monster.name, m, 'monster');
-    if (++n < 8) setTimeout(tick, 70); else done(p, m);
+    const small = (r, cls) => r.dice.map((d) => `<div class="die sm ${cls || (d.kind === 'pet' ? 'pet' : '')}">${d.value}</div>`).join('')
+      + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
+    const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
+    if (sm) sm.innerHTML = small(m, 'monster');
+    if (sp) sp.innerHTML = small(p, '');
+    document.querySelectorAll('#modal-box .arena .side').forEach((e) => e.classList.add('rolling'));
+    if (++n < 12) setTimeout(tick, 85);
+    else {
+      document.querySelectorAll('#modal-box .arena .side').forEach((e) => e.classList.remove('rolling'));
+      const win = document.querySelector(p.total > m.total ? '#modal-box .arena .side:last-child' : '#modal-box .arena .side:first-child');
+      if (win) win.classList.add('winner');
+      done(p, m);
+    }
   };
   tick();
 }
@@ -563,7 +575,11 @@ function bonusText(zone) {
 function monsterHtml(m, horror, text) {
   const P = cp();
   return `<h2>${m.name}${horror ? ' (furios)' : ''}</h2>
-    <img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.key}_${horror ? 'horror' : 'cute'}.webp">
+    <div class="arena">
+      <div class="side"><img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.key}_${horror ? 'horror' : 'cute'}.webp"><div class="sd sd-m"></div></div>
+      <div class="vs">VS</div>
+      <div class="side"><img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}"><div class="sd sd-p"></div></div>
+    </div>
     <p class="info">Zona ${m.zone} · Monstrul are <b>${m.fixed}</b> fix + <b>${m.dice}</b> ${m.dice === 1 ? 'zar' : 'zaruri'} 1 1 1 0 0 0.<br>
     Tu ai ${diceWord(Math.min(playerDice(P).length, MAX_PLAYER_DICE))}${bonusText(m.zone)}. La egalitate câștigă monstrul.</p>
     <p>${text}</p><div class="rolls"></div><div class="result"></div>`;
