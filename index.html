@@ -10,6 +10,8 @@
   <!-- Ecranul 1: alegi câți jucători sunt și personajele -->
   <section id="select-screen" class="screen">
     <h1>Cute Dungeon</h1>
+    <div id="mode-row"></div>
+    <p class="mode-desc" id="mode-desc"></p>
     <div id="count-row"></div>
     <p class="subtitle" id="select-title"></p>
     <div id="class-list"></div>
@@ -19,6 +21,10 @@
   <section id="game-screen" class="screen hidden">
     <div id="board-wrap">
       <button id="view-btn"></button>
+      <div id="endturn-box">
+        <button id="endturn-btn">Încheie tura ⏭</button>
+        <div id="timer"></div>
+      </div>
       <div id="board"></div>
     </div>
     <aside id="panel">
@@ -41,6 +47,7 @@
       <h3>Vrăji</h3>
       <div id="spell-row" class="slots"></div>
       <div id="turn-info"></div>
+      <div id="extra-btns"><button id="stage-btn" class="hidden"></button><button id="retrace-btn" class="hidden"></button></div>
       <h3>Plăcile din mână</h3>
       <div id="hand"></div>
       <div class="hint">Alege o placă, apoi apasă pe un loc verde de pe hartă. Rotești cu <b>R</b>, clic dreapta sau butonul ⟳.</div>

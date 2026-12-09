@@ -1,29 +1,23 @@
 // Cute Dungeon: prototipul jucabil în browser, 1-4 jucători la același calculator (pe rând).
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
+// Trei moduri de joc pe același motor (vezi src/modes.js): Cercuri, Romb, Liber.
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSS } from './tiles.js';
+import { MODES, GRID_N, MID, FREE_N, FREE_C, SIDES, SIDE_ORDER } from './modes.js';
 
-const N = 13; // harta are 13 x 13 locuri (65 cm / 5 cm)
-const MID = 6; // centrul hărții: aici stă Dragonul
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
 const ENERGY_BASE = 5;
+const END_TURN_SECONDS = 15;
 const COLORS = ['#ff6b6b', '#5aa9ff', '#6fe08a', '#ffd36b'];
-// Fiecare jucător pornește de la mijlocul unei laturi (în dreptul unui scaun).
-const STARTS = [
-  { r: 12, c: 6, rot: 0 }, { r: 0, c: 6, rot: 0 }, { r: 6, c: 0, rot: 1 }, { r: 6, c: 12, rot: 1 },
-];
 const ZONE_NAMES = { 1: 'Pădurea', 2: 'Muntele înzăpezit', 3: 'Peștera cu cristale' };
 
 const key = (r, c) => `${r},${c}`;
-// Cercuri de la margine spre centru: zona 1 = marginea, zona 3 = centrul.
-const ringOf = (r, c) => Math.max(Math.abs(r - MID), Math.abs(c - MID));
-const zoneOf = (r, c) => { const k = ringOf(r, c); return k >= 5 ? 1 : k >= 3 ? 2 : 3; };
-const BOSS_KEY = key(MID, MID);
-
+const parse = (k) => k.split(',').map(Number);
 const $ = (id) => document.getElementById(id);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = rand(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
 const tileById = (id) => TILES.find((t) => t.id === id);
 const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S V
 
@@ -50,7 +44,7 @@ const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
-const SEL = { n: 1, picks: [] };
+const SEL = { n: 1, picks: [], mode: 'rings' };
 
 function groupDice(list) {
   const g = new Map();
@@ -59,6 +53,16 @@ function groupDice(list) {
 }
 
 function renderSelect() {
+  const mr = $('mode-row');
+  mr.innerHTML = '';
+  Object.values(MODES).forEach((m) => {
+    const b = document.createElement('button');
+    b.textContent = m.short;
+    b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
+    b.onclick = () => { SEL.mode = m.id; SEL.picks = []; renderSelect(); };
+    mr.appendChild(b);
+  });
+  $('mode-desc').textContent = MODES[SEL.mode].desc;
   const cr = $('count-row');
   cr.innerHTML = '<span>Câți jucători?</span>';
   for (let i = 1; i <= 4; i++) {
@@ -97,7 +101,7 @@ function renderSelect() {
         card.querySelectorAll('.g').forEach((b) => { b.onclick = () => { gender = b.dataset.g; draw(); }; });
         card.querySelector('.choose').onclick = () => {
           SEL.picks.push({ classKey: ck, ch, gender });
-          if (SEL.picks.length === SEL.n) startGame(SEL.picks); else renderSelect();
+          if (SEL.picks.length === SEL.n) startGame(SEL.picks, SEL.mode); else renderSelect();
         };
       };
       draw();
@@ -108,40 +112,119 @@ function renderSelect() {
 }
 
 // ---------- Începutul jocului ----------
-function startGame(picks) {
+function startGame(picks, modeId) {
+  const mode = MODES[modeId];
+  const n = picks.length;
+  const sides = SIDE_ORDER[n];
   S = {
-    n: picks.length, cur: 0, turn: 1, over: false, freeMode: false, view: 'table',
-    board: new Map(), bossPos: BOSS_KEY,
+    mode, n, N: mode.N, cur: 0, turn: 1, over: false, view: 'table', setup: false,
+    board: new Map(), bossPos: mode.free ? null : key(MID, MID),
+    bossNeed: mode.free ? Math.max(1, n - 1) : 1, bossesDefeated: 0,
+    bossesToDraw: n + 1, bossBag: [], timer: null,
     players: picks.map((p, i) => {
       const cls = CLASSES[p.classKey];
       return {
-        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender, color: COLORS[i],
+        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender,
+        color: mode.free ? SIDES[sides[i]].color : COLORS[i], side: mode.free ? sides[i] : null,
         img: `assets/characters/${p.ch[p.gender]}`,
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
-        energyMax: ENERGY_BASE, spells: 0, hand: [], selected: 0, zoneReached: 1,
-        movesLeft: cls.moves, cooldown: 0, heroPos: null,
+        energyMax: ENERGY_BASE, spells: 0, trophies: 0, hand: [], selected: 0, zoneReached: 1,
+        movesLeft: cls.moves, cooldown: 0, heroPos: null, forced: null, retrace: false, arrow: null,
       };
     }),
   };
-  // Dragonul stă în centrul hărții, cu drumul spre sud.
-  S.board.set(BOSS_KEY, { id: '6.10', rot: 0, roads: [0, 0, 1, 0], zone: 3, special: 'boss' });
-  const startTile = tileById('2.4');
-  S.players.forEach((P, i) => {
-    const st = STARTS[i];
-    S.board.set(key(st.r, st.c), { id: startTile.id, rot: st.rot, roads: rotate(startTile.roads, st.rot), zone: 1 });
-    P.heroPos = key(st.r, st.c);
-  });
+  if (mode.free) setupFreeBoard(); else setupGridBoard();
   S.players.forEach((P) => { for (let i = 0; i < HAND_SIZE; i++) P.hand.push(drawTile(P)); });
   $('select-screen').classList.add('hidden');
   $('game-screen').classList.remove('hidden');
   $('log').innerHTML = '';
-  log(S.n === 1 ? `Începe aventura! Ești ${picks[0].ch.label}.` : `Începe aventura cu ${S.n} jucători! Dragonul așteaptă în centru.`);
+  log(`Modul ${mode.name}. ` + (n === 1 ? `Ești ${picks[0].ch.label}.` : `${n} jucători.`));
   render();
+  if (mode.free) arrowSetup();
+}
+
+function setupGridBoard() {
+  // Dragonul stă în centrul hărții, cu drumul spre sud.
+  S.board.set(S.bossPos, { id: '6.10', rot: 0, roads: [0, 0, 1, 0], zone: 3, special: 'boss', owner: -1 });
+  S.players.forEach((P, i) => {
+    const st = S.mode.starts[i];
+    const t = tileById(st.tile);
+    S.board.set(key(st.r, st.c), { id: t.id, rot: st.rot, roads: rotate(t.roads, st.rot), zone: 1, owner: i });
+    P.heroPos = key(st.r, st.c);
+  });
+}
+
+// Modul liber: pătrat 3x3 în mijloc (drumuri deschise pe toate părțile).
+function setupFreeBoard() {
+  for (let r = FREE_C - 1; r <= FREE_C + 1; r++) {
+    for (let c = FREE_C - 1; c <= FREE_C + 1; c++) {
+      S.board.set(key(r, c), { id: null, rot: 0, roads: [1, 1, 1, 1], zone: 1, special: 'plaza', owner: -1 });
+    }
+  }
+  S.players.forEach((P) => { P.heroPos = key(...SIDES[P.side].edge[1]); });
+  refillBossBag();
+}
+
+// Săgețile din tura 0: fiecare trage 3, pune una pentru jucătorul următor (în sensul ceasului), le aruncă pe celelalte.
+const ARROWS = { inainte: { label: 'înainte', idx: 1, icon: '⬇️' }, stanga: { label: 'stânga', idx: 0, icon: '↪️' }, dreapta: { label: 'dreapta', idx: 2, icon: '↩️' } };
+function arrowSetup() {
+  S.setup = true;
+  const kinds = [];
+  Object.keys(ARROWS).forEach((a) => { for (let i = 0; i < 4; i++) kinds.push(a); });
+  const deck = shuffle(kinds);
+  const cols = shuffle(['galben', 'albastru', 'verde', 'rosu'].flatMap((c) => [c, c, c]));
+  let i = 0;
+  const next = () => {
+    if (i >= S.n) { finishSetup(); return; }
+    const giver = S.players[i], taker = S.players[(i + 1) % S.n];
+    const hand = [0, 1, 2].map(() => ({ kind: deck.pop(), color: cols.pop() }));
+    const gname = SIDES[giver.side].name, tname = SIDES[taker.side].name;
+    showModal(`<h2>Tura 0: săgeți</h2><p class="info">Jucătorul ${giver.idx + 1} (<b>${gname}</b>) a tras 3 săgeți.<br>Alege una pentru jucătorul ${taker.idx + 1} (<b>${tname}</b>). Celelalte două se aruncă.</p>`,
+      [], true);
+    const box = document.querySelector('#modal-box .buttons');
+    box.className = 'arrow-btns';
+    hand.forEach((a) => {
+      const b = document.createElement('button');
+      b.className = 'arrow-card';
+      b.style.setProperty('--ac', { galben: '#ffd23c', albastru: '#4a8cff', verde: '#5fd47a', rosu: '#f05050' }[a.color]);
+      b.innerHTML = `<span class="big">${ARROWS[a.kind].icon}</span>${ARROWS[a.kind].label}`;
+      b.onclick = () => { hideModal(); taker.arrow = a.kind; log(`${gname} a ales pentru ${tname}: ${ARROWS[a.kind].label}.`); i++; next(); };
+      box.appendChild(b);
+    });
+  };
+  next();
+}
+
+function finishSetup() {
+  S.players.forEach((P) => {
+    const side = SIDES[P.side];
+    const a = ARROWS[P.arrow || 'inainte'];
+    const plaza = side.edge[a.idx];
+    P.heroPos = key(...plaza);
+    P.forced = key(plaza[0] + side.out[0], plaza[1] + side.out[1]);
+  });
+  S.setup = false;
+  render();
+  if (S.n > 1) showTurnModal();
 }
 
 // ---------- Plăci ----------
+// Grămada de bossuri din zona 3 (modul liber): se amestecă printre plăcile normale.
+function refillBossBag() {
+  const k = S.bossesToDraw;
+  S.bossBag = shuffle([...Array(k).fill('boss'), ...Array(k * 4).fill('tile')]);
+}
+
 function drawTile(P) {
   const z = P.zoneReached;
+  if (S.mode.free && z === 3 && S.bossesToDraw > 0) {
+    if (!S.bossBag.length) refillBossBag();
+    if (S.bossBag.pop() === 'boss') {
+      S.bossesToDraw--;
+      log('Ai tras o placă cu boss!');
+      return { id: '6.10', rot: rand(0, 3) };
+    }
+  }
   const pool = TILES.filter((t) => t.zone === z && t.special !== 'boss');
   const shapeCount = {};
   pool.forEach((t) => { const s = shapeOf(t.roads); shapeCount[s] = (shapeCount[s] || 0) + 1; });
@@ -158,74 +241,69 @@ function drawTile(P) {
 }
 
 const handRoads = (h) => rotate(tileById(h.id).roads, h.rot);
+const inBounds = (r, c) => r >= 0 && c >= 0 && r < S.N && c < S.N;
 
-function canPlace(roads, r, c, free = S.freeMode) {
-  if (r < 0 || c < 0 || r >= N || c >= N || S.board.has(key(r, c))) return false;
-  let neighbours = 0, links = 0;
-  const entrance = r === MID + 1 && c === MID; // locul din fața Dragonului
+// Un loc e liber și drumurile se potrivesc cu toți vecinii.
+function strictFit(roads, r, c) {
   for (let d = 0; d < 4; d++) {
-    const nbKey = key(r + DIRS[d][0], c + DIRS[d][1]);
-    const nb = S.board.get(nbKey);
-    if (!nb) continue;
-    neighbours++;
-    if (nb.roads[(d + 2) % 4] !== roads[d]) {
-      // Drumurile trebuie să se potrivească. Doar dacă harta s-a blocat, intrarea la Dragon
-      // se poate pune oricum (ca să nu rămână jocul fără final).
-      if (!(S.freeMode && entrance && nbKey !== S.bossPos)) return false;
-    }
-    if (roads[d]) links++;
+    const nb = S.board.get(key(r + DIRS[d][0], c + DIRS[d][1]));
+    if (nb && nb.roads[(d + 2) % 4] !== roads[d]) return false;
   }
-  if (neighbours === 0) return false;
-  if (free) return true; // harta s-a blocat: poți pune placa lângă oricare alta
-  if (links === 0) return false;
-  // Nu lăsa harta să se închidă: după ce pui placa trebuie să rămână cel puțin un drum deschis.
-  return openEnds(key(r, c), roads) > 0;
+  return true;
+}
+// Un loc „mort”: nicio placă din joc nu se potrivește acolo (vecinii cer drumuri imposibile).
+// Acolo lăsăm să intre orice placă legată de drumul tău, ca să nu rămâi blocat.
+const ALL_ROADS = [...new Set(TILES.flatMap((t) => [0, 1, 2, 3].map((r) => rotate(t.roads, r).join(''))))].map((s) => s.split('').map(Number));
+function deadCell(r, c) { return !ALL_ROADS.some((rd) => strictFit(rd, r, c)); }
+function fitsAt(roads, r, c) {
+  if (!inBounds(r, c) || S.board.has(key(r, c))) return false;
+  return strictFit(roads, r, c) || deadCell(r, c);
 }
 
-// Câte drumuri duc spre un loc gol de pe hartă (unde se mai poate pune o placă).
-function openEnds(extraKey, extraRoads) {
-  let n = 0;
-  const check = (k, roads) => {
-    const [r, c] = k.split(',').map(Number);
-    for (let d = 0; d < 4; d++) {
-      if (!roads[d]) continue;
-      const rr = r + DIRS[d][0], cc = c + DIRS[d][1];
-      if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue;
-      const nk = key(rr, cc);
-      if (nk !== extraKey && !S.board.has(nk)) n++;
-    }
-  };
-  for (const [k, cell] of S.board) check(k, cell.roads);
-  if (extraKey) check(extraKey, extraRoads);
-  return n;
+// Regula: pui o placă doar lângă placa pe care stai, pe drumul ei. Doar prima placă din modul liber are loc fix.
+function candidateCells(P) {
+  P.emergency = false;
+  if (P.forced) return [parse(P.forced)];
+  const hero = S.board.get(P.heroPos);
+  const [hr, hc] = parse(P.heroPos);
+  const out = [];
+  DIRS.forEach(([dr, dc], d) => { if (hero.roads[d] && inBounds(hr + dr, hc + dc)) out.push([hr + dr, hc + dc]); });
+  if (out.some(([r, c]) => !S.board.has(key(r, c))) || retraceTargets(P).length) return out;
+  // Blocat de tot (drumurile tale s-au închis într-un cerc): spargi zidul, pui lângă orice placă a ta.
+  const em = new Set();
+  for (const [k, cell] of S.board) {
+    if (cell.owner !== P.idx) continue;
+    const [r, c] = parse(k);
+    DIRS.forEach(([dr, dc]) => { if (inBounds(r + dr, c + dc) && !S.board.has(key(r + dr, c + dc))) em.add(key(r + dr, c + dc)); });
+  }
+  P.emergency = true;
+  return [...em].map(parse);
 }
 
 function validCells(h) {
-  const roads = handRoads(h), out = [];
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (canPlace(roads, r, c)) out.push(key(r, c));
-  return out;
+  const roads = handRoads(h);
+  return candidateCells(cp()).filter(([r, c]) => fitsAt(roads, r, c) && hasLinkToHero(cp(), roads, r, c)).map(([r, c]) => key(r, c));
 }
 
-// Harta e blocată dacă nicio formă de placă (în nicio rotație) nu se mai poate pune normal.
-const SHAPES = [[1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 0, 0], [1, 1, 1, 0], [1, 1, 1, 1]];
-function updateFreeMode() {
-  const was = S.freeMode;
-  S.freeMode = false;
-  let stuck = true;
-  outer: for (const sh of SHAPES) for (let rot = 0; rot < 4; rot++) {
-    const roads = rotate(sh, rot);
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (canPlace(roads, r, c, false)) { stuck = false; break outer; }
+// Placa nouă trebuie să aibă drum spre placa pe care stai (altfel nu e „pe drumul ei”).
+function hasLinkToHero(P, roads, r, c) {
+  if (P.emergency) return true;
+  const [hr, hc] = parse(P.heroPos);
+  for (let d = 0; d < 4; d++) {
+    if (r + DIRS[d][0] === hr && c + DIRS[d][1] === hc) return roads[d] === 1;
   }
-  S.freeMode = stuck;
-  if (stuck && !was) log('Drumurile s-au închis! Acum poți pune o placă lângă oricare alta, chiar dacă nu se leagă de drum.');
+  return false;
 }
 
 function anyMovePossible(P) {
-  return P.hand.some((h) => [0, 1, 2, 3].some((rot) => validCells({ ...h, rot }).length > 0));
+  return P.hand.some((h) => [0, 1, 2, 3].some((rot) => {
+    const roads = rotate(tileById(h.id).roads, rot);
+    return candidateCells(P).some(([r, c]) => fitsAt(roads, r, c) && hasLinkToHero(P, roads, r, c));
+  }));
 }
 
 // Dacă pui o placă în altă zonă decât cea din care a fost trasă, primește desenul zonei respective
-// (aceeași formă de drum).
+// (aceeași formă de drum). Doar în modurile cu zone fixe.
 function artFor(h, cellZone) {
   const t = tileById(h.id);
   const roads = handRoads(h);
@@ -242,15 +320,18 @@ function artFor(h, cellZone) {
 
 function placeTile(r, c) {
   const P = cp();
-  if (S.over || P.movesLeft <= 0) return;
+  if (S.over || S.setup || P.movesLeft <= 0) return;
   const h = P.hand[P.selected];
-  if (!h || !canPlace(handRoads(h), r, c)) return;
-  const zone = zoneOf(r, c);
-  const art = artFor(h, zone);
+  if (!h || !validCells(h).includes(key(r, c))) return;
   const roads = handRoads(h);
-  S.board.set(key(r, c), { id: art.id, rot: art.rot, roads, zone, special: art.special });
+  let art, zone;
+  if (S.mode.free) { const t = tileById(h.id); art = { id: t.id, rot: h.rot, special: t.special }; zone = t.zone; }
+  else { zone = S.mode.zoneAt(r, c); art = artFor(h, zone); }
+  S.board.set(key(r, c), { id: art.id, rot: art.rot, roads, zone, special: art.special, owner: P.idx });
   P.heroPos = key(r, c);
-  if (zone > P.zoneReached) {
+  P.forced = null;
+  P.retrace = false;
+  if (zone > P.zoneReached && !S.mode.free) {
     P.zoneReached = zone;
     log(`Ai intrat în zona ${zone}: ${ZONE_NAMES[zone]}! Monștrii sunt mai puternici aici.`);
   }
@@ -258,17 +339,39 @@ function placeTile(r, c) {
   P.hand.push(drawTile(P));
   P.selected = Math.min(P.selected, P.hand.length - 1);
   render();
-  // Dacă placa se leagă de drumul Dragonului, începe lupta cu el.
-  for (let d = 0; d < 4; d++) {
-    if (roads[d] && key(r + DIRS[d][0], c + DIRS[d][1]) === S.bossPos) return bossFight();
+  if (!S.mode.free) {
+    // Dacă placa se leagă de drumul Dragonului, începe lupta cu el.
+    for (let d = 0; d < 4; d++) {
+      if (roads[d] && key(r + DIRS[d][0], c + DIRS[d][1]) === S.bossPos) return bossFight(S.bossPos);
+    }
   }
-  explore(r, c, art.special);
+  explore(r, c, art.special, zone);
+}
+
+// Te muți înapoi pe o placă veche de-a ta (dacă nu mai ai pe unde merge). Consumă mutarea.
+function retraceTargets(P) {
+  const out = [];
+  for (const [k, cell] of S.board) {
+    if (cell.owner !== P.idx || k === P.heroPos) continue;
+    const [r, c] = parse(k);
+    if (DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && !S.board.has(key(r + dr, c + dc)))) out.push(k);
+  }
+  return out;
+}
+
+function retraceTo(k) {
+  const P = cp();
+  if (P.movesLeft <= 0 || !retraceTargets(P).includes(k)) return;
+  P.heroPos = k;
+  P.retrace = false;
+  log('Te-ai întors pe o placă veche.');
+  afterMove();
 }
 
 // ---------- Ce găsești pe placă ----------
-function explore(r, c, special) {
-  const zone = zoneOf(r, c);
+function explore(r, c, special, zone) {
   const cell = S.board.get(key(r, c));
+  if (special === 'boss') return bossFight(key(r, c));
   if (special === 'heal') return heal('un castel prietenos');
   if (special === 'chest') return openChest(zone);
   const deadEnd = shapeOf(cell.roads) === '1';
@@ -454,21 +557,17 @@ function tame(m) {
 
 // Lupta simplă (temporar, până hotărâm vrăjile): aruncați din nou, ca la îmblânzire.
 // Câștigi = primești o vrajă. Pierzi = pierzi o viață, apoi pleci sau lupți din nou.
-function fight(m, isBoss = false) {
+// bk = locul bossului pe hartă (doar la boss).
+function fight(m, bk = null) {
   const P = cp();
+  const isBoss = bk !== null;
   $('modal-box').innerHTML = monsterHtml(m, true, isBoss ? 'Bossul nu poate fi îmblânzit. Învinge-l!' : 'Luptă: cine are totalul mai mare câștigă.')
     + '<div class="buttons"></div>';
   animateRoll(m.zone, m, (p, mo) => {
     const res = document.querySelector('#modal-box .result');
     if (p.total > mo.total) {
       res.className = 'result win';
-      if (isBoss) {
-        res.textContent = `L-ai învins pe ${m.name}! Ai câștigat jocul!`;
-        log(`VICTORIE! ${m.name} a fost învins în tura ${S.turn}.`);
-        S.over = true;
-        setButtons([['Vezi rezultatul', () => victory(P)]]);
-        return;
-      }
+      if (isBoss) return bossBeaten(m, bk, res);
       P.spells++;
       res.textContent = `Ai câștigat lupta (${p.total} la ${mo.total}). Primești o vrajă.`;
       log(`Ai învins ${m.name}. +1 vrajă.`);
@@ -481,31 +580,86 @@ function fight(m, isBoss = false) {
       if (P.lives <= 0) setButtons([['Continuă', () => { hideModal(); knockedOut(); }]]);
       else setButtons([
         ['Pleacă', () => { hideModal(); render(); afterMove(); }],
-        ['Luptă din nou (riști o viață)', () => fight(m, isBoss)],
+        ['Luptă din nou (riști o viață)', () => fight(m, bk)],
       ]);
     }
     render();
   });
 }
 
-function bossFight() {
+function bossFight(bk) {
   const m = { ...BOSS, zone: 3 };
-  log('Ai ajuns la bârlogul Dragonului!');
-  showModal(monsterHtml(m, true, 'Bossul nu poate fi îmblânzit. Învinge-l ca să câștigi!'),
-    [['Luptă cu bossul', () => fight(m, true)]]);
+  log('Ai ajuns la un boss!');
+  showModal(monsterHtml(m, true, 'Bossul nu poate fi îmblânzit. Învinge-l!'),
+    [['Luptă cu bossul', () => fight(m, bk)]]);
+}
+
+function bossBeaten(m, bk, res) {
+  const P = cp();
+  S.board.get(bk).defeated = true;
+  P.trophies++;
+  S.bossesDefeated++;
+  log(`Boss învins! (${S.bossesDefeated}/${S.bossNeed}). Trofeu pentru jucătorul ${P.idx + 1}.`);
+  if (S.bossesDefeated >= S.bossNeed) {
+    res.textContent = `L-ai învins pe ${m.name}! Jocul s-a terminat.`;
+    S.over = true;
+    clearTimer();
+    setButtons([['Vezi rezultatul', () => victory()]]);
+  } else {
+    res.textContent = `L-ai învins pe ${m.name}! Primești un trofeu. Mai trebuie ${S.bossNeed - S.bossesDefeated} boss${S.bossNeed - S.bossesDefeated === 1 ? '' : 'i'} învinși.`;
+    setButtons([['Continuă', () => { hideModal(); render(); afterMove(); }]]);
+  }
+  render();
 }
 
 // ---------- Ture, vieți, sfârșit ----------
+function clearTimer() {
+  if (S && S.timer) { clearInterval(S.timer.id); S.timer = null; }
+  const t = $('timer');
+  if (t) t.textContent = '';
+}
+
+// După ultima mutare a turei: cronometru de 15 secunde (poți aranja lucruri sau apăsa Încheie tura).
+function startEndTimer() {
+  clearTimer();
+  let left = END_TURN_SECONDS;
+  const show = () => { $('timer').textContent = `Tura se încheie în ${left}s`; };
+  show();
+  S.timer = {
+    id: setInterval(() => {
+      left--;
+      if (left <= 0) endTurnNow(); else show();
+    }, 1000),
+  };
+}
+
+function endTurnNow() {
+  if (!S || S.over || S.setup || !$('modal').classList.contains('hidden')) return;
+  clearTimer();
+  const P = cp();
+  P.movesLeft = 0;
+  P.retrace = false;
+  nextPlayer();
+  render();
+}
+
 function afterMove() {
   if (S.over) return;
   const P = cp();
   P.movesLeft--;
-  if (P.movesLeft <= 0) nextPlayer();
+  if (P.movesLeft <= 0) startEndTimer();
   render();
+}
+
+function showTurnModal() {
+  const P = cp();
+  showModal(`<h2>Rândul jucătorului ${P.idx + 1}</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
+    [['Gata, începem', () => { hideModal(); render(); }]]);
 }
 
 // Trece la următorul jucător. Cine are cooldown ratează tura.
 function nextPlayer() {
+  clearTimer();
   const prev = S.cur;
   for (let guard = 0; guard < 20; guard++) {
     S.cur = (S.cur + 1) % S.n;
@@ -515,11 +669,7 @@ function nextPlayer() {
     P.movesLeft = movesPerTurn(P);
     break;
   }
-  if (S.n > 1 && S.cur !== prev) {
-    const P = cp();
-    showModal(`<h2>Rândul jucătorului ${P.idx + 1}</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
-      [['Gata, începem', () => { hideModal(); render(); }]]);
-  }
+  if (S.n > 1 && S.cur !== prev) showTurnModal();
 }
 
 function knockedOut() {
@@ -548,14 +698,17 @@ function defeat() {
     [['Mă ridic', () => { hideModal(); P.movesLeft = 0; nextPlayer(); render(); }]]);
 }
 
-function victory(P) {
-  showModal(`<h2>${S.n > 1 ? `Jucătorul ${P.idx + 1} a câștigat!` : 'Ai câștigat!'}</h2><img src="${P.img}" style="width:160px;border-radius:12px">
-    <p class="info">${P.ch.label} a învins Dragonul în <b>${S.turn}</b> ture.<br>
-    Monștri îmblânziți: <b>${P.pets.length}</b> · Vrăji: <b>${P.spells}</b></p>`,
+function victory() {
+  const winners = S.players.filter((p) => p.trophies > 0);
+  const names = winners.map((p) => `Jucătorul ${p.idx + 1} (${p.ch.label})`).join(' și ');
+  showModal(`<h2>${winners.length > 1 ? 'Au câștigat!' : (S.n > 1 ? 'A câștigat!' : 'Ai câștigat!')}</h2>
+    <div style="display:flex;gap:12px;justify-content:center">${winners.map((p) => `<img src="${p.img}" style="width:130px;border-radius:12px;border:4px solid ${p.color}">`).join('')}</div>
+    <p class="info"><b>${names}</b><br>Boși învinși: ${S.bossesDefeated}, în <b>${S.turn}</b> ture.</p>`,
     [['Joc nou', () => { hideModal(); backToSelect(); }]]);
 }
 
 function backToSelect() {
+  clearTimer();
   SEL.picks = [];
   renderSelect();
   $('game-screen').classList.add('hidden');
@@ -564,54 +717,97 @@ function backToSelect() {
 
 // ---------- Desenarea ----------
 function render() {
-  if (!S.over) updateFreeMode();
   renderBoard();
   renderPanel();
 }
 
-function cellSize() {
+// Partea din hartă care se vede. Modul liber arată doar cât s-a extins harta.
+function viewBounds() {
+  if (!S.mode.free) return { r0: 0, r1: S.N - 1, c0: 0, c1: S.N - 1 };
+  let r0 = FREE_C - 3, r1 = FREE_C + 3, c0 = FREE_C - 3, c1 = FREE_C + 3;
+  for (const k of S.board.keys()) {
+    const [r, c] = parse(k);
+    r0 = Math.min(r0, r - 1); r1 = Math.max(r1, r + 1); c0 = Math.min(c0, c - 1); c1 = Math.max(c1, c + 1);
+  }
+  return { r0: Math.max(0, r0), r1: Math.min(S.N - 1, r1), c0: Math.max(0, c0), c1: Math.min(S.N - 1, c1) };
+}
+
+function cellSize(rows, cols) {
   const w = $('board-wrap').clientWidth, h = $('board-wrap').clientHeight;
-  if (S.view === 'zoom') return Math.max(30, Math.floor(Math.min((h - 40) / N, (w - 40) / N)));
-  // Vederea „Masa”: harta stă pe masa din fundal (masa are ~36% din lățimea imaginii).
   const bgW = Math.max(w, h * 16 / 9);
-  return Math.max(22, Math.floor(bgW * 0.359 * 0.72 / N));
+  if (S.view === 'zoom') return Math.max(24, Math.floor(Math.min((h - 40) / rows, (w - 240) / cols)));
+  // Vederea „Masa”: harta stă pe masa din fundal (masa are ~36% din lățimea imaginii).
+  const side = bgW * 0.359 * 0.72;
+  return Math.max(S.mode.free ? 20 : 22, Math.min(64, Math.floor(side / Math.max(rows, cols))));
+}
+
+// Locul unde se află un boss care poate fi atacat din nou (dacă ai pierdut lupta).
+function bossTarget(P) {
+  if (S.mode.free) {
+    const cell = S.board.get(P.heroPos);
+    return cell && cell.special === 'boss' && !cell.defeated ? P.heroPos : null;
+  }
+  const boss = S.board.get(S.bossPos);
+  return P.heroPos === key(MID + 1, MID) && !boss.defeated ? S.bossPos : null;
+}
+
+function plazaStyle(r, c) {
+  const rr = r - (FREE_C - 1), cc = c - (FREE_C - 1);
+  const g = [];
+  const mk = (dir, col) => `linear-gradient(${dir}, ${col}ee, ${col}00)`;
+  if (rr === 2) g.push(mk('to top', SIDES[0].color));
+  if (cc === 0) g.push(mk('to right', SIDES[1].color));
+  if (rr === 0) g.push(mk('to bottom', SIDES[2].color));
+  if (cc === 2) g.push(mk('to left', SIDES[3].color));
+  g.push('linear-gradient(#e1d2b4, #e1d2b4)');
+  return g.join(', ');
 }
 
 function renderBoard() {
   const b = $('board');
-  const sz = cellSize();
+  const { r0, r1, c0, c1 } = viewBounds();
+  const rows = r1 - r0 + 1, cols = c1 - c0 + 1;
+  const sz = cellSize(rows, cols);
   b.className = S.view === 'table' ? 'table-view' : '';
-  b.style.gridTemplateColumns = `repeat(${N}, ${sz}px)`;
-  b.style.gridTemplateRows = `repeat(${N}, ${sz}px)`;
+  b.style.gridTemplateColumns = `repeat(${cols}, ${sz}px)`;
+  b.style.gridTemplateRows = `repeat(${rows}, ${sz}px)`;
   b.innerHTML = '';
   $('view-btn').textContent = S.view === 'table' ? '🔍 Mărește harta' : '🍽️ Vezi masa';
   const P = cp();
   const h = P.hand[P.selected];
-  const valid = new Set(h && P.movesLeft > 0 && !S.over ? validCells(h) : []);
+  const canAct = P.movesLeft > 0 && !S.over && !S.setup;
+  const valid = new Set(h && canAct && !P.retrace ? validCells(h) : []);
+  const retr = new Set(P.retrace && canAct ? retraceTargets(P) : []);
   const maxZone = Math.max(...S.players.map((p) => p.zoneReached));
-  const zoneAt = (r, c) => (r < 0 || c < 0 || r >= N || c >= N ? 0 : zoneOf(r, c));
-  const bossHere = (P.heroPos === key(MID + 1, MID));
+  const bt = canAct ? bossTarget(P) : null;
+  const zoneAt = (r, c) => (!inBounds(r, c) ? 0 : S.mode.zoneAt(r, c));
   const line = '2px dashed rgba(255, 210, 120, .55)';
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
       const k = key(r, c), cell = document.createElement('div');
       cell.className = 'cell';
-      const z = zoneOf(r, c);
-      // linii între zone
-      if (zoneAt(r - 1, c) && zoneAt(r - 1, c) !== z) cell.style.borderTop = line;
-      if (zoneAt(r + 1, c) && zoneAt(r + 1, c) !== z) cell.style.borderBottom = line;
-      if (zoneAt(r, c - 1) && zoneAt(r, c - 1) !== z) cell.style.borderLeft = line;
-      if (zoneAt(r, c + 1) && zoneAt(r, c + 1) !== z) cell.style.borderRight = line;
+      const z = S.mode.free ? 0 : S.mode.zoneAt(r, c);
+      if (!S.mode.free) {
+        if (zoneAt(r - 1, c) && zoneAt(r - 1, c) !== z) cell.style.borderTop = line;
+        if (zoneAt(r + 1, c) && zoneAt(r + 1, c) !== z) cell.style.borderBottom = line;
+        if (zoneAt(r, c - 1) && zoneAt(r, c - 1) !== z) cell.style.borderLeft = line;
+        if (zoneAt(r, c + 1) && zoneAt(r, c + 1) !== z) cell.style.borderRight = line;
+      }
       const placed = S.board.get(k);
       if (placed) {
-        cell.innerHTML = `<img class="tile" src="assets/tiles/${placed.id}.jpg" style="transform:rotate(${placed.rot * 90}deg)">`;
-        if (k === S.bossPos) {
-          cell.innerHTML += '<img class="badge boss" src="assets/items/monster_token.png" title="Dragonul te așteaptă">';
-          if (bossHere && P.movesLeft > 0 && !S.over) {
-            cell.style.cursor = 'pointer';
-            cell.onclick = (e) => { e.stopPropagation(); bossFight(); };
-          }
+        if (placed.special === 'plaza') {
+          cell.classList.add('plaza');
+          cell.style.background = plazaStyle(r, c);
+        } else {
+          cell.innerHTML = `<img class="tile" src="assets/tiles/${placed.id}.jpg" style="transform:rotate(${placed.rot * 90}deg)">`;
         }
+        if (placed.special === 'boss') {
+          cell.innerHTML += placed.defeated
+            ? '<span class="badge boss" style="font-size:1.4em;text-align:center">🏆</span>'
+            : '<img class="badge boss" src="assets/items/monster_token.png" title="Boss">';
+        }
+        if (k === bt) { cell.style.cursor = 'pointer'; cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
+        if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
         const here = S.players.filter((p) => p.heroPos === k);
         here.forEach((p, i) => {
           const t = document.createElement('img');
@@ -625,7 +821,7 @@ function renderBoard() {
           cell.appendChild(t);
         });
       } else {
-        if (z > maxZone) cell.classList.add('locked');
+        if (!S.mode.free && z > maxZone) cell.classList.add('locked');
         if (valid.has(k)) {
           cell.classList.add('valid');
           cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
@@ -644,7 +840,7 @@ function renderPanel() {
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
-    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>J${p.idx + 1} · ${p.lives}❤️</div></div>`).join('') : '';
+    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>J${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
   $('hero-img').src = P.img;
   $('hero-name').textContent = (S.n > 1 ? `Jucătorul ${P.idx + 1}: ` : '') + P.ch.label;
   $('hero-class').textContent = `Clasa ${P.classKey} · ${P.gender === 'female' ? 'femeie' : 'bărbat'}`;
@@ -674,7 +870,8 @@ function renderPanel() {
   $('spell-row').innerHTML = `<div class="slot empty">—</div><div class="slot empty">—</div><div class="slot empty">—</div>
     <div class="hint" style="width:100%">Vrăji câștigate: <b>${P.spells}</b> (nu au efect încă)</div>`;
 
-  $('turn-info').innerHTML = `Tura <b>${S.turn}</b> · Mutări rămase: <b>${P.movesLeft}</b> · Ai ajuns în zona <b>${P.zoneReached}</b>`;
+  $('turn-info').innerHTML = `Tura <b>${S.turn}</b> · Mutări rămase: <b>${P.movesLeft}</b> · Zona <b>${P.zoneReached}</b><br>`
+    + `Boși învinși: <b>${S.bossesDefeated}/${S.bossNeed}</b>${S.mode.free ? ` · Bossuri de tras: ${S.bossesToDraw}` : ''}`;
 
   const hand = $('hand');
   hand.innerHTML = '';
@@ -686,8 +883,19 @@ function renderPanel() {
     el.querySelector('button').onclick = () => { P.selected = i; rotateSelected(); };
     hand.appendChild(el);
   });
-  const stuck = !S.over && !anyMovePossible(P);
+  const active = !S.over && !S.setup && P.movesLeft > 0;
+  const stuck = active && !anyMovePossible(P);
   $('discard-btn').classList.toggle('hidden', !stuck);
+  const sb = $('stage-btn');
+  const showStage = S.mode.free && active && P.zoneReached < 3;
+  sb.classList.toggle('hidden', !showStage);
+  if (showStage) sb.textContent = `Treci în zona ${P.zoneReached + 1} (tragi plăci noi)`;
+  const rb = $('retrace-btn');
+  const showRetrace = active && (stuck || P.retrace) && retraceTargets(P).length > 0;
+  rb.classList.toggle('hidden', !showRetrace);
+  rb.textContent = P.retrace ? 'Renunț la întoarcere' : 'Întoarce-te pe o placă veche (consumă mutarea)';
+  $('endturn-btn').disabled = S.over || S.setup;
+  $('endturn-box').classList.toggle('hidden', S.over);
 }
 
 function rotateSelected() {
@@ -700,7 +908,7 @@ function rotateSelected() {
 
 function log(text) {
   const d = document.createElement('div');
-  d.textContent = S && S.n > 1 ? `[J${cp().idx + 1}] ${text}` : text;
+  d.textContent = S && S.n > 1 && S.players ? `[J${cp().idx + 1}] ${text}` : text;
   $('log').prepend(d);
 }
 
@@ -732,15 +940,30 @@ $('board').addEventListener('contextmenu', (e) => { e.preventDefault(); rotateSe
 // Clic pe masă (nu pe un loc verde) mărește harta.
 $('board').addEventListener('click', () => { if (S && S.view === 'table') { S.view = 'zoom'; render(); } });
 $('view-btn').onclick = () => { S.view = S.view === 'table' ? 'zoom' : 'table'; render(); };
+$('endturn-btn').onclick = () => endTurnNow();
 $('discard-btn').onclick = () => {
   const P = cp();
+  const h = P.hand[P.selected];
+  if (S.mode.free && h.id === '6.10') { S.bossesToDraw++; S.bossBag.splice(rand(0, S.bossBag.length), 0, 'boss'); }
   P.hand[P.selected] = drawTile(P);
   log('Ai aruncat o placă și ai tras alta.');
   render();
 };
+$('stage-btn').onclick = () => {
+  const P = cp();
+  if (P.zoneReached >= 3) return;
+  P.zoneReached++;
+  P.hand.forEach((h) => { if (S.mode.free && h.id === '6.10') { S.bossesToDraw++; S.bossBag.splice(rand(0, S.bossBag.length), 0, 'boss'); } });
+  P.hand = [];
+  for (let i = 0; i < HAND_SIZE; i++) P.hand.push(drawTile(P));
+  P.selected = 0;
+  log(`Treci în zona ${P.zoneReached}: ${ZONE_NAMES[P.zoneReached]}. Tragi plăci noi.`);
+  render();
+};
+$('retrace-btn').onclick = () => { const P = cp(); P.retrace = !P.retrace; render(); };
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });
 
 renderSelect();
 
 // Pentru teste din consolă.
-window.__cd = { get state() { return S; }, placeTile, validCells };
+window.__cd = { get state() { return S; }, placeTile, validCells, retraceTo, retraceTargets, endTurnNow };
