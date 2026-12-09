@@ -239,3 +239,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #start-btn { outline: none; border-width: 2px; box-shadow: 0 0 0 2px #5a3d0e, 0 0 0 4px #f1c25a, inset 0 2px 0 rgba(255, 220, 160, .45), inset 0 -4px 0 rgba(60, 0, 0, .5), 0 8px 18px #000; }
 #start-btn:hover:not(:disabled) { box-shadow: 0 0 0 2px #5a3d0e, 0 0 0 4px #ffd96b, inset 0 2px 0 rgba(255, 220, 160, .6), inset 0 -4px 0 rgba(60, 0, 0, .5), 0 0 20px #ffb81c; }
 #start-btn:disabled { box-shadow: 0 0 0 2px #3f372f, 0 0 0 4px #8f8374; }
+
+/* Female / Male în bold, cu culorile alese; Alege devine P1-P4 în culoarea jucătorului */
+.char-card .g { font-weight: 800; letter-spacing: .5px; }
+.char-card .g.f.active { background: #e42871; border-color: #ff8fb8; }
+.char-card .g.m.active { background: #2879e4; border-color: #9cc4ff; }
+.char-card .choose.mine { color: #fff; font-weight: 800; font-size: 20px; border-color: #fff4d6; }
+.char-card.chosen { outline: 4px solid var(--pc, #ffd36b); box-shadow: 0 0 18px var(--pc, #ffd36b); }
