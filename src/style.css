@@ -146,7 +146,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .char-card .g { padding: 4px 10px; font-size: 14px; background: #d8c3a0; color: #3a2210; border-color: #b98a3a; box-shadow: none; }
 .char-card .g.active { background: #7a3d1c; color: #fff4d6; border-color: #f1c25a; }
 .char-card .choose { width: 100%; }
-.char-card.taken { opacity: .5; }
+.char-card.taken { opacity: 1; }
 .cell .badge.boss { right: 15%; bottom: 15%; width: 70%; height: 70%; }
 
 /* Moduri, End turn, butoane noi */
@@ -200,3 +200,16 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .rar { display: block; width: max-content; margin: 2px auto 6px; padding: 2px 12px; border-radius: 10px; color: #20140a; font-weight: bold; font-size: 13px; letter-spacing: 1px; }
 /* Jucătorul întreg în luptă, nedecupat */
 #modal-box .arena .side .hero-img-fight { width: 150px; height: auto; max-height: 260px; object-fit: contain; }
+
+/* Alegere personaj: mai mare cu 20%, butoane Femeie/Bărbat în culori pământii, cel inactiv estompat */
+.char-card { width: 228px; padding: 10px; }
+.char-card img { height: 288px; }
+.char-card .name { font-size: 18px; }
+.char-card button { font-size: 16px; }
+.char-card .g { filter: grayscale(.85); opacity: .65; background: #cdbfa6; color: #6e604d; border-color: #a99a80; }
+.char-card .g.active { filter: none; opacity: 1; color: #fff4ec; }
+.char-card .g.f.active { background: #b97a82; border-color: #e3b9bd; }
+.char-card .g.m.active { background: #5f819e; border-color: #aac4d9; }
+.char-card.chosen { outline: 4px solid #ffd36b; box-shadow: 0 0 18px #ffd36b; }
+#start-btn { margin: 18px auto 24px; display: block; font-size: 22px; padding: 12px 46px; background: #3f9a52; border-color: #bfe8c6; }
+#start-btn:disabled { background: #6d6258; border-color: #8f8374; opacity: .55; cursor: not-allowed; }
