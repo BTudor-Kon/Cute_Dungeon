@@ -33,9 +33,15 @@ const BONUS = {
   revive: { icon: '🧪', name: 'Poțiune de revive', text: 'când pierzi toate viețile, te ridici cu viața plină' },
 };
 // Ce găsești într-o comoară (procente, total 100).
+const RARITY = {
+  common: { name: 'COMUN', color: '#c5cbd3' }, rare: { name: 'RAR', color: '#4a8cff' },
+  epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDAR', color: '#ffb81c' },
+};
+// Raritate: comun 70%, rar 20%, epic 5%, legendar 5% (70+20+10+5 ar fi 105%, deci epic 5%).
 const CHEST_TABLE = [
-  { w: 60, type: 'hp' }, { w: 10, type: 'die' }, { w: 5, type: 'move' }, { w: 5, type: 'dmg' },
-  { w: 5, type: 'revive' }, { w: 5, type: 'slot' }, { w: 10, type: 'energy' },
+  { w: 60, type: 'hp', r: 'common' }, { w: 10, type: 'energy', r: 'common' },
+  { w: 10, type: 'die', r: 'rare' }, { w: 5, type: 'move', r: 'rare' }, { w: 5, type: 'dmg', r: 'rare' },
+  { w: 5, type: 'revive', r: 'epic' }, { w: 5, type: 'slot', r: 'legendary' },
 ];
 const bonusLabel = (b) => `${BONUS[b.type].icon} ${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`;
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
@@ -482,23 +488,28 @@ function openChest(zone) {
     let x = Math.random() * 100;
     entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
   } while (entry.type === 'slot' && P.petCap > BASE_PET_SLOTS);
-  const chest = '<img src="assets/items/chest.png" style="width:110px">';
+  const R = RARITY[entry.r];
+  const chest = `<img src="assets/items/chest.png" style="width:110px;filter:drop-shadow(0 0 14px ${R.color})">`;
+  const badge = `<div class="rar" style="background:${R.color}">${R.name}</div>`;
+  const open = (title, body, done) => {
+    showModal(`<h2 style="color:${R.color === '#c5cbd3' ? '#3a2210' : R.color}">${title}</h2>${badge}${chest}<p class="info">${body}</p>`, [['Super!', done]]);
+    const mb = $('modal-box');
+    mb.style.borderColor = R.color;
+    mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
+  };
   if (entry.type === 'slot') {
     P.petCap++; P.bonusCap++;
-    log('Comoară! Un loc în plus pentru un monstru și pentru un bonus.');
-    return showModal(`<h2>Comoară rară!</h2>${chest}<p class="info"><b>Loc în plus</b>: poți ține 4 monștri și 4 bonusuri.</p>`,
-      [['Super!', () => { hideModal(); afterMove(); }]]);
+    log('Comoară LEGENDARĂ! Un loc în plus pentru un monstru și pentru un bonus.');
+    return open('Comoară!', '<b>Loc în plus</b>: poți ține 4 monștri și 4 bonusuri.', () => { hideModal(); afterMove(); });
   }
   if (entry.type === 'energy') {
     P.energyMax++;
     log(`Comoară! Spell energy ${P.energyMax}/${P.energyMax}.`);
-    return showModal(`<h2>Comoară!</h2>${chest}<p class="info"><b>Spell energy +1</b>: acum ai ${P.energyMax}. Vrăjile nu au efect încă.</p>`,
-      [['Super!', () => { hideModal(); afterMove(); }]]);
+    return open('Comoară!', `<b>Spell energy +1</b>: acum ai ${P.energyMax}. Vrăjile nu au efect încă.`, () => { hideModal(); afterMove(); });
   }
-  const b = { type: entry.type };
+  const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg') b.val = zone === 1 ? 1 : 2;
-  showModal(`<h2>Comoară!</h2>${chest}<p class="info"><b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.</p>`,
-    [['Super!', () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); }]]);
+  open('Comoară!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
 // ---------- Zaruri ----------
@@ -672,15 +683,15 @@ function bossBeaten(m, bk, res) {
 // ---------- Ture, vieți, sfârșit ----------
 function clearTimer() {
   if (S && S.timer) { clearInterval(S.timer.id); S.timer = null; }
-  const t = $('timer');
-  if (t) t.textContent = '';
+  const t = $('endturn-btn');
+  if (t) t.innerHTML = 'Încheie tura ⏭';
 }
 
 // După ultima mutare a turei: cronometru de 15 secunde (poți aranja lucruri sau apăsa Încheie tura).
 function startEndTimer() {
   clearTimer();
   let left = END_TURN_SECONDS;
-  const show = () => { $('timer').textContent = `Tura se încheie în ${left}s`; };
+  const show = () => { $('endturn-btn').innerHTML = `Încheie tura ⏭ <span class="cd">(${left})</span>`; };
   show();
   S.timer = {
     id: setInterval(() => {
@@ -919,7 +930,7 @@ function renderPanel() {
   $('dice-row').innerHTML = `<b>Zaruri (${used})</b>${extra ? ` <span class="enum">+${extra} zaruri peste 6 = bonus fix</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
 
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
-    items[i] ? `<div class="slot full">${draw(items[i])}</div>` : '<div class="slot empty">liber</div>').join('');
+    items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">liber</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
     `<span class="si">${BONUS[b.type].icon}</span>${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`);
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
@@ -985,7 +996,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); }
+function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 document.addEventListener('keydown', (e) => {
@@ -1023,4 +1034,4 @@ addEventListener('resize', () => { if (S && !$('game-screen').classList.contains
 renderSelect();
 
 // Pentru teste din consolă.
-window.__cd = { get state() { return S; }, placeTile, validCells, retraceTo, retraceTargets, endTurnNow };
+window.__cd = { get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets, endTurnNow };

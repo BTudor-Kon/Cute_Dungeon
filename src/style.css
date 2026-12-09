@@ -193,3 +193,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #select-screen h1 { margin-bottom: 36px; }
 #select-screen .subtitle { margin: 36px 0 44px; }
 #select-screen .mode-title { margin: 44px 0 14px; }
+
+/* Butonul Încheie tura mai la stânga, cu numărătoare */
+#endturn-box { right: 60px; }
+#endturn-btn .cd { display: inline-block; min-width: 38px; text-align: left; opacity: .85; }
+.rar { display: block; width: max-content; margin: 2px auto 6px; padding: 2px 12px; border-radius: 10px; color: #20140a; font-weight: bold; font-size: 13px; letter-spacing: 1px; }
+/* Jucătorul întreg în luptă, nedecupat */
+#modal-box .arena .side .hero-img-fight { width: 150px; height: auto; max-height: 260px; object-fit: contain; }
