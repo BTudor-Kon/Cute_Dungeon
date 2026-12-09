@@ -9,7 +9,7 @@ const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
 const ENERGY_BASE = 5;
 const END_TURN_SECONDS = 15;
-const COLORS = ['#ff6b6b', '#5aa9ff', '#6fe08a', '#ffd36b'];
+const COLORS = ['#e5393b', '#2f7de1', '#3fb950', '#ff9137'];
 const ZONE_NAMES = { 1: 'Pădurea', 2: 'Muntele înzăpezit', 3: 'Peștera cu cristale' };
 
 const key = (r, c) => `${r},${c}`;
@@ -53,7 +53,10 @@ const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
-const SEL = { n: 1, picks: [], mode: 'rings' };
+const SEL = { n: 1, slots: [null], mode: 'rings' };
+// Culorile jucătorilor: P1 roșu, P2 albastru, P3 verde, P4 portocaliu.
+const PCOLORS = ['#e5393b', '#2f7de1', '#3fb950', '#ff9137'];
+const resetSlots = () => { SEL.slots = Array(SEL.n).fill(null); };
 
 function groupDice(list) {
   const g = new Map();
@@ -121,15 +124,16 @@ function renderSelect() {
     const b = document.createElement('button');
     b.textContent = i;
     b.className = 'count-btn' + (i === SEL.n ? ' active' : '');
-    b.onclick = () => { SEL.n = i; SEL.picks = []; renderSelect(); };
+    b.onclick = () => { SEL.n = i; resetSlots(); renderSelect(); };
     cr.appendChild(b);
   }
-  const k = SEL.picks.length + 1;
-  $('select-title').textContent = SEL.picks.length >= SEL.n ? 'Gata, apasă Start.'
+  const k = SEL.slots.indexOf(null) + 1;
+  const full = k === 0;
+  $('select-title').textContent = full ? 'Gata, apasă Start.'
     : (SEL.n === 1 ? 'Alege-ți personajul.' : `Player ${k} din ${SEL.n}: alege-ți personajul.`);
   const sb = $('start-btn');
-  sb.disabled = SEL.picks.length < SEL.n;
-  sb.onclick = () => startGame(SEL.picks, SEL.mode);
+  sb.disabled = !full;
+  sb.onclick = () => startGame(SEL.slots, SEL.mode);
   const list = $('class-list');
   list.innerHTML = '';
   for (const [ck, cls] of Object.entries(CLASSES)) {
@@ -140,19 +144,21 @@ function renderSelect() {
       <div class="class-cards"></div>`;
     const cards = col.querySelector('.class-cards');
     for (const [ci, ch] of cls.characters.entries()) {
-      const taken = SEL.picks.find((p) => p.ch === ch);
-      const takenByOther = !taken && SEL.picks.length >= SEL.n;
+      const slot = SEL.slots.findIndex((p) => p && p.ch === ch);
+      const taken = slot >= 0 ? SEL.slots[slot] : null;
+      const takenByOther = !taken && full;
       let gender = taken ? taken.gender : (ci === 0 ? 'female' : 'male');
       const card = document.createElement('div');
       card.className = 'char-card' + (taken ? ' chosen' : '');
+      if (taken) card.style.setProperty('--pc', PCOLORS[slot]);
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
           <div class="name">${ch.label}</div>
           <div class="row2">
-            <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Femeie</button>
-            <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Bărbat</button>
+            <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Female</button>
+            <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Male</button>
           </div>
-          <button class="choose" ${takenByOther ? 'disabled' : ''}>${taken ? '✓ Ales (apasă ca să anulezi)' : 'Alege'}</button>`;
+          <button class="choose${taken ? ' mine' : ''}" ${takenByOther ? 'disabled' : ''} ${taken ? `style="background:${PCOLORS[slot]}"` : ''}>${taken ? 'P' + (slot + 1) : 'Alege'}</button>`;
         card.querySelectorAll('.g').forEach((b) => {
           b.onclick = () => {
             gender = b.dataset.g;
@@ -161,8 +167,8 @@ function renderSelect() {
           };
         });
         card.querySelector('.choose').onclick = () => {
-          if (taken) SEL.picks = SEL.picks.filter((p) => p !== taken);
-          else if (SEL.picks.length < SEL.n) SEL.picks.push({ classKey: ck, ch, gender });
+          if (taken) SEL.slots[slot] = null;
+          else if (!full) SEL.slots[k - 1] = { classKey: ck, ch, gender };
           renderSelect();
         };
       };
@@ -792,7 +798,7 @@ function victory() {
 
 function backToSelect() {
   clearTimer();
-  SEL.picks = [];
+  resetSlots();
   renderSelect();
   $('game-screen').classList.add('hidden');
   $('select-screen').classList.remove('hidden');
