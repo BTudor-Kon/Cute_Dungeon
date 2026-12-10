@@ -1216,7 +1216,7 @@ function renderBoard() {
           const showGhost = () => {
             const spin = Date.now() - (S.spunAt || 0) < 250 ? ' spin' : '';
             showTilePop(h, ok);
-            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+            cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
           cell.onmouseleave = () => { if (S.hoverCell === k) { S.hoverCell = null; hideTilePop(); } cell.innerHTML = restore; };
@@ -1257,7 +1257,9 @@ function renderSteps() {
   const walking = walkTargets(P).size > 0;
   const step = P.pending ? 2 : P.movesLeft > 0 ? (walking ? 0 : 1) : 3;
   const names = ['Move', 'Place a tile', 'Fight / Explore', 'End turn'];
-  $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
+  const tileIcon = `<span class="si-tile"><img src="assets/tiles/${DECKS[1].art}.jpg"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+  const icons = ['<span class="si">👣</span>', tileIcon, '<span class="si">⚔️</span>', '<span class="si">⏳</span>'];
+  $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${icons[i]}${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
   if (step === 0) {
     btn(`Next: Place a tile ➜ <span class="cd">(${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left)</span>`, 'main', () => { P.stepsLeft = 0; S.walkHover = null; render(); });
   }
@@ -1401,7 +1403,7 @@ function showTilePop(h, ok) {
   else if (popRot !== h.rot) { popAngle += ((h.rot - popRot + 4) % 4) * 90; popRot = h.rot; }
   pop.className = ok ? 'ok' : 'no';
   pop.innerHTML = `<div class="tp-pic"><img src="assets/tiles/${h.id}.jpg" style="transform:rotate(${popAngle}deg)"></div>`
-    + `<div class="tp-t">${ok ? '✔ Fits here' : '✖ Does not fit'}</div><div class="tp-h">Scroll or R to rotate</div>`;
+    + '<div class="tp-h">Scroll or R to rotate</div>';
   const img = pop.querySelector('img');
   img.style.transition = 'none';
   img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 : 0)}deg)`;
