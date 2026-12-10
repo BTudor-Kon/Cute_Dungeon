@@ -31,6 +31,7 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 - Jos în dreapta: **3 pachete** (Forest 60, Mountain 40, Cave 30) cu câte cărți au rămas; teancul scade la fiecare 5%.
 - **Tura 0 (regulă strânsă)**: fiecare pune săgeata pe cele 3 locuri de pe latura altui jucător (P1 roșu pune pe latura lui P4 portocaliu, P2 pe a lui P1, P3 pe a lui P2, P4 pe a lui P3). Prima placă a acelui jucător se pune în fața săgeții, în direcția în care arată (nu peste ea).
 - La zoom, masa din fundal crește odată cu harta. Fereastra de luptă are mereu aceeași mărime.
+- **Zoom** (butonul „Zoom in”): scroll = zoom in/out (sub cursor), tragi cu mouse-ul sau apeși săgețile de la tastatură ca să muți harta, „Fit all” o aduce înapoi pe tot ecranul.
 - Lupta: imaginile nu se mai mișcă, zarurile stau lângă monstru și erou și se rostogolesc.
 
 ## Ce e provizoriu în prototip (de schimbat după ce hotărâm)

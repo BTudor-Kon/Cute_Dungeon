@@ -324,3 +324,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box .result { min-height: 64px; }
 #modal-box .buttons { min-height: 52px; align-items: center; }
 #board-wrap { background-repeat: no-repeat; }
+
+#fit-btn { position: absolute; left: 12px; top: 58px; z-index: 3; }
+#board-wrap.zoomed { cursor: grab; }
