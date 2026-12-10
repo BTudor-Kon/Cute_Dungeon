@@ -1271,8 +1271,14 @@ function renderSteps() {
     btn('Skip', 'small', skipPending);
     return;
   }
-  const cd = S.timer ? ` <span class="cd">(${S.timer.left})</span>` : '';
-  const end = btn(`End turn ⏭${cd}`, step === 3 ? 'main' : 'small', endTurnNow);
+  // La final: în mijloc doar textul cu secundele rămase, butonul End turn rămâne mic în dreapta.
+  if (step === 3 && S.timer) {
+    const t = document.createElement('div');
+    t.className = 'turn-ending';
+    t.innerHTML = `Turn ending in <b>${S.timer.left}</b>…`;
+    acts.querySelector('.sa-m').appendChild(t);
+  }
+  const end = btn('End turn ⏭', 'small', endTurnNow);
   end.id = 'endturn-btn';
 }
 

@@ -399,3 +399,5 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #step-line .si-tile { position: relative; width: 20px; height: 20px; display: inline-block; transform: rotate(-12deg); }
 #step-line .si-tile img { width: 100%; height: 100%; border-radius: 3px; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
 #step-line .si-tile svg { position: absolute; right: -6px; top: -6px; width: 13px; height: 13px; background: rgba(0,0,0,.55); border-radius: 50%; }
+#step-actions .turn-ending { font-size: 18px; color: #e8d8b8; }
+#step-actions .turn-ending b { color: #ffd36b; display: inline-block; min-width: 22px; }
