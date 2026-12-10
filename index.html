@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cute Dungeon - prototip</title>
+  <title>Cute Dungeon - prototype</title>
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
     <div id="count-row"></div>
     <p class="subtitle" id="select-title"></p>
     <div id="class-list"></div>
-    <h2 class="mode-title">Alege harta</h2>
+    <h2 class="mode-title">Choose the map</h2>
     <div id="mode-box">
       <div id="mode-row"></div>
       <p class="mode-desc" id="mode-desc"></p>
@@ -25,39 +25,42 @@
   <section id="game-screen" class="screen hidden">
     <div id="board-wrap">
       <button id="view-btn"></button>
-      <div id="endturn-box">
-        <button id="endturn-btn">Încheie tura ⏭</button>
-        <div id="timer"></div>
-      </div>
       <div id="board"></div>
+      <!-- Pașii turei, jos la mijloc: Place a tile -> Fight / Explore -> End turn -->
+      <div id="step-bar">
+        <div id="step-line"></div>
+        <div id="step-actions"></div>
+      </div>
+      <!-- Cele 3 pachete de tiles, jos în dreapta -->
+      <div id="decks"></div>
     </div>
     <aside id="panel">
       <div id="players"></div>
       <div id="hero">
         <img id="hero-img" alt="">
-        <div>
+        <div id="hero-info">
           <div id="hero-name"></div>
           <div id="hero-class"></div>
+          <div class="row"><span class="rl">Lives</span><span id="lives"></span></div>
+          <div class="row"><span class="rl">Moves</span><span id="moves"></span></div>
+          <div class="row"><span class="rl">Energy</span><span id="energy"></span></div>
         </div>
       </div>
-      <div class="row"><span class="rl">Vieți</span><span id="lives"></span></div>
-      <div class="row"><span class="rl">Mutări</span><span id="moves"></span></div>
-      <div class="row"><span class="rl">Spell energy</span><span id="energy"></span></div>
       <div id="dice-row"></div>
-      <h3>Bonusuri</h3>
+      <h3>Bonuses</h3>
       <div id="bonus-row" class="slots"></div>
-      <h3>Monștri îmblânziți</h3>
+      <h3>Tamed monsters</h3>
       <div id="pet-row" class="slots"></div>
-      <h3>Vrăji</h3>
+      <h3>Spells</h3>
       <div id="spell-row" class="slots"></div>
       <div id="turn-info"></div>
-      <div id="extra-btns"><button id="stage-btn" class="hidden"></button><button id="retrace-btn" class="hidden"></button></div>
-      <h3>Plăcile din mână</h3>
+      <div id="stuck-box" class="hidden"></div>
+      <h3>Tiles in hand</h3>
+      <div id="zone-tabs" class="hidden"></div>
       <div id="hand"></div>
-      <div class="hint">Alege o placă, apoi apasă pe un loc verde de pe hartă. Rotești cu <b>R</b>, clic dreapta sau butonul ⟳.</div>
-      <button id="discard-btn" class="hidden">Nu pot pune nimic: aruncă placa aleasă</button>
-      <div class="hint" id="legend">Zona 1 = marginea (Pădurea), zona 2 = mijlocul (Muntele), zona 3 = centrul (Peștera, cu Dragonul).</div>
-      <h3>Jurnal</h3>
+      <div class="hint">Pick a tile, then click a green spot on the map. Rotate with <b>R</b>, right click or the ⟳ button.</div>
+      <div class="hint" id="legend"></div>
+      <h3>Log</h3>
       <div id="log"></div>
     </aside>
   </section>

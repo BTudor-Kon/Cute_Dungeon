@@ -15,16 +15,16 @@ export const CLASSES = {
     lives: 4, moves: 1,
     dice: [[3, 2, 1, 1, 0, 0]], // 1 zar
     characters: [
-      { name: 'warrior', label: 'Războinic', female: 'warrior_05.jpg', male: 'warrior_08.jpg' },
-      { name: 'vampire', label: 'Vampir', female: 'vampire_04.jpg', male: 'vampire_05.jpg' },
+      { name: 'warrior', label: 'Warrior', female: 'warrior_05.jpg', male: 'warrior_08.jpg' },
+      { name: 'vampire', label: 'Vampire', female: 'vampire_04.jpg', male: 'vampire_05.jpg' },
     ],
   },
   B: {
     lives: 3, moves: 1,
     dice: [[2, 1, 1, 1, 0, 0], [2, 1, 1, 1, 0, 0]], // 2 zaruri
     characters: [
-      { name: 'fairy', label: 'Zână', female: 'fairy_01.jpg', male: 'fairy_05.jpg' },
-      { name: 'witch', label: 'Vrăjitoare', female: 'witch_06.6.jpg', male: 'witch_09_wizzard.jpg' },
+      { name: 'fairy', label: 'Fairy', female: 'fairy_01.jpg', male: 'fairy_05.jpg' },
+      { name: 'witch', label: 'Witch', female: 'witch_06.6.jpg', male: 'witch_09_wizzard.jpg' },
     ],
   },
   C: {
@@ -32,7 +32,7 @@ export const CLASSES = {
     dice: [[1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 0, 0]], // 3 zaruri
     characters: [
       { name: 'druid', label: 'Druid', female: 'druid_02.jpg', male: 'druid_05.jpg' },
-      { name: 'wolf', label: 'Lup', female: 'wolf_3.jpg', male: 'wolf_4_boy.jpg' },
+      { name: 'wolf', label: 'Wolf', female: 'wolf_3.jpg', male: 'wolf_4_boy.jpg' },
     ],
   },
 };

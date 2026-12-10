@@ -58,23 +58,23 @@ export function rotate(roads, r) {
 // Monștrii pe zone (imaginile din assets/monsters, câte una drăguță și una horror).
 export const MONSTERS = {
   1: [
-    { key: 'bunny', name: 'Iepuraș' },
-    { key: 'bird', name: 'Păsărică' },
-    { key: 'cow', name: 'Văcuță' },
-    { key: 'plant', name: 'Plantă' },
-    { key: 'pumkin', name: 'Dovleac' },
+    { key: 'bunny', name: 'Bunny' },
+    { key: 'bird', name: 'Bird' },
+    { key: 'cow', name: 'Cow' },
+    { key: 'plant', name: 'Plant' },
+    { key: 'pumkin', name: 'Pumpkin' },
   ],
   2: [
-    { key: 'bat', name: 'Liliac' },
-    { key: 'ghost', name: 'Fantomă' },
-    { key: 'lizard', name: 'Șopârlă' },
-    { key: 'wolf', name: 'Lup' },
-    { key: 'tree', name: 'Copac' },
+    { key: 'bat', name: 'Bat' },
+    { key: 'ghost', name: 'Ghost' },
+    { key: 'lizard', name: 'Lizard' },
+    { key: 'wolf', name: 'Wolf' },
+    { key: 'tree', name: 'Tree' },
   ],
   3: [
-    { key: 'amazon', name: 'Amazoana' },
-    { key: 'sirena', name: 'Sirena' },
-    { key: 'zana', name: 'Zâna' },
+    { key: 'amazon', name: 'Amazon' },
+    { key: 'sirena', name: 'Siren' },
+    { key: 'zana', name: 'Fairy' },
   ],
 };
-export const BOSS = { key: 'drake', name: 'Dragonul', fixed: 4, dice: 5 };
+export const BOSS = { key: 'drake', name: 'Dragon', fixed: 4, dice: 5 };

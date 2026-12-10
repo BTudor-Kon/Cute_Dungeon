@@ -154,8 +154,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .mode-btn { padding: 10px 18px; font-size: 17px; }
 .mode-btn.active { background: #e8a93a; color: #3a2210; border-color: #fff4d6; }
 .mode-desc { max-width: 760px; margin: 4px auto 12px; font-size: 14px; opacity: .9; }
-#endturn-box { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); z-index: 3; text-align: center; }
-#endturn-btn { font-size: 18px; padding: 12px 20px; }
 #timer { margin-top: 8px; font-weight: bold; font-size: 15px; text-shadow: 0 2px 4px #000; min-height: 20px; }
 #extra-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 #extra-btns button { width: 100%; }
@@ -182,12 +180,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .arena .vs { align-self: center; font-weight: bold; font-size: 22px; color: #a03a1a; }
 .arena .sd { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 34px; }
 .die.sm { width: 28px; height: 28px; font-size: 16px; line-height: 28px; border-radius: 6px; }
-.arena .side.rolling .die { animation: dieshake .17s infinite; }
-.arena .side.rolling img { animation: sidebob .17s infinite; }
 .arena .side.winner { transform: scale(1.08); }
 .arena .side.winner img { box-shadow: 0 0 22px #ffd36b; }
-@keyframes dieshake { 0% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(12deg) translateY(-5px); } 100% { transform: rotate(-12deg) translateY(0); } }
-@keyframes sidebob { 0% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: translateX(-3px); } }
 /* Ecranul de start mai mic (60%) și cu mai mult aer între rânduri */
 #select-screen { zoom: .6; }
 #select-screen h1 { margin-bottom: 36px; }
@@ -195,8 +189,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #select-screen .mode-title { margin: 44px 0 14px; }
 
 /* Butonul Încheie tura mai la stânga, cu numărătoare */
-#endturn-box { right: 60px; }
-#endturn-btn .cd { display: inline-block; min-width: 38px; text-align: left; opacity: .85; }
 .rar { display: block; width: max-content; margin: 2px auto 6px; padding: 2px 12px; border-radius: 10px; color: #20140a; font-weight: bold; font-size: 13px; letter-spacing: 1px; }
 /* Jucătorul întreg în luptă, nedecupat */
 #modal-box .arena .side .hero-img-fight { width: 150px; height: auto; max-height: 260px; object-fit: contain; }
@@ -251,3 +243,78 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .char-card.chosen { outline: none; box-shadow: inset 0 0 0 5px var(--pc, #ffd36b); }
 /* Butonul Alege / P1 are aceeasi inaltime, ca sa nu se miste layoutul la alegere */
 .char-card .choose { height: 38px; padding: 0 10px; line-height: 1; box-sizing: border-box; }
+
+/* ===== 10 Dec ===== */
+/* Panou: vieți, mutări, energie în dreapta pozei */
+#hero { align-items: flex-start; }
+#hero-img { width: 110px; height: 150px; flex: none; }
+#hero-info { flex: 1; min-width: 0; }
+#hero-name { font-size: 18px; }
+#hero-info .row { margin-top: 5px; min-height: 22px; gap: 6px; }
+#hero-info .rl { width: 50px; font-size: 12px; }
+#hero-info #lives, #hero-info #moves, #hero-info #energy { font-size: 16px; letter-spacing: 1px; }
+#hero-info .edot { width: 12px; height: 12px; margin-right: 2px; }
+
+/* Pașii turei, jos la mijloc */
+#step-bar {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4;
+  background: rgba(30, 18, 9, .9); border: 2px solid #b98a3a; border-radius: 14px; padding: 8px 14px 10px;
+  text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.7); max-width: 92%;
+}
+#step-line { font-size: 14px; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#step-line .step { padding: 3px 10px; border-radius: 10px; opacity: .45; }
+#step-line .step.done { opacity: .7; text-decoration: line-through; }
+#step-line .step.on { opacity: 1; background: var(--pc); color: #fff; font-weight: bold; text-shadow: 0 1px 2px #000; }
+#step-line .sarr { opacity: .6; }
+#step-actions { display: flex; gap: 10px; justify-content: center; align-items: center; }
+#step-actions .main { font-size: 18px; padding: 10px 22px; }
+#step-actions .small { font-size: 13px; padding: 5px 12px; opacity: .85; }
+#step-actions .cd { display: inline-block; min-width: 34px; text-align: left; opacity: .85; }
+/* Săgețile din tura 0: toate gri închis */
+.arrow-pick { background: #3b3b3b; border-color: #8a8a8a; color: #eee; box-shadow: 0 3px 0 #111; min-width: 96px; }
+.arrow-pick:hover { background: #4a4a4a; }
+.arrow-pick.on { border-color: #fff; box-shadow: 0 0 12px #fff; background: #555; }
+.arrow-pick .ab { display: inline-block; font-size: 20px; margin-right: 6px; }
+.cell .arrow-mark { position: absolute; inset: 6%; border-radius: 50%; background: #3b3b3b; border: 2px solid var(--pc); display: flex; align-items: center; justify-content: center; color: #e8e8e8; pointer-events: none; overflow: hidden; }
+.cell .arrow-mark span { display: block; font-size: 1em; line-height: 1; font-weight: bold; }
+.cell .arrow-mark.ghost { opacity: .7; }
+#board .cell { font-size: inherit; }
+
+/* Harta cu pătrățele mici */
+#board.small .cell .hero-token { border-width: 2px; }
+#board.small .cell { border-width: 0; outline: 1px solid rgba(255, 230, 180, .07); }
+.cell .badge.pend { right: 0; bottom: 0; width: 55%; height: 55%; display: flex; align-items: center; justify-content: center; animation: pulse 1s infinite alternate; }
+@keyframes pulse { from { transform: scale(.85); } to { transform: scale(1.05); } }
+.cell.rotating { outline: 3px solid #ffd36b; outline-offset: -2px; z-index: 2; }
+
+/* Cele 3 pachete în dreapta jos */
+#decks { position: absolute; right: 18px; bottom: 18px; z-index: 3; display: flex; gap: 14px; align-items: flex-end; }
+.deck { text-align: center; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.deck .stack { position: relative; width: 56px; height: 104px; margin: 0 auto 4px; }
+.deck .stack i, .deck .stack b { position: absolute; left: 0; width: 56px; height: 64px; border-radius: 6px; border: 2px solid #20140a; }
+.deck .stack i { filter: brightness(.7); border-top-color: rgba(255, 240, 200, .55); }
+.deck .stack b { background-size: cover; background-position: center; border-color: #f1c25a; display: flex; align-items: center; justify-content: center; }
+.deck .stack b span { font-size: 22px; filter: drop-shadow(0 1px 2px #000); }
+.deck.on .stack b { box-shadow: 0 0 12px #ffd36b; }
+.deck .dl b { font-size: 13px; }
+
+/* Tab-urile de zonă peste mână */
+#zone-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.ztab { flex: 1; padding: 4px 4px; font-size: 14px; line-height: 1.1; background: #4a3424; border-color: #7a5a3a; opacity: .75; box-shadow: none; }
+.ztab small { display: block; font-size: 10px; opacity: .85; }
+.ztab.on { background: var(--zc); border-color: #fff4d6; opacity: 1; box-shadow: 0 0 10px var(--zc); }
+
+/* Ești blocat */
+#stuck-box { margin-top: 8px; padding: 8px; border-radius: 8px; background: rgba(160, 50, 30, .25); border: 1px solid #a0522d; }
+#stuck-box .st-t { font-size: 13px; margin-bottom: 6px; }
+#stuck-box .st-b { display: flex; flex-direction: column; gap: 5px; }
+#stuck-box button { font-size: 13px; padding: 5px 8px; }
+
+/* Luptă: zarurile stau lângă monstru și lângă erou și se rostogolesc, imaginile nu se mai mișcă */
+.arena { align-items: center; }
+.arena .side { flex-direction: row; width: auto; gap: 8px; }
+.arena .sd { flex-direction: column; flex-wrap: wrap; max-height: 230px; min-width: 34px; min-height: 0; align-content: center; }
+.arena .sd.rolling .die { animation: diceroll .36s linear infinite; }
+@keyframes diceroll { 0% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(180deg) translateY(-4px); } 100% { transform: rotate(360deg) translateY(0); } }
+.arena .side.winner { transform: none; }
+.arena .side.winner img { box-shadow: 0 0 26px #ffd36b; }
