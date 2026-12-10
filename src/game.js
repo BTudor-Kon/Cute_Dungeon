@@ -1243,8 +1243,9 @@ function renderSteps() {
   bar.classList.remove('hidden');
   const P = cp();
   const acts = $('step-actions');
-  acts.innerHTML = '';
-  const btn = (label, cls, fn) => { const b = document.createElement('button'); b.innerHTML = label; b.className = cls; b.onclick = fn; acts.appendChild(b); return b; };
+  // 3 coloane fixe: stânga goală, butonul mare la mijloc, butoanele mici în dreapta.
+  acts.innerHTML = '<div class="sa-l"></div><div class="sa-m"></div><div class="sa-r"></div>';
+  const btn = (label, cls, fn) => { const b = document.createElement('button'); b.innerHTML = label; b.className = cls; b.onclick = fn; acts.querySelector(cls.startsWith('small') ? '.sa-r' : '.sa-m').appendChild(b); return b; };
   if (S.setup) {
     const T = takerOf(P.idx);
     $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">Turn 0 · Player ${P.idx + 1}: pick an arrow, then click one of the 3 green spots ${T === P ? 'on your side' : `on Player ${T.idx + 1}'s side`}</span>`;
