@@ -605,10 +605,10 @@ function drawWalkPath(P, path) {
   const sz = S.curSz;
   const pts = [P.heroPos, ...path].map((k) => { const [r, c] = parse(k); return [(c - c0 + 0.5) * sz, (r - r0 + 0.5) * sz]; });
   const [ex, ey] = pts[pts.length - 1];
-  const w = Math.max(2, sz * 0.09);
+  const w = Math.max(1.6, sz * 0.072);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'walk-path');
-  svg.innerHTML = `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${w * 0.1} ${w * 2.2}"/>`
+  svg.innerHTML = `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${w + 1.5}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${w * 0.1} ${w * 2.2}"/>`
     + `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${P.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${w * 0.1} ${w * 2.2}"/>`
     + `<circle cx="${ex}" cy="${ey}" r="${sz * 0.2}" fill="${P.color}" stroke="#fff" stroke-width="${Math.max(1.5, sz * 0.04)}"/>`
     + `<text x="${ex}" y="${ey}" dy=".35em" text-anchor="middle" fill="#fff" font-weight="bold" font-size="${sz * 0.24}">${path.length}</text>`;
@@ -1288,7 +1288,7 @@ function renderPanel() {
     `<span title="${i < P.lives ? 'life' : 'lost'}">${i < P.lives ? '❤️' : '🖤'}</span>`).join('');
   const mp = movesPerTurn(P);
   $('moves').innerHTML = Array.from({ length: mp }, (_, i) =>
-    `<span class="boot ${i < P.movesLeft ? '' : 'used'}" title="${i < P.movesLeft ? 'energy left: place a tile' : 'used'}">👟</span>`).join('')
+    `<span class="boot bolt ${i < P.movesLeft ? '' : 'used'}" title="${i < P.movesLeft ? 'energy left: place a tile' : 'used'}"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`).join('')
     + `<span class="enum">${P.movesLeft}/${mp}</span>`;
   $('energy').innerHTML = Array.from({ length: P.energyMax }, () => '<span class="edot"></span>').join('')
     + `<span class="enum">${P.energyMax}/${P.energyMax}</span>`;
@@ -1306,7 +1306,7 @@ function renderPanel() {
     `<span class="si">${BONUS[b.type].icon}</span>${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`);
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
-  $('spell-row').innerHTML = `<div class="slot empty">—</div><div class="slot empty">—</div><div class="slot empty">—</div>
+  $('spell-row').innerHTML = Array.from({ length: 6 }, () => '<div class="slot spell-card empty"></div>').join('') + `
     <div class="hint" style="width:100%">Spells won: <b>${P.spells}</b> (no effect yet)</div>`;
 
   $('turn-info').innerHTML = `Turn <b>${S.turn}</b> · Energy left: <b>${P.movesLeft}</b> · Zone <b>${P.zoneReached}</b><br>`

@@ -365,3 +365,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #board .walk-path { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
 .steps-stat { float: right; font-size: 14px; color: #ffe3a6; }
 .steps-stat b { color: #fff; }
+
+.boot.bolt svg { width: 20px; height: 20px; vertical-align: -4px; filter: drop-shadow(0 0 3px rgba(157, 255, 122, .6)); }
+.boot.bolt.used svg { filter: grayscale(1); }
+#spell-row { gap: 6px; }
+#spell-row .slot.spell-card { width: 38px; min-height: 0; height: 54px; padding: 0; border-radius: 5px; }
