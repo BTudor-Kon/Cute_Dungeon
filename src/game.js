@@ -1136,10 +1136,10 @@ function renderDecks() {
     const d = S.decks[z], D = DECKS[z];
     const left = d.cards.length;
     const layers = Math.ceil((left / d.total) * 20); // 20 trepte = câte una la 5%
-    const cards = Array.from({ length: Math.max(layers, 0) }, (_, i) =>
-      `<i style="bottom:${i * 2}px;background:${D.color}"></i>`).join('');
+    const edge = layers > 1 ? `<i class="edge" style="height:${(layers - 1) * 2 + 8}px"></i>` : '';
     const top = layers ? `<b style="bottom:${(layers - 1) * 2}px;background-image:url(assets/tiles/${D.art}.jpg)"><span>${D.icon}</span></b>` : '';
-    return `<div class="deck${S.mode.free && cp().handZone === z ? ' on' : ''}"><div class="stack">${cards}${top}</div><div class="dl">${D.name}<br><b>${left}/${d.total}</b></div></div>`;
+    const cards = edge;
+    return `<div class="deck d${z}${S.mode.free && cp().handZone === z ? ' on' : ''}"><div class="stack">${cards}${top}</div><div class="dl">${D.name}<br><b>${left}/${d.total}</b></div></div>`;
   }).join('');
 }
 
