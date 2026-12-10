@@ -2,7 +2,7 @@
 
 Prototip de joc de masă, jucat în browser. Stil pixel art, jucători ocazionali 16+, un fel de Carcassonne cu monștri.
 
-Starea acum: **prototip jucabil în browser** (doar pe calculator, 1-4 jucători pe rând). Lupta e deocamdată simplă, vrăjile nu au încă efect.
+Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză) (doar pe calculator, 1-4 jucători pe rând). Lupta e deocamdată simplă, vrăjile nu au încă efect.
 
 ## Cum joci prototipul
 
@@ -18,6 +18,18 @@ Starea acum: **prototip jucabil în browser** (doar pe calculator, 1-4 jucători
 7. La modurile 1 și 2 câștigă primul care îl învinge pe Dragon (pui o placă cu drum spre el). La modul 3 vezi mai sus.
 8. După mutare apare **Încheie tura** (în dreapta hărții) și un cronometru de 15 secunde, după care tura se încheie singură. Până atunci poți privi sau aranja inventarul.
 9. Vederi: „Masa” arată toată camera cu harta pe masă, „Zoom” arată harta mare. Treci de la una la alta cu butonul din stânga sus sau cu un clic pe hartă.
+
+## Schimbări 10 Dec
+
+- Culorile jucătorilor sunt aceleași peste tot: P1 roșu, P2 albastru, P3 verde, P4 portocaliu (și în modul Free).
+- **Free**: hartă 35 x 35 cu pătrățele mici (pe masă se vede toată, la zoom doar cât s-a extins).
+- **Tura 0 (Free)**: fiecare jucător are 3 săgeți gri (Forward, Left, Right). Alege una și un loc lângă pătratul 3x3. Acolo pune prima placă, iar drumul ei trebuie să iasă în direcția săgeții.
+- **Free**: deasupra plăcilor din mână sunt 3 tab-uri Zone 1 / 2 / 3. Fiecare zonă are mâna ei de 3 tiles, păstrată când schimbi.
+- O placă nouă se leagă prin **cel puțin 1 drum** (de placa pe care stai), nu mai trebuie să se potrivească cu toți vecinii.
+- **Blocat**: arunci placa aleasă (gratis), te întorci la start, pe o placă veche sau rotești placa pe care stai (ultimele trei consumă mutarea).
+- **Pașii turei**, jos la mijloc: 1. Place a tile → 2. Fight / Explore (sau Skip) → 3. End turn (cu 15 secunde).
+- Jos în dreapta: **3 pachete** (Forest 60, Mountain 40, Cave 30) cu câte cărți au rămas; teancul scade la fiecare 5%.
+- Lupta: imaginile nu se mai mișcă, zarurile stau lângă monstru și erou și se rostogolesc.
 
 ## Ce e provizoriu în prototip (de schimbat după ce hotărâm)
 
