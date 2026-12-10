@@ -9,6 +9,7 @@ import { MODES, GRID_N, MID, FREE_C, SIDES, SIDE_ORDER } from './modes.js';
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
 const ENERGY_BASE = 5;
+const STEPS = 3; // pași de mers pe drum la începutul turei (mereu 3)
 const END_TURN_SECONDS = 15;
 // Culorile jucătorilor, la fel în toate modurile: P1 roșu, P2 albastru, P3 verde, P4 portocaliu.
 const COLORS = ['#e5393b', '#2f7de1', '#3fb950', '#ff9137'];
@@ -63,7 +64,7 @@ const drawZone = (P) => (S.mode.free ? P.handZone : P.zoneReached);
 const BONUS = {
   hp: { icon: '❤️', name: 'Extra life', text: '+1 max life' },
   die: { icon: '🎲', name: 'Extra die', text: '+1 die 1 1 1 0 0 0' },
-  move: { icon: '👟', name: 'Extra move', text: '+1 move per turn' },
+  move: { icon: '👟', name: 'Extra energy', text: '+1 energy per turn' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll' },
   revive: { icon: '🧪', name: 'Revive potion', text: 'when you lose all lives, you get up with full life' },
 };
@@ -172,7 +173,7 @@ function renderSelect() {
     const col = document.createElement('div');
     col.className = 'class-col';
     col.innerHTML = `<h2>Class ${ck}</h2>
-      <div class="class-stats">${cls.lives} lives · ${cls.moves} move per turn<br>Dice: ${groupDice(cls.dice).map((t) => `<span class="die-chip">${t}</span>`).join(' ')}</div>
+      <div class="class-stats">${cls.lives} lives · ${cls.moves} energy per turn · ${STEPS} steps<br>Dice: ${groupDice(cls.dice).map((t) => `<span class="die-chip">${t}</span>`).join(' ')}</div>
       <div class="class-cards"></div>`;
     const cards = col.querySelector('.class-cards');
     for (const [ci, ch] of cls.characters.entries()) {
@@ -231,7 +232,7 @@ function startGame(picks, modeId) {
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
         energyMax: ENERGY_BASE, spells: 0, trophies: 0,
         hands: { 1: [], 2: [], 3: [] }, handZone: 1, selected: 0, zoneReached: 1,
-        movesLeft: cls.moves, cooldown: 0, heroPos: null, startPos: null, forced: null, arrowDir: null,
+        movesLeft: cls.moves, stepsLeft: STEPS, cooldown: 0, heroPos: null, startPos: null, forced: null, arrowDir: null,
         retrace: false, pending: null, rotating: null,
       };
     }),
@@ -480,6 +481,7 @@ function placeTile(r, c) {
   P.forced = null;
   P.arrowDir = null;
   P.retrace = false;
+  P.stepsLeft = 0;
   if (zone > P.zoneReached) {
     P.zoneReached = zone;
     log(`You entered zone ${zone}: ${ZONE_NAMES[zone]}! Monsters are stronger here.`);
@@ -551,6 +553,66 @@ function retraceTargets(P) {
     if (DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && isFree(r + dr, c + dc))) out.push(k);
   }
   return out;
+}
+
+// ---------- Mersul (pasul 1 al turei) ----------
+// Mergi gratis până la STEPS plăci, doar pe drumuri care se leagă. Nu treci de un boss neînvins.
+function walkTargets(P) {
+  const out = new Map();
+  if (!canPlace(P) || P.stepsLeft <= 0 || P.forced || P.retrace || P.rotating || !S.board.has(P.heroPos)) return out;
+  const prev = new Map([[P.heroPos, null]]);
+  let front = [P.heroPos];
+  for (let dist = 1; dist <= P.stepsLeft && front.length; dist++) {
+    const next = [];
+    for (const k of front) {
+      const a = S.board.get(k);
+      const [r, c] = parse(k);
+      DIRS.forEach(([dr, dc], d) => {
+        const nk = key(r + dr, c + dc);
+        const b = S.board.get(nk);
+        if (!a.roads[d] || !b || !b.roads[(d + 2) % 4] || prev.has(nk)) return;
+        if (b.special === 'boss' && !b.defeated) return;
+        prev.set(nk, k);
+        next.push(nk);
+        const path = [nk];
+        for (let x = k; x !== P.heroPos; x = prev.get(x)) path.unshift(x);
+        out.set(nk, path);
+      });
+    }
+    front = next;
+  }
+  return out;
+}
+
+function walkTo(k) {
+  const P = cp();
+  const path = walkTargets(P).get(k);
+  if (!path) return;
+  P.heroPos = k;
+  P.stepsLeft -= path.length;
+  S.walkHover = null;
+  log(`You walked ${path.length} step${path.length > 1 ? 's' : ''}.`);
+  render();
+}
+
+// Drumul punctat în culoarea jucătorului, de la erou până la placa de sub mouse.
+function drawWalkPath(P, path) {
+  const b = $('board');
+  const old = b.querySelector('.walk-path');
+  if (old) old.remove();
+  if (!path) return;
+  const { r0, c0 } = viewBounds();
+  const sz = S.curSz;
+  const pts = [P.heroPos, ...path].map((k) => { const [r, c] = parse(k); return [(c - c0 + 0.5) * sz, (r - r0 + 0.5) * sz]; });
+  const [ex, ey] = pts[pts.length - 1];
+  const w = Math.max(1.6, sz * 0.072);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'walk-path');
+  svg.innerHTML = `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${w + 1.5}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${w * 0.1} ${w * 2.2}"/>`
+    + `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${P.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${w * 0.1} ${w * 2.2}"/>`
+    + `<circle cx="${ex}" cy="${ey}" r="${sz * 0.2}" fill="${P.color}" stroke="#fff" stroke-width="${Math.max(1.5, sz * 0.04)}"/>`
+    + `<text x="${ex}" y="${ey}" dy=".35em" text-anchor="middle" fill="#fff" font-weight="bold" font-size="${sz * 0.24}">${path.length}</text>`;
+  b.appendChild(svg);
 }
 
 function retraceTo(k) {
@@ -679,8 +741,8 @@ function openChest(zone) {
   }
   if (entry.type === 'energy') {
     P.energyMax++;
-    log(`Chest! Spell energy ${P.energyMax}/${P.energyMax}.`);
-    return open('Chest!', `<b>Spell energy +1</b>: you now have ${P.energyMax}. Spells do nothing yet.`, () => { hideModal(); afterMove(); });
+    log(`Chest! Mana ${P.energyMax}/${P.energyMax}.`);
+    return open('Chest!', `<b>Mana +1</b>: you now have ${P.energyMax}. Spells do nothing yet.`, () => { hideModal(); afterMove(); });
   }
   const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg') b.val = zone === 1 ? 1 : 2;
@@ -895,7 +957,7 @@ function showTurnModal() {
   const P = cp();
   S.cue = { p: P.idx, t: Date.now() };
   const mine = S.cue;
-  setTimeout(() => { if (S && S.cue === mine) { S.cue = null; renderBoard(); } }, 3000);
+  setTimeout(() => { if (S && S.cue === mine) { S.cue = null; renderBoard(); } }, 1500);
   render();
 }
 
@@ -909,6 +971,7 @@ function nextPlayer() {
     const P = cp();
     if (P.cooldown > 0) { P.cooldown--; log(`${P.ch.label} rests and skips the turn.`); continue; }
     P.movesLeft = movesPerTurn(P);
+    P.stepsLeft = STEPS;
     break;
   }
   if (S.n > 1 && S.cur !== prev) showTurnModal();
@@ -1053,7 +1116,7 @@ function renderBoard() {
   setBackground(sz, r0, r1, c0, c1);
   b.style.fontSize = `${Math.round(sz * 0.55)}px`; // săgețile de pe hartă cresc cu pătrățelul
   b.innerHTML = '';
-  $('view-btn').textContent = S.view === 'table' ? '🔍 Zoom in' : '🍽️ See the table';
+  $('view-btn').textContent = S.view === 'table' ? '🔍 Zoom in' : '🎲 See the table';
   const P = cp();
   const h = handOf(P)[P.selected];
   const canAct = canPlace(P);
@@ -1061,6 +1124,8 @@ function renderBoard() {
   const around = new Set(h && canAct && !P.retrace && !P.rotating ? aroundCells(P).map(([r, c]) => key(r, c)) : []);
   if (!around.has(S.hoverCell)) S.hoverCell = null;
   const retr = new Set(P.retrace && canAct ? retraceTargets(P) : []);
+  const walk = walkTargets(P);
+  if (!walk.has(S.walkHover)) S.walkHover = null;
   const arrowSpots = new Set(S.setup && S.setupKind ? arrowCells() : []);
   const maxZone = Math.max(...S.players.map((p) => p.zoneReached));
   const bt = canAct ? bossTarget(P) : null;
@@ -1100,6 +1165,13 @@ function renderBoard() {
         if (P.rotating && k === P.heroPos) cell.classList.add('rotating');
         if (k === bt) { cell.style.cursor = 'pointer'; cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
         if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
+        else if (walk.has(k) && k !== bt) {
+          cell.classList.add('walk');
+          cell.style.setProperty('--pc', P.color);
+          cell.onclick = (e) => { e.stopPropagation(); walkTo(k); };
+          cell.onmouseenter = () => { S.walkHover = k; drawWalkPath(P, walk.get(k)); };
+          cell.onmouseleave = () => { if (S.walkHover === k) { S.walkHover = null; drawWalkPath(P, null); } };
+        }
         const here = S.players.filter((p) => p.heroPos === k);
         // Jucătorul activ: placa lui are un glow în culoarea lui dedesubt.
         if (here.includes(P) && !S.setup) { cell.classList.add('active-tile'); cell.style.setProperty('--pc', P.color); }
@@ -1133,7 +1205,7 @@ function renderBoard() {
           if (ok) cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
-            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)">`;
+            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
           cell.onmouseleave = () => { if (S.hoverCell === k) S.hoverCell = null; cell.innerHTML = restore; };
@@ -1149,9 +1221,10 @@ function renderBoard() {
       b.appendChild(cell);
     }
   }
+  if (S.walkHover) drawWalkPath(P, walk.get(S.walkHover));
 }
 
-// Pașii turei, jos la mijloc: 1 Place a tile → 2 Fight / Explore → 3 End turn.
+// Pașii turei, jos la mijloc: 1 Move → 2 Place a tile → 3 Fight / Explore → 4 End turn.
 function renderSteps() {
   const bar = $('step-bar');
   if (!S || S.over) { bar.classList.add('hidden'); return; }
@@ -1169,10 +1242,14 @@ function renderSteps() {
     }
     return;
   }
-  const step = P.pending ? 1 : P.movesLeft > 0 ? 0 : 2;
-  const names = ['Place a tile', 'Fight / Explore', 'End turn'];
+  const walking = walkTargets(P).size > 0;
+  const step = P.pending ? 2 : P.movesLeft > 0 ? (walking ? 0 : 1) : 3;
+  const names = ['Move', 'Place a tile', 'Fight / Explore', 'End turn'];
   $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
-  if (step === 1) {
+  if (step === 0) {
+    btn(`Next: Place a tile ➜ <span class="cd">(${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left)</span>`, 'main', () => { P.stepsLeft = 0; S.walkHover = null; render(); });
+  }
+  if (step === 2) {
     const t = P.pending.type;
     const label = { monster: '⚔️ Fight', chest: '🧰 Explore', heal: '⛲ Rest', boss: '🐉 Fight the boss' }[t];
     btn(label, 'main', resolvePending);
@@ -1180,7 +1257,7 @@ function renderSteps() {
     return;
   }
   const cd = S.timer ? ` <span class="cd">(${S.timer.left})</span>` : '';
-  const end = btn(`End turn ⏭${cd}`, step === 2 ? 'main' : 'small', endTurnNow);
+  const end = btn(`End turn ⏭${cd}`, step === 3 ? 'main' : 'small', endTurnNow);
   end.id = 'endturn-btn';
 }
 
@@ -1211,7 +1288,7 @@ function renderPanel() {
     `<span title="${i < P.lives ? 'life' : 'lost'}">${i < P.lives ? '❤️' : '🖤'}</span>`).join('');
   const mp = movesPerTurn(P);
   $('moves').innerHTML = Array.from({ length: mp }, (_, i) =>
-    `<span class="boot ${i < P.movesLeft ? '' : 'used'}" title="${i < P.movesLeft ? 'move left' : 'used'}">👟</span>`).join('')
+    `<span class="boot bolt ${i < P.movesLeft ? '' : 'used'}" title="${i < P.movesLeft ? 'energy left: place a tile' : 'used'}"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`).join('')
     + `<span class="enum">${P.movesLeft}/${mp}</span>`;
   $('energy').innerHTML = Array.from({ length: P.energyMax }, () => '<span class="edot"></span>').join('')
     + `<span class="enum">${P.energyMax}/${P.energyMax}</span>`;
@@ -1221,7 +1298,7 @@ function renderPanel() {
   const cls = groupDice(P.cls.dice).map((t) => `<span class="die-chip">${t}</span>`);
   const petN = dice.filter((d) => d.kind === 'pet').length;
   const pet = petN ? [`<span class="die-chip pet">${petN}x ${PET_DIE.join('')}</span>`] : [];
-  $('dice-row').innerHTML = `<b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
+  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${STEPS} tiles along connected roads">👣 Steps <b>${STEPS}</b></span><b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
 
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
     items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
@@ -1229,10 +1306,10 @@ function renderPanel() {
     `<span class="si">${BONUS[b.type].icon}</span>${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`);
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
-  $('spell-row').innerHTML = `<div class="slot empty">—</div><div class="slot empty">—</div><div class="slot empty">—</div>
+  $('spell-row').innerHTML = Array.from({ length: 6 }, () => '<div class="slot spell-card empty"></div>').join('') + `
     <div class="hint" style="width:100%">Spells won: <b>${P.spells}</b> (no effect yet)</div>`;
 
-  $('turn-info').innerHTML = `Turn <b>${S.turn}</b> · Moves left: <b>${P.movesLeft}</b> · Zone <b>${P.zoneReached}</b><br>`
+  $('turn-info').innerHTML = `Turn <b>${S.turn}</b> · Energy left: <b>${P.movesLeft}</b> · Zone <b>${P.zoneReached}</b><br>`
     + `Bosses defeated: <b>${S.bossesDefeated}/${S.bossNeed}</b>${S.mode.free ? ` · Bosses left to draw: ${S.bossesToDraw}` : ''}`;
 
   // Tab-urile de zonă (modul Free): fiecare zonă are mâna ei de 3 tiles, păstrată când schimbi.
@@ -1274,7 +1351,7 @@ function renderStuck(P) {
     box.classList.remove('hidden');
     box.innerHTML = '<div class="st-t">Rotate the tile you stand on, then press Done.</div><div class="st-b"></div>';
     const bb = box.querySelector('.st-b');
-    [['⟳ Rotate', rotateHere], ['✔ Done (uses the move)', () => finishRotate(true)], ['✖ Cancel', () => finishRotate(false)]].forEach(([l, f]) => {
+    [['⟳ Rotate', rotateHere], ['✔ Done (uses 1 energy)', () => finishRotate(true)], ['✖ Cancel', () => finishRotate(false)]].forEach(([l, f]) => {
       const b = document.createElement('button'); b.textContent = l; b.onclick = f; bb.appendChild(b);
     });
     return;
@@ -1288,9 +1365,9 @@ function renderStuck(P) {
   if (P.retrace) { add('Cancel', () => { P.retrace = false; render(); }); return; }
   add('Discard the selected tile (free)', discardSelected);
   if (!P.forced) {
-    if (P.heroPos !== P.startPos) add('Go back to your start (uses the move)', backToStart);
-    if (retraceTargets(P).length) add('Go back to an old tile (uses the move)', () => { P.retrace = true; render(); });
-    if (canRotateHere(P)) add('Rotate the tile you stand on (uses the move)', startRotate);
+    if (P.heroPos !== P.startPos) add('Go back to your start (uses 1 energy)', backToStart);
+    if (retraceTargets(P).length) add('Go back to an old tile (uses 1 energy)', () => { P.retrace = true; render(); });
+    if (canRotateHere(P)) add('Rotate the tile you stand on (uses 1 energy)', startRotate);
   }
 }
 
@@ -1387,5 +1464,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

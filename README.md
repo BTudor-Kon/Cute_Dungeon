@@ -37,10 +37,10 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 ## Ce e provizoriu în prototip (de schimbat după ce hotărâm)
 
 - **Lupta**: dacă monstrul nu se lasă îmblânzit, aruncați din nou zarurile, la fel ca la îmblânzire. Câștigi = primești o vrajă. Pierzi = pierzi 1 viață, apoi **pleci** sau **lupți din nou** (riști încă o viață).
-- **Vrăjile** sunt doar un număr, nu fac nimic încă. **Spell energy** (5/5, albastru) e doar afișat, inactiv.
+- **Vrăjile** sunt doar un număr, nu fac nimic încă. **Mana** (5/5, albastru) e doar afișat, inactiv.
 - **Bossul** (Dragonul): 4 fix + 5 zaruri, nu poate fi îmblânzit. Dacă pierzi, rămâne acolo și poți încerca din nou. E foarte greu pentru un personaj fără bonusuri.
-- **Panou**: vieți, mutări (papuc), spell energy, zaruri (ex. `3x 111100`), până la **3 bonusuri**, până la **3 monștri îmblânziți** (fiecare dă +1 zar) și vrăji. Dacă nu mai ai loc, alegi ce lași în urmă.
-- **Comorile** (procente de la Tudor, adunate fac 106 și se scalează): **normal** 70% +1 viață maximă; **rar** (albastru) 10% zar, 10% +1 spell energy; **epic** (mov) 5% mutare, 5% poțiune de revive; **legendar** (auriu) 3% daune (+1 în zona 1, +2 în zonele 2 și 3), 3% un loc în plus (4 monștri și 4 bonusuri).
+- **Panou**: vieți, mutări (papuc), mana, zaruri (ex. `3x 111100`), până la **3 bonusuri**, până la **3 monștri îmblânziți** (fiecare dă +1 zar) și vrăji. Dacă nu mai ai loc, alegi ce lași în urmă.
+- **Comorile** (procente de la Tudor, adunate fac 106 și se scalează): **normal** 70% +1 viață maximă; **rar** (albastru) 10% zar, 10% +1 mana; **epic** (mov) 5% mutare, 5% poțiune de revive; **legendar** (auriu) 3% daune (+1 în zona 1, +2 în zonele 2 și 3), 3% un loc în plus (4 monștri și 4 bonusuri).
 - **Ce găsești pe o placă**: pe drumuri 45% monstru, 12% comoară, 4% fântână; la fundături 50% comoară, 35% monstru. Castelele vindecă, peștera din zona 2 are mereu comoară.
 - **Zarurile peste 6**: fiecare zar în plus devine bonus fix (+1 în zona 2, +3 în zona 3).
 - Plăcile trase sunt din cea mai înaltă zonă la care ai ajuns. Dacă o pui în altă zonă, primește desenul zonei aceleia.
