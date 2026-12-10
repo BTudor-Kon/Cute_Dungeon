@@ -357,3 +357,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .cell .rot-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); animation: rotspin 1.6s ease-in-out infinite; }
 @keyframes rotspin { 0%, 40% { transform: rotate(0deg); } 100% { transform: rotate(90deg); } }
 .cell .rot-hint svg { width: 62%; height: 62%; }
+
+/* Mersul: plăcile unde poți ajunge au un contur punctat în culoarea jucătorului. */
+.cell.walk { cursor: pointer; }
+.cell.walk::after { content: ''; position: absolute; inset: 3px; border: 2px dashed var(--pc); border-radius: 4px; opacity: .75; pointer-events: none; }
+.cell.walk:hover::after { opacity: 1; border-width: 3px; }
+#board .walk-path { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
+.steps-stat { float: right; font-size: 14px; color: #ffe3a6; }
+.steps-stat b { color: #fff; }
