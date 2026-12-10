@@ -253,7 +253,10 @@ const ARROWS = {
   left: { label: 'Left', turn: 3 },
   right: { label: 'Right', turn: 1 },
 };
-// Locul de lângă pătrat: direcția „afară” (0 N, 1 E, 2 S, 3 V) sau -1 dacă nu e lângă pătrat.
+// Cine primește săgeata pusă de jucătorul i: roșu (P1) pune pe latura portocalie (P4), P2 pe a lui P1, etc.
+// Cu un singur jucător, își pune săgeata pe propria latură.
+const takerOf = (giver) => S.players[(giver + S.n - 1) % S.n];
+// Direcția „afară” (0 N, 1 E, 2 S, 3 V) a unui loc de lângă pătrat, sau -1 dacă nu e lângă pătrat.
 function outDirOf(r, c) {
   const dr = r - FREE_C, dc = c - FREE_C;
   if (dr === 2 && Math.abs(dc) <= 1) return 2;
@@ -262,29 +265,30 @@ function outDirOf(r, c) {
   if (dc === -2 && Math.abs(dr) <= 1) return 3;
   return -1;
 }
-function arrowCells() {
-  const out = [];
-  for (let r = FREE_C - 2; r <= FREE_C + 2; r++) {
-    for (let c = FREE_C - 2; c <= FREE_C + 2; c++) {
-      if (outDirOf(r, c) >= 0 && !S.arrows.has(key(r, c))) out.push(key(r, c));
-    }
-  }
-  return out;
+// Locul unde pică prima placă: din săgeată, un pas în direcția în care arată (nu peste săgeată).
+const arrowTarget = (r, c, kind) => { const d = arrowDirFor(kind, outDirOf(r, c)); return [r + DIRS[d][0], c + DIRS[d][1]]; };
+// Cele 3 locuri de pe latura jucătorului care primește săgeata.
+function arrowCells(taker = takerOf(cp().idx)) {
+  const side = SIDES[taker.side];
+  const used = new Set([...S.arrows.keys(), ...[...S.arrows.values()].map((a) => a.target)]);
+  return side.edge.map(([r, c]) => key(r + side.out[0], c + side.out[1]))
+    .filter((k) => !used.has(k) && !(S.setupKind && used.has(key(...arrowTarget(...parse(k), S.setupKind)))));
 }
 const arrowDirFor = (kind, out) => (out + ARROWS[kind].turn) % 4;
 
 function placeArrow(k) {
   if (!S.setup || !S.setupKind || !arrowCells().includes(k)) return;
-  const P = cp();
+  const G = cp(), T = takerOf(G.idx);
   const [r, c] = parse(k);
   const out = outDirOf(r, c);
   const dir = arrowDirFor(S.setupKind, out);
-  S.arrows.set(k, { dir, p: P.idx });
-  P.forced = k;
-  P.arrowDir = dir;
-  P.heroPos = key(r - DIRS[out][0], c - DIRS[out][1]); // stai pe marginea pătratului, lângă săgeată
-  P.startPos = P.heroPos;
-  log(`Player ${P.idx + 1} placed a ${ARROWS[S.setupKind].label.toLowerCase()} arrow.`);
+  const target = key(r + DIRS[dir][0], c + DIRS[dir][1]);
+  S.arrows.set(k, { dir, p: T.idx, target });
+  T.forced = target; // prima placă a lui T pică pe locul din fața săgeții
+  T.arrowDir = dir;
+  T.heroPos = key(r - DIRS[out][0], c - DIRS[out][1]); // T stă pe marginea pătratului, lângă săgeată
+  T.startPos = T.heroPos;
+  log(`Player ${G.idx + 1} placed a ${ARROWS[S.setupKind].label.toLowerCase()} arrow for Player ${T.idx + 1}.`);
   S.setupKind = null;
   if (S.cur + 1 < S.n) { S.cur++; render(); return; }
   S.cur = 0;
@@ -351,8 +355,9 @@ const inBounds = (r, c) => r >= 0 && c >= 0 && r < S.N && c < S.N;
 
 // Regula nouă (10 Dec): o placă trebuie să se lege prin cel puțin 1 drum (de placa pe care stai).
 // Ceilalți vecini nu mai trebuie să se potrivească.
+const isFree = (r, c) => !S.board.has(key(r, c)) && !S.arrows.has(key(r, c));
 function fitsAt(roads, r, c) {
-  return inBounds(r, c) && !S.board.has(key(r, c));
+  return inBounds(r, c) && isFree(r, c);
 }
 
 // Pui o placă doar lângă placa pe care stai, pe drumul ei. Prima placă din modul Free stă pe săgeată.
@@ -363,22 +368,23 @@ function candidateCells(P) {
   const [hr, hc] = parse(P.heroPos);
   const out = [];
   DIRS.forEach(([dr, dc], d) => { if (hero.roads[d] && inBounds(hr + dr, hc + dc)) out.push([hr + dr, hc + dc]); });
-  if (out.some(([r, c]) => !S.board.has(key(r, c))) || retraceTargets(P).length || P.heroPos !== P.startPos) return out;
+  if (out.some(([r, c]) => isFree(r, c)) || retraceTargets(P).length || P.heroPos !== P.startPos) return out;
   // Blocat de tot (drumurile tale s-au închis într-un cerc): spargi zidul, pui lângă orice placă a ta.
   const em = new Set();
   for (const [k, cell] of S.board) {
     if (cell.owner !== P.idx) continue;
     const [r, c] = parse(k);
-    DIRS.forEach(([dr, dc]) => { if (inBounds(r + dr, c + dc) && !S.board.has(key(r + dr, c + dc))) em.add(key(r + dr, c + dc)); });
+    DIRS.forEach(([dr, dc]) => { if (inBounds(r + dr, c + dc) && isFree(r + dr, c + dc)) em.add(key(r + dr, c + dc)); });
   }
   P.emergency = true;
   return [...em].map(parse);
 }
 
 function fitsFor(P, roads, r, c) {
-  if (!fitsAt(roads, r, c) || !hasLinkToHero(P, roads, r, c)) return false;
-  if (P.forced && P.arrowDir !== null && !roads[P.arrowDir]) return false; // drumul trebuie să iasă pe unde arată săgeata
-  return true;
+  if (!fitsAt(roads, r, c)) return false;
+  // Prima placă din modul Free: drumul ei trebuie să se întoarcă spre săgeată.
+  if (P.forced) return roads[(P.arrowDir + 2) % 4] === 1;
+  return hasLinkToHero(P, roads, r, c);
 }
 
 function validCells(h, P = cp()) {
@@ -433,8 +439,7 @@ function placeTile(r, c) {
   else { zone = S.mode.zoneAt(r, c); art = artFor(h, zone); }
   const k = key(r, c);
   S.board.set(k, { id: art.id, rot: art.rot, roads, zone, special: art.special, owner: P.idx });
-  S.arrows.delete(k);
-  P.heroPos = k;
+    P.heroPos = k;
   P.forced = null;
   P.arrowDir = null;
   P.retrace = false;
@@ -506,7 +511,7 @@ function retraceTargets(P) {
   for (const [k, cell] of S.board) {
     if (cell.owner !== P.idx || k === P.heroPos) continue;
     const [r, c] = parse(k);
-    if (DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && !S.board.has(key(r + dr, c + dc)))) out.push(k);
+    if (DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && isFree(r + dr, c + dc))) out.push(k);
   }
   return out;
 }
@@ -933,13 +938,30 @@ function viewBounds() {
   return { r0: Math.max(0, r0), r1: Math.min(S.N - 1, r1), c0: Math.max(0, c0), c1: Math.min(S.N - 1, c1) };
 }
 
-function cellSize(rows, cols) {
+// Vederea „Table”: harta întreagă stă pe masa din fundal (masa are ~36% din lățimea imaginii).
+function tableCell() {
   const w = $('board-wrap').clientWidth, h = $('board-wrap').clientHeight;
   const bgW = Math.max(w, h * 16 / 9);
+  return Math.max(8, Math.min(64, Math.floor(bgW * 0.359 * 0.72 / S.N)));
+}
+function cellSize(rows, cols) {
+  const w = $('board-wrap').clientWidth, h = $('board-wrap').clientHeight;
   if (S.view === 'zoom') return Math.max(20, Math.floor(Math.min((h - 150) / rows, (w - 240) / cols)));
-  // Vederea „Table”: harta stă pe masa din fundal (masa are ~36% din lățimea imaginii).
-  const side = bgW * 0.359 * 0.72;
-  return Math.max(8, Math.min(64, Math.floor(side / Math.max(rows, cols))));
+  return tableCell();
+}
+// La zoom, masa din fundal crește la fel ca pătrățelele (aceeași proporție ca în vederea Table).
+function setBackground(sz, r0, r1, c0, c1) {
+  const wrap = $('board-wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const bgW = Math.max(w, h * 16 / 9);
+  const k = S.view === 'zoom' ? Math.min(5, sz / tableCell()) : 1;
+  const W = bgW * k, H = W * 9 / 16;
+  const center = S.mode.free ? FREE_C : MID; // centrul mesei = centrul hărții
+  const cols = c1 - c0 + 1, rows = r1 - r0 + 1;
+  const tx = (w - cols * sz) / 2 + (center - c0 + 0.5) * sz;
+  const ty = (h - rows * sz) / 2 + (center - r0 + 0.5) * sz;
+  wrap.style.backgroundSize = `${W}px ${H}px`;
+  wrap.style.backgroundPosition = `${tx - W / 2}px ${ty - H / 2}px`;
 }
 
 // Locul unde se află un boss care poate fi atacat din nou (dacă ai pierdut lupta).
@@ -979,6 +1001,7 @@ function renderBoard() {
   b.className = (S.view === 'table' ? 'table-view' : '') + (sz < 22 ? ' small' : '');
   b.style.gridTemplateColumns = `repeat(${cols}, ${sz}px)`;
   b.style.gridTemplateRows = `repeat(${rows}, ${sz}px)`;
+  setBackground(sz, r0, r1, c0, c1);
   b.style.fontSize = `${Math.round(sz * 0.55)}px`; // săgețile de pe hartă cresc cu pătrățelul
   b.innerHTML = '';
   $('view-btn').textContent = S.view === 'table' ? '🔍 Zoom in' : '🍽️ See the table';
@@ -1054,7 +1077,7 @@ function renderBoard() {
         if (arrowSpots.has(k)) {
           cell.classList.add('valid');
           cell.onclick = (e) => { e.stopPropagation(); placeArrow(k); };
-          cell.onmouseenter = () => { cell.innerHTML = arrowHtml(arrowDirFor(S.setupKind, outDirOf(r, c)), P.color, true); };
+          cell.onmouseenter = () => { cell.innerHTML = arrowHtml(arrowDirFor(S.setupKind, outDirOf(r, c)), takerOf(P.idx).color, true); };
           cell.onmouseleave = () => { cell.innerHTML = restore; };
         }
       }
@@ -1073,7 +1096,8 @@ function renderSteps() {
   acts.innerHTML = '';
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.innerHTML = label; b.className = cls; b.onclick = fn; acts.appendChild(b); return b; };
   if (S.setup) {
-    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">Turn 0 · Player ${P.idx + 1}: pick an arrow, then click a green spot next to the square</span>`;
+    const T = takerOf(P.idx);
+    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">Turn 0 · Player ${P.idx + 1}: pick an arrow, then click one of the 3 green spots ${T === P ? 'on your side' : `on Player ${T.idx + 1}'s side`}</span>`;
     for (const [kind, a] of Object.entries(ARROWS)) {
       const dir = { forward: 0, left: 3, right: 1 }[kind];
       btn(`<span class="ab" style="transform:rotate(${(dir - 1) * 90}deg)">➜</span>${a.label}`, 'arrow-pick' + (S.setupKind === kind ? ' on' : ''), () => { S.setupKind = kind; render(); });
@@ -1256,5 +1280,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  arrowCells, anyMovePossible, setKind: (k) => { S.setupKind = k; },
+  arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
