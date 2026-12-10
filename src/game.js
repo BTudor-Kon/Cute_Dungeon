@@ -679,8 +679,8 @@ function openChest(zone) {
   }
   if (entry.type === 'energy') {
     P.energyMax++;
-    log(`Chest! Spell energy ${P.energyMax}/${P.energyMax}.`);
-    return open('Chest!', `<b>Spell energy +1</b>: you now have ${P.energyMax}. Spells do nothing yet.`, () => { hideModal(); afterMove(); });
+    log(`Chest! Mana ${P.energyMax}/${P.energyMax}.`);
+    return open('Chest!', `<b>Mana +1</b>: you now have ${P.energyMax}. Spells do nothing yet.`, () => { hideModal(); afterMove(); });
   }
   const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg') b.val = zone === 1 ? 1 : 2;
@@ -895,7 +895,7 @@ function showTurnModal() {
   const P = cp();
   S.cue = { p: P.idx, t: Date.now() };
   const mine = S.cue;
-  setTimeout(() => { if (S && S.cue === mine) { S.cue = null; renderBoard(); } }, 3000);
+  setTimeout(() => { if (S && S.cue === mine) { S.cue = null; renderBoard(); } }, 1500);
   render();
 }
 
@@ -1053,7 +1053,7 @@ function renderBoard() {
   setBackground(sz, r0, r1, c0, c1);
   b.style.fontSize = `${Math.round(sz * 0.55)}px`; // săgețile de pe hartă cresc cu pătrățelul
   b.innerHTML = '';
-  $('view-btn').textContent = S.view === 'table' ? '🔍 Zoom in' : '🍽️ See the table';
+  $('view-btn').textContent = S.view === 'table' ? '🔍 Zoom in' : '🎲 See the table';
   const P = cp();
   const h = handOf(P)[P.selected];
   const canAct = canPlace(P);
@@ -1133,7 +1133,7 @@ function renderBoard() {
           if (ok) cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
-            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)">`;
+            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
           cell.onmouseleave = () => { if (S.hoverCell === k) S.hoverCell = null; cell.innerHTML = restore; };
@@ -1387,5 +1387,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
