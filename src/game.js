@@ -1184,6 +1184,8 @@ function renderBoard() {
           const mid = (S.N - 1) / 2;
           const dy = r > mid ? -1 : 1, dx = c > mid ? -1 : 1;
           m.style.setProperty('--dx', dx); m.style.setProperty('--dy', dy);
+          const fs = Math.round(Math.max(34, Math.min(60, S.curSz * 0.95)));
+          m.style.setProperty('--fs', `${fs}px`);
           m.style.setProperty('--ang', `${Math.atan2(dx, -dy) * 180 / Math.PI}deg`);
           m.innerHTML = `<div class="cue-face" style="${faceStyle(P)}"></div><span class="cue-arrow"><i>▼</i></span>`;
           cell.appendChild(m);

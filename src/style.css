@@ -373,6 +373,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Cercul cu personajul stă pe diagonală (spre centrul hărții), săgeata arată spre erou. */
 .turn-cue { left: calc(50% + var(--dx) * 105%); top: calc(50% + var(--dy) * 105%); bottom: auto; }
-.turn-cue .cue-face { left: -30px; top: -30px; bottom: auto; width: 60px; height: 60px; }
-.turn-cue .cue-arrow { left: calc(var(--dx) * -42px - 14px); top: calc(var(--dy) * -42px - 13px); bottom: auto; transform: rotate(var(--ang)); animation: none; z-index: 2; font-size: 30px; }
+.turn-cue .cue-face { left: calc(var(--fs) / -2); top: calc(var(--fs) / -2); bottom: auto; width: var(--fs); height: var(--fs); border-width: 3px; }
+.turn-cue .cue-arrow { left: calc(var(--dx) * (var(--fs) * -.5 - 8px) - 14px); top: calc(var(--dy) * (var(--fs) * -.5 - 8px) - 13px); bottom: auto; transform: rotate(var(--ang)); animation: none; z-index: 2; font-size: 30px; }
 .turn-cue .cue-arrow i { display: block; font-style: normal; animation: cuebob .7s ease-in-out infinite alternate; }
