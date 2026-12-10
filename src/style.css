@@ -318,3 +318,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @keyframes diceroll { 0% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(180deg) translateY(-4px); } 100% { transform: rotate(360deg) translateY(0); } }
 .arena .side.winner { transform: none; }
 .arena .side.winner img { box-shadow: 0 0 26px #ffd36b; }
+
+/* Fereastra de luptă are mereu aceeași mărime (nu crește după zar) */
+#modal-box .rolls { min-height: 100px; }
+#modal-box .result { min-height: 64px; }
+#modal-box .buttons { min-height: 52px; align-items: center; }
+#board-wrap { background-repeat: no-repeat; }
