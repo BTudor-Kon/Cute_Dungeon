@@ -20,6 +20,31 @@ const DECKS = {
   3: { name: 'Cave', size: 30, icon: '💎', color: '#6f4596', art: '6.3' },
 };
 
+// Fața fiecărui personaj, ca să decupăm cercurile mici (jetoane): [centru x, centru y, mărime] ca fracțiuni din imagine.
+const FACES = {
+  'druid_02.jpg': [0.457, 0.271, 0.576],
+  'druid_05.jpg': [0.476, 0.213, 0.495],
+  'fairy_01.jpg': [0.494, 0.543, 0.462],
+  'fairy_05.jpg': [0.49, 0.478, 0.517],
+  'vampire_04.jpg': [0.504, 0.177, 0.44],
+  'vampire_05.jpg': [0.501, 0.2, 0.46],
+  'warrior_05.jpg': [0.508, 0.148, 0.388],
+  'warrior_08.jpg': [0.487, 0.274, 0.433],
+  'witch_06.6.jpg': [0.615, 0.294, 0.433],
+  'witch_09_wizzard.jpg': [0.494, 0.225, 0.512],
+  'wolf_3.jpg': [0.513, 0.175, 0.45],
+  'wolf_4_boy.jpg': [0.535, 0.195, 0.51],
+};
+// Stilul unui cerc care arată doar fața (imaginile sunt 420 x 558).
+function faceStyle(P) {
+  const file = P.ch[P.gender];
+  const [cx, cy, sz] = FACES[file] || [0.5, 0.25, 0.3];
+  const r = 558 / 420;
+  const px = (0.5 - cx / sz) / (1 - 1 / sz) * 100;
+  const py = (0.5 - cy * r / sz) / (1 - r / sz) * 100;
+  return `background-image:url(assets/characters/${file});background-size:${(100 / sz).toFixed(1)}% auto;background-position:${px.toFixed(1)}% ${py.toFixed(1)}%`;
+}
+
 const key = (r, c) => `${r},${c}`;
 const parse = (k) => k.split(',').map(Number);
 const $ = (id) => document.getElementById(id);
@@ -854,10 +879,13 @@ function afterMove() {
   render();
 }
 
+// Începutul turei: în loc de fereastră mare, un cerc cu personajul și o săgeată deasupra plăcii pe care stă (3 secunde).
 function showTurnModal() {
   const P = cp();
-  showModal(`<h2>Player ${P.idx + 1}'s turn</h2><img src="${P.img}" style="width:140px;border-radius:12px;border:4px solid ${P.color}"><p class="info"><b>${P.ch.label}</b></p>`,
-    [['Ready, let\'s go', () => { hideModal(); render(); }]]);
+  S.cue = { p: P.idx, t: Date.now() };
+  const mine = S.cue;
+  setTimeout(() => { if (S && S.cue === mine) { S.cue = null; renderBoard(); } }, 3000);
+  render();
 }
 
 // Trece la următorul jucător. Cine are cooldown ratează tura.
@@ -1060,10 +1088,20 @@ function renderBoard() {
         if (k === bt) { cell.style.cursor = 'pointer'; cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
         if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
         const here = S.players.filter((p) => p.heroPos === k);
+        // Jucătorul activ: placa lui are un glow în culoarea lui dedesubt.
+        if (here.includes(P) && !S.setup) { cell.classList.add('active-tile'); cell.style.setProperty('--pc', P.color); }
+        if (S.cue && S.cue.p === P.idx && here.includes(P) && !S.setup) {
+          const m = document.createElement('div');
+          m.className = 'turn-cue';
+          m.style.setProperty('--pc', P.color);
+          m.style.animationDelay = `-${Date.now() - S.cue.t}ms`;
+          m.innerHTML = `<div class="cue-face" style="${faceStyle(P)}"></div><span class="cue-arrow">▼</span>`;
+          cell.appendChild(m);
+        }
         here.forEach((p, i) => {
-          const t = document.createElement('img');
+          const t = document.createElement('div');
           t.className = 'hero-token' + (p === P ? ' current' : '');
-          t.src = p.img;
+          t.style.cssText = faceStyle(p);
           t.style.borderColor = p.color;
           if (here.length > 1) {
             t.style.width = '44%'; t.style.height = '44%';
@@ -1147,7 +1185,7 @@ function renderPanel() {
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
-    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><img src="${p.img}"><div>P${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
+    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><div class="pface" style="${faceStyle(p)}"></div><div>P${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
   $('hero-img').src = P.img;
   $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.ch.label;
   $('hero-class').textContent = `Class ${P.classKey} · ${P.gender}`;
