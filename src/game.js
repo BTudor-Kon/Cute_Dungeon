@@ -245,6 +245,7 @@ function startGame(picks, modeId) {
   log(`${mode.name} map. ` + (n === 1 ? `You are the ${picks[0].ch.label}.` : `${n} players.`));
   if (mode.free) { S.setup = true; log('Turn 0: each player places an arrow next to the square.'); }
   render();
+  if (!mode.free) showTurnModal();
 }
 
 function setupGridBoard() {
@@ -319,7 +320,7 @@ function placeArrow(k) {
   S.cur = 0;
   S.setup = false;
   render();
-  if (S.n > 1) showTurnModal();
+  showTurnModal();
 }
 
 // ---------- Pachetele de tiles ----------
@@ -411,6 +412,16 @@ function fitsFor(P, roads, r, c) {
   // Prima placă din modul Free: drumul ei trebuie să se întoarcă spre săgeată.
   if (P.forced) return roads[(P.arrowDir + 2) % 4] === 1;
   return hasLinkToHero(P, roads, r, c);
+}
+
+// Locurile din jurul plăcii pe care stai (și cele unde poți pune): le arătăm toate, roșu = nu intră.
+function aroundCells(P) {
+  const out = new Map(candidateCells(P).map(([r, c]) => [key(r, c), [r, c]]));
+  if (!P.forced) {
+    const [hr, hc] = parse(P.heroPos);
+    DIRS.forEach(([dr, dc]) => { if (inBounds(hr + dr, hc + dc) && isFree(hr + dr, hc + dc)) out.set(key(hr + dr, hc + dc), [hr + dr, hc + dc]); });
+  }
+  return [...out.values()].filter(([r, c]) => isFree(r, c));
 }
 
 function validCells(h, P = cp()) {
@@ -1047,6 +1058,8 @@ function renderBoard() {
   const h = handOf(P)[P.selected];
   const canAct = canPlace(P);
   const valid = new Set(h && canAct && !P.retrace ? validCells(h) : []);
+  const around = new Set(h && canAct && !P.retrace && !P.rotating ? aroundCells(P).map(([r, c]) => key(r, c)) : []);
+  if (!around.has(S.hoverCell)) S.hoverCell = null;
   const retr = new Set(P.retrace && canAct ? retraceTargets(P) : []);
   const arrowSpots = new Set(S.setup && S.setupKind ? arrowCells() : []);
   const maxZone = Math.max(...S.players.map((p) => p.zoneReached));
@@ -1114,13 +1127,17 @@ function renderBoard() {
         const arrow = S.arrows.get(k);
         if (arrow) cell.innerHTML = arrowHtml(arrow.dir, COLORS[arrow.p]);
         const restore = cell.innerHTML;
-        if (valid.has(k)) {
-          cell.classList.add('valid');
-          cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
-          cell.onmouseenter = () => {
+        if (around.has(k)) {
+          const ok = valid.has(k);
+          cell.classList.add(ok ? 'valid' : 'invalid');
+          if (ok) cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
+          else cell.onclick = (e) => { e.stopPropagation(); };
+          const showGhost = () => {
             cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)">`;
           };
-          cell.onmouseleave = () => { cell.innerHTML = restore; };
+          cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
+          cell.onmouseleave = () => { if (S.hoverCell === k) S.hoverCell = null; cell.innerHTML = restore; };
+          if (S.hoverCell === k) showGhost();
         }
         if (arrowSpots.has(k)) {
           cell.classList.add('valid');
@@ -1325,8 +1342,16 @@ $('board').addEventListener('click', () => { if (S && S.view === 'table' && !S.s
 $('view-btn').onclick = () => { S.view = S.view === 'table' ? 'zoom' : 'table'; render(); };
 $('fit-btn').onclick = () => { S.zoomSz = null; S.pan = { x: 0, y: 0 }; render(); };
 // Scroll = zoom in / out (în vederea Zoom), rămâne sub cursor. Tragi cu mouse-ul ca să muți harta.
+let lastSpin = 0;
 $('board-wrap').addEventListener('wheel', (e) => {
-  if (!S || S.view !== 'zoom' || !$('modal').classList.contains('hidden')) return;
+  if (!S || S.over || !$('modal').classList.contains('hidden')) return;
+  // Cu mouse-ul peste un loc din jurul plăcii tale, rotița rotește tile-ul ales (în loc de zoom).
+  if (S.hoverCell) {
+    e.preventDefault();
+    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(); }
+    return;
+  }
+  if (S.view !== 'zoom') return;
   e.preventDefault();
   const base = S.curSz, next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, base * Math.pow(1.0015, -e.deltaY)));
   if (Math.round(next) === base) return;
