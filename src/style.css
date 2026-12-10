@@ -331,7 +331,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #fit-btn { position: absolute; left: 12px; top: 58px; z-index: 3; }
 #board-wrap.zoomed { cursor: zoom-out; }
 #board-wrap.zoomed #board { cursor: grab; }
-#board-wrap.table-mode { cursor: zoom-in; }
+#board-wrap.table-mode #board { cursor: zoom-in; }
 
 /* Marginea pachetului: dungi fine ca la marginea unui teanc de cărți, în culori pământii închise */
 .deck .stack i.edge { position: absolute; left: 2px; bottom: 0; width: 52px; border: none; border-radius: 0 0 5px 5px; filter: none; z-index: 0;
@@ -356,9 +356,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .pchip .pface { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--pc); margin: 0 auto 2px; background-repeat: no-repeat; background-color: #2b2118; }
 .pchip.current .pface { box-shadow: 0 0 10px var(--pc); }
 
-.cell .rot-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.cell .rot-hint { position: absolute; right: 3%; top: 3%; width: 38%; height: 38%; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(0, 0, 0, .35); border-radius: 50%; }
 @keyframes rotspin { 0%, 40% { transform: rotate(0deg); } 100% { transform: rotate(90deg); } }
-.cell .rot-hint svg { width: 62%; height: 62%; }
+.cell .rot-hint svg { width: 80%; height: 80%; }
+.cell .rot-hint.spin svg { animation: rothint .25s ease-out; }
+@keyframes rothint { from { transform: rotate(-90deg); } to { transform: rotate(0deg); } }
 
 /* Mersul: plăcile unde poți ajunge au un contur punctat în culoarea jucătorului. */
 .cell.walk { cursor: pointer; }
@@ -378,3 +380,21 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .turn-cue .cue-face { left: calc(var(--fs) / -2); top: calc(var(--fs) / -2); bottom: auto; width: var(--fs); height: var(--fs); border-width: 3px; }
 .turn-cue .cue-arrow { left: calc(var(--dx) * (var(--fs) * -.5 - 8px) - 14px); top: calc(var(--dy) * (var(--fs) * -.5 - 8px) - 13px); bottom: auto; transform: rotate(var(--ang)); animation: none; z-index: 2; font-size: 30px; }
 .turn-cue .cue-arrow i { display: block; font-style: normal; animation: cuebob .7s ease-in-out infinite alternate; }
+
+/* Fereastra din dreapta sus cu tile-ul de sub mouse, mai mare. */
+#tile-pop { position: absolute; right: 14px; top: 14px; z-index: 7; width: 150px; padding: 10px; border-radius: 12px; background: rgba(30, 20, 12, .92); border: 3px solid #6fe08a; box-shadow: 0 6px 20px rgba(0, 0, 0, .6); text-align: center; pointer-events: none; }
+#tile-pop.no { border-color: #ff6b6b; }
+#tile-pop.hidden { display: none; }
+#tile-pop .tp-pic { width: 130px; height: 130px; overflow: hidden; border-radius: 6px; margin: 0 auto; }
+#tile-pop .tp-pic img { width: 100%; height: 100%; display: block; transition: transform .25s ease-out; }
+#tile-pop .tp-t { margin-top: 8px; font-weight: bold; font-size: 15px; color: #8ff0a4; }
+#tile-pop.no .tp-t { color: #ff8b8b; }
+#tile-pop .tp-h { font-size: 12px; color: #d9c7a5; margin-top: 2px; }
+
+.cell img.ghost.spin { animation: ghostspin .25s ease-out; }
+@keyframes ghostspin { from { transform: rotate(calc(var(--r) - 90deg)) scale(.85); } to { transform: rotate(var(--r)) scale(1); } }
+#step-line .step { display: inline-flex; align-items: center; gap: 6px; }
+#step-line .si { font-size: 16px; line-height: 1; }
+#step-line .si-tile { position: relative; width: 20px; height: 20px; display: inline-block; transform: rotate(-12deg); }
+#step-line .si-tile img { width: 100%; height: 100%; border-radius: 3px; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+#step-line .si-tile svg { position: absolute; right: -6px; top: -6px; width: 13px; height: 13px; background: rgba(0,0,0,.55); border-radius: 50%; }
