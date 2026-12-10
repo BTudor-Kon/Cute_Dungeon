@@ -1113,6 +1113,8 @@ function renderBoard() {
   S.curSz = sz;
   b.style.transform = S.view === 'zoom' ? `translate(${S.pan.x}px, ${S.pan.y}px)` : '';
   $('fit-btn').classList.toggle('hidden', S.view !== 'zoom');
+  $('board-wrap').classList.toggle('zoomed', S.view === 'zoom');
+  $('board-wrap').classList.toggle('table-mode', S.view === 'table');
   setBackground(sz, r0, r1, c0, c1);
   b.style.fontSize = `${Math.round(sz * 0.55)}px`; // săgețile de pe hartă cresc cu pătrățelul
   b.innerHTML = '';
@@ -1212,7 +1214,7 @@ function renderBoard() {
           if (ok) cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
-            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
           cell.onmouseleave = () => { if (S.hoverCell === k) S.hoverCell = null; cell.innerHTML = restore; };
@@ -1422,7 +1424,12 @@ document.addEventListener('keydown', (e) => {
 });
 $('board').addEventListener('contextmenu', (e) => { e.preventDefault(); rotateSelected(); });
 // Clic pe masă (nu pe un loc verde) mărește harta.
-$('board').addEventListener('click', () => { if (S && S.view === 'table' && !S.setup) { S.view = 'zoom'; render(); } });
+// Masă: clic oriunde pe masă = zoom in (lupa +). Zoom: clic în afara hărții = înapoi la masă (lupa -).
+$('board-wrap').addEventListener('click', (e) => {
+  if (!S || S.over || e.target.closest('button, #step-bar, #decks, .cell.valid, .cell.invalid, .cell.walk')) return;
+  if (S.view === 'table') { S.view = 'zoom'; render(); return; }
+  if (!e.target.closest('#board')) { S.view = 'table'; render(); }
+});
 $('view-btn').onclick = () => { S.view = S.view === 'table' ? 'zoom' : 'table'; render(); };
 $('fit-btn').onclick = () => { S.zoomSz = null; S.pan = { x: 0, y: 0 }; render(); };
 // Scroll = zoom in / out (în vederea Zoom), rămâne sub cursor. Tragi cu mouse-ul ca să muți harta.

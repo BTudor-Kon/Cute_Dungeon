@@ -329,7 +329,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #board-wrap { background-repeat: no-repeat; }
 
 #fit-btn { position: absolute; left: 12px; top: 58px; z-index: 3; }
-#board-wrap.zoomed { cursor: grab; }
+#board-wrap.zoomed { cursor: zoom-out; }
+#board-wrap.zoomed #board { cursor: grab; }
+#board-wrap.table-mode { cursor: zoom-in; }
 
 /* Marginea pachetului: dungi fine ca la marginea unui teanc de cărți, în culori pământii închise */
 .deck .stack i.edge { position: absolute; left: 2px; bottom: 0; width: 52px; border: none; border-radius: 0 0 5px 5px; filter: none; z-index: 0;
@@ -354,7 +356,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .pchip .pface { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--pc); margin: 0 auto 2px; background-repeat: no-repeat; background-color: #2b2118; }
 .pchip.current .pface { box-shadow: 0 0 10px var(--pc); }
 
-.cell .rot-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); animation: rotspin 1.6s ease-in-out infinite; }
+.cell .rot-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 @keyframes rotspin { 0%, 40% { transform: rotate(0deg); } 100% { transform: rotate(90deg); } }
 .cell .rot-hint svg { width: 62%; height: 62%; }
 
