@@ -194,7 +194,7 @@ function startGame(picks, modeId) {
   const sides = SIDE_ORDER[n];
   S = {
     mode, n, N: mode.N, cur: 0, turn: 1, over: false, view: 'table', setup: false, setupKind: null,
-    board: new Map(), arrows: new Map(), bossPos: mode.free ? null : key(MID, MID),
+    board: new Map(), arrows: new Map(), zoomSz: null, pan: { x: 0, y: 0 }, curSz: 0, bossPos: mode.free ? null : key(MID, MID),
     bossNeed: mode.free ? Math.max(1, n - 1) : 1, bossesDefeated: 0,
     bossesToDraw: n + 1, bossBag: [], timer: null, decks: {},
     players: picks.map((p, i) => {
@@ -355,7 +355,8 @@ const inBounds = (r, c) => r >= 0 && c >= 0 && r < S.N && c < S.N;
 
 // Regula nouă (10 Dec): o placă trebuie să se lege prin cel puțin 1 drum (de placa pe care stai).
 // Ceilalți vecini nu mai trebuie să se potrivească.
-const isFree = (r, c) => !S.board.has(key(r, c)) && !S.arrows.has(key(r, c));
+// Săgeata e doar un semn: o placă poate fi pusă și pe locul ei mai târziu (altfel ai putea rămâne blocat la start).
+const isFree = (r, c) => !S.board.has(key(r, c));
 function fitsAt(roads, r, c) {
   return inBounds(r, c) && isFree(r, c);
 }
@@ -944,9 +945,14 @@ function tableCell() {
   const bgW = Math.max(w, h * 16 / 9);
   return Math.max(8, Math.min(64, Math.floor(bgW * 0.359 * 0.72 / S.N)));
 }
+const ZOOM_MIN = 12, ZOOM_MAX = 150;
 function cellSize(rows, cols) {
   const w = $('board-wrap').clientWidth, h = $('board-wrap').clientHeight;
-  if (S.view === 'zoom') return Math.max(20, Math.floor(Math.min((h - 150) / rows, (w - 240) / cols)));
+  if (S.view === 'zoom') {
+    // Fără scroll: se potrivește singur (încape toată harta). După scroll: mărimea aleasă de tine.
+    if (S.zoomSz) return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(S.zoomSz)));
+    return Math.max(20, Math.floor(Math.min((h - 150) / rows, (w - 240) / cols)));
+  }
   return tableCell();
 }
 // La zoom, masa din fundal crește la fel ca pătrățelele (aceeași proporție ca în vederea Table).
@@ -958,8 +964,9 @@ function setBackground(sz, r0, r1, c0, c1) {
   const W = bgW * k, H = W * 9 / 16;
   const center = S.mode.free ? FREE_C : MID; // centrul mesei = centrul hărții
   const cols = c1 - c0 + 1, rows = r1 - r0 + 1;
-  const tx = (w - cols * sz) / 2 + (center - c0 + 0.5) * sz;
-  const ty = (h - rows * sz) / 2 + (center - r0 + 0.5) * sz;
+  const pan = S.view === 'zoom' ? S.pan : { x: 0, y: 0 };
+  const tx = (w - cols * sz) / 2 + (center - c0 + 0.5) * sz + pan.x;
+  const ty = (h - rows * sz) / 2 + (center - r0 + 0.5) * sz + pan.y;
   wrap.style.backgroundSize = `${W}px ${H}px`;
   wrap.style.backgroundPosition = `${tx - W / 2}px ${ty - H / 2}px`;
 }
@@ -1001,6 +1008,9 @@ function renderBoard() {
   b.className = (S.view === 'table' ? 'table-view' : '') + (sz < 22 ? ' small' : '');
   b.style.gridTemplateColumns = `repeat(${cols}, ${sz}px)`;
   b.style.gridTemplateRows = `repeat(${rows}, ${sz}px)`;
+  S.curSz = sz;
+  b.style.transform = S.view === 'zoom' ? `translate(${S.pan.x}px, ${S.pan.y}px)` : '';
+  $('fit-btn').classList.toggle('hidden', S.view !== 'zoom');
   setBackground(sz, r0, r1, c0, c1);
   b.style.fontSize = `${Math.round(sz * 0.55)}px`; // săgețile de pe hartă cresc cu pătrățelul
   b.innerHTML = '';
@@ -1267,11 +1277,45 @@ document.addEventListener('keydown', (e) => {
   if (!S || S.over || !$('modal').classList.contains('hidden')) return;
   if (e.key === 'r' || e.key === 'R') rotateSelected();
   if (['1', '2', '3'].includes(e.key)) { cp().selected = Number(e.key) - 1; render(); }
+  // Săgețile de la tastatură mută harta (vederea Zoom).
+  const mv = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (mv && S.view === 'zoom') { e.preventDefault(); S.pan = { x: S.pan.x + mv[0] * 60, y: S.pan.y + mv[1] * 60 }; render(); }
 });
 $('board').addEventListener('contextmenu', (e) => { e.preventDefault(); rotateSelected(); });
 // Clic pe masă (nu pe un loc verde) mărește harta.
 $('board').addEventListener('click', () => { if (S && S.view === 'table' && !S.setup) { S.view = 'zoom'; render(); } });
 $('view-btn').onclick = () => { S.view = S.view === 'table' ? 'zoom' : 'table'; render(); };
+$('fit-btn').onclick = () => { S.zoomSz = null; S.pan = { x: 0, y: 0 }; render(); };
+// Scroll = zoom in / out (în vederea Zoom), rămâne sub cursor. Tragi cu mouse-ul ca să muți harta.
+$('board-wrap').addEventListener('wheel', (e) => {
+  if (!S || S.view !== 'zoom' || !$('modal').classList.contains('hidden')) return;
+  e.preventDefault();
+  const base = S.curSz, next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, base * Math.pow(1.0015, -e.deltaY)));
+  if (Math.round(next) === base) return;
+  const rect = $('board-wrap').getBoundingClientRect();
+  const mx = e.clientX - (rect.left + rect.width / 2), my = e.clientY - (rect.top + rect.height / 2);
+  const f = next / base;
+  S.pan = { x: mx - (mx - S.pan.x) * f, y: my - (my - S.pan.y) * f };
+  S.zoomSz = next;
+  render();
+}, { passive: false });
+let drag = null, dragMoved = false;
+$('board-wrap').addEventListener('mousedown', (e) => {
+  if (!S || S.view !== 'zoom' || e.button !== 0 || e.target.closest('button')) return;
+  drag = { x: e.clientX, y: e.clientY, px: S.pan.x, py: S.pan.y };
+  dragMoved = false;
+});
+addEventListener('mousemove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!dragMoved && Math.hypot(dx, dy) < 5) return;
+  dragMoved = true;
+  S.pan = { x: drag.px + dx, y: drag.py + dy };
+  render();
+});
+addEventListener('mouseup', () => { drag = null; });
+// După o tragere nu vrem să se pună o placă din greșeală.
+addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preventDefault(); dragMoved = false; } }, true);
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });
 
 renderSelect();
