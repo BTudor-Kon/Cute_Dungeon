@@ -1214,10 +1214,12 @@ function renderBoard() {
           if (ok) cell.onclick = (e) => { e.stopPropagation(); placeTile(r, c); };
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
-            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+            const spin = Date.now() - (S.spunAt || 0) < 250 ? ' spin' : '';
+            showTilePop(h, ok);
+            cell.innerHTML = `<img class="tile ghost" src="assets/tiles/${h.id}.jpg" style="transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
-          cell.onmouseleave = () => { if (S.hoverCell === k) S.hoverCell = null; cell.innerHTML = restore; };
+          cell.onmouseleave = () => { if (S.hoverCell === k) { S.hoverCell = null; hideTilePop(); } cell.innerHTML = restore; };
           if (S.hoverCell === k) showGhost();
         }
         if (arrowSpots.has(k)) {
@@ -1231,6 +1233,7 @@ function renderBoard() {
     }
   }
   if (S.walkHover) drawWalkPath(P, walk.get(S.walkHover));
+  if (!S.hoverCell) hideTilePop();
 }
 
 // Pașii turei, jos la mijloc: 1 Move → 2 Place a tile → 3 Fight / Explore → 4 End turn.
@@ -1386,8 +1389,25 @@ function rotateSelected() {
   const h = handOf(P)[P.selected];
   if (!h) return;
   h.rot = (h.rot + 1) % 4;
+  S.spunAt = Date.now();
   render();
 }
+
+// Fereastra mică din dreapta sus: tile-ul de sub mouse, mai mare. Se rotește cu animație.
+let popAngle = 0, popRot = null, popId = null;
+function showTilePop(h, ok) {
+  const pop = $('tile-pop');
+  if (popId !== h.id) { popId = h.id; popRot = h.rot; popAngle = h.rot * 90; }
+  else if (popRot !== h.rot) { popAngle += ((h.rot - popRot + 4) % 4) * 90; popRot = h.rot; }
+  pop.className = ok ? 'ok' : 'no';
+  pop.innerHTML = `<div class="tp-pic"><img src="assets/tiles/${h.id}.jpg" style="transform:rotate(${popAngle}deg)"></div>`
+    + `<div class="tp-t">${ok ? '✔ Fits here' : '✖ Does not fit'}</div><div class="tp-h">Scroll or R to rotate</div>`;
+  const img = pop.querySelector('img');
+  img.style.transition = 'none';
+  img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 : 0)}deg)`;
+  requestAnimationFrame(() => { img.style.transition = ''; img.style.transform = `rotate(${popAngle}deg)`; });
+}
+function hideTilePop() { $('tile-pop').className = 'hidden'; }
 
 function log(text) {
   const d = document.createElement('div');
@@ -1427,7 +1447,7 @@ $('board').addEventListener('contextmenu', (e) => { e.preventDefault(); rotateSe
 // Masă: clic oriunde pe masă = zoom in (lupa +). Zoom: clic în afara hărții = înapoi la masă (lupa -).
 $('board-wrap').addEventListener('click', (e) => {
   if (!S || S.over || e.target.closest('button, #step-bar, #decks, .cell.valid, .cell.invalid, .cell.walk')) return;
-  if (S.view === 'table') { S.view = 'zoom'; render(); return; }
+  if (S.view === 'table') { if (e.target.closest('#board')) { S.view = 'zoom'; render(); } return; }
   if (!e.target.closest('#board')) { S.view = 'table'; render(); }
 });
 $('view-btn').onclick = () => { S.view = S.view === 'table' ? 'zoom' : 'table'; render(); };
