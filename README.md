@@ -63,3 +63,8 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 - `src/style.css`: cum arată.
 - `tools/odds.py`: calculează șansele de îmblânzire.
 - `assets/`: imaginile micșorate pentru web (originalele sunt pe calculatorul lui Tudor, în `Agent Hollow\Projects\Board Game`). S-au folosit plăcile din `tillings` (2.x, 4.x, 6.x), nu cele din `new Tiles`.
+
+### Romb + hover (10 Dec, seara)
+- Harta Diamond: zonele noi (varianta G): verde 60 / albastru 68 / mov 41 pătrățele.
+- Animația cu săgeată + fața personajului apare și la prima mutare (toate modurile).
+- Cu un tile ales, toate locurile libere din jurul tile-ului tău sunt colorate: verde = intră, roșu = nu intră. Pe hover vezi tile-ul, iar rotița mouse-ului îl rotește (devine verde când intră).

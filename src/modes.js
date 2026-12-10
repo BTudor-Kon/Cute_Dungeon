@@ -29,6 +29,22 @@ export const SIDES = [
 // Ce laturi se folosesc, după numărul de jucători (jucătorii stau față în față când sunt doi).
 export const SIDE_ORDER = { 1: [0], 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
 
+// Romb (varianta G, 10 Dec): colțuri verzi, inel albastru, centru mov (60 / 68 / 41 pătrățele).
+// Pătrățelele se ordonează după distanța de colț (k), apoi pe axele laterale întâi; primele 60 = verde, până la 128 = albastru.
+const DIAMOND_ZONE = (() => {
+  const N = GRID_N, cells = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const a = Math.min(r, N - 1 - r), b = Math.min(c, N - 1 - c);
+    cells.push({ r, c, k: a + b, d: Math.abs(a - b) });
+  }
+  const order = [...new Set(cells.map((x) => x.k * 100 - x.d))].sort((x, y) => x - y);
+  const cnt = new Map(); cells.forEach((x) => cnt.set(x.k * 100 - x.d, (cnt.get(x.k * 100 - x.d) || 0) + 1));
+  const cum = new Map(); let run = 0; order.forEach((o) => { run += cnt.get(o); cum.set(o, run); });
+  const t = Array.from({ length: N }, () => Array(N).fill(3));
+  cells.forEach((x) => { const v = cum.get(x.k * 100 - x.d); t[x.r][x.c] = v <= 60 ? 1 : v <= 128 ? 2 : 3; });
+  return t;
+})();
+
 export const MODES = {
   rings: {
     id: 'rings', name: 'Square', short: 'Square',
@@ -41,7 +57,7 @@ export const MODES = {
     id: 'diamond', name: 'Diamond', short: 'Diamond',
     desc: '13 x 13 map, start from the corners. The zones grow as a diamond toward the center, and the center (zone 3) is bigger. The Dragon is in the middle.',
     N: GRID_N, free: false,
-    zoneAt: (r, c) => { const k = Math.min(r, GRID_N - 1 - r) + Math.min(c, GRID_N - 1 - c); return k <= 3 ? 1 : k <= 7 ? 2 : 3; },
+    zoneAt: (r, c) => DIAMOND_ZONE[r][c],
     starts: CORNER_STARTS,
   },
   free: {

@@ -49,6 +49,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .cell { position: relative; border: 1px solid rgba(255, 230, 180, .07); }
 .cell.locked { background: rgba(0, 0, 0, .5); }
 .cell.valid { background: rgba(80, 220, 110, .28); outline: 2px solid rgba(120, 255, 150, .7); outline-offset: -2px; cursor: pointer; }
+.cell.invalid { background: rgba(230, 60, 60, .26); outline: 2px solid rgba(255, 100, 100, .75); outline-offset: -2px; cursor: not-allowed; }
+.cell.invalid:hover { background: rgba(230, 60, 60, .45); }
 .cell.valid:hover { background: rgba(80, 220, 110, .5); }
 .cell img.tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cell img.ghost { opacity: .6; pointer-events: none; }
