@@ -8,7 +8,7 @@ import { MODES, GRID_N, MID, FREE_C, SIDES, SIDE_ORDER } from './modes.js';
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
-const ENERGY_BASE = 5;
+const SPELL_SLOTS = 5; // locuri de vrăji la început (cufărul poate da +1 ca bonus)
 const STEPS = 3; // pași de mers pe drum la începutul turei (mereu 3)
 const END_TURN_SECONDS = 15;
 // Culorile jucătorilor, la fel în toate modurile: P1 roșu, P2 albastru, P3 verde, P4 portocaliu.
@@ -66,6 +66,7 @@ const BONUS = {
   die: { icon: '🎲', name: 'Extra die', text: '+1 die 1 1 1 0 0 0' },
   move: { icon: '👟', name: 'Extra energy', text: '+1 energy per turn' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll' },
+  spellslot: { icon: '📜', name: 'Extra spell slot', text: '+1 spell slot while you keep it' },
   revive: { icon: '🧪', name: 'Revive potion', text: 'when you lose all lives, you get up with full life' },
 };
 const RARITY = {
@@ -73,10 +74,10 @@ const RARITY = {
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDARY', color: '#ffb81c' },
 };
 // Ce găsești într-o comoară (procente date de Tudor, 9 Dec; adunate fac 106, se scalează la 100):
-// normal: viață 70 | rar (albastru): zar 10, spell energy 10 | epic: mutare 5, poțiune revive 5 | legendar: daune 3, loc în plus 3.
+// normal: viață 70 | rar (albastru): zar 10, spell slot 10 (15 Dec: era Mana) | epic: mutare 5, poțiune revive 5 | legendar: daune 3, loc în plus 3.
 const CHEST_TABLE = [
   { w: 70, type: 'hp', r: 'common' },
-  { w: 10, type: 'die', r: 'rare' }, { w: 10, type: 'energy', r: 'rare' },
+  { w: 10, type: 'die', r: 'rare' }, { w: 10, type: 'spellslot', r: 'rare' },
   { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'revive', r: 'epic' },
   { w: 3, type: 'dmg', r: 'legendary' }, { w: 3, type: 'slot', r: 'legendary' },
 ];
@@ -85,6 +86,7 @@ const bonusLabel = (b) => `${BONUS[b.type].icon} ${BONUS[b.type].name}${b.val ? 
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
 const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
+const spellCap = (P) => SPELL_SLOTS + count(P, 'spellslot');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
@@ -230,7 +232,7 @@ function startGame(picks, modeId) {
         color: COLORS[i], side: mode.free ? sides[i] : null,
         img: `assets/characters/${p.ch[p.gender]}`,
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
-        energyMax: ENERGY_BASE, spells: 0, trophies: 0,
+        spells: 0, trophies: 0,
         hands: { 1: [], 2: [], 3: [] }, handZone: 1, selected: 0, zoneReached: 1,
         movesLeft: cls.moves, stepsLeft: STEPS, cooldown: 0, heroPos: null, startPos: null, forced: null, arrowDir: null,
         retrace: false, pending: null, rotating: null,
@@ -742,11 +744,6 @@ function openChest(zone) {
     P.petCap++; P.bonusCap++;
     log('LEGENDARY chest! One more slot for a monster and for a bonus.');
     return open('Chest!', '<b>Extra slot</b>: you can keep 4 monsters and 4 bonuses.', () => { hideModal(); afterMove(); });
-  }
-  if (entry.type === 'energy') {
-    P.energyMax++;
-    log(`Chest! Mana ${P.energyMax}/${P.energyMax}.`);
-    return open('Chest!', `<b>Mana +1</b>: you now have ${P.energyMax}. Spells do nothing yet.`, () => { hideModal(); afterMove(); });
   }
   const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg') b.val = zone === 1 ? 1 : 2;
@@ -1405,8 +1402,6 @@ function renderPanel() {
   $('moves').innerHTML = Array.from({ length: mp }, (_, i) =>
     `<span class="boot bolt ${i < P.movesLeft ? '' : 'used'}" title="${i < P.movesLeft ? 'energy left: place a tile' : 'used'}"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`).join('')
     + `<span class="enum">${P.movesLeft}/${mp}</span>`;
-  $('energy').innerHTML = Array.from({ length: P.energyMax }, () => '<span class="edot"></span>').join('')
-    + `<span class="enum">${P.energyMax}/${P.energyMax}</span>`;
 
   const dice = playerDice(P);
   const used = Math.min(dice.length, MAX_PLAYER_DICE), extra = dice.length - used;
@@ -1421,7 +1416,10 @@ function renderPanel() {
     `<span class="si">${BONUS[b.type].icon}</span>${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`);
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
-  $('spell-row').innerHTML = Array.from({ length: 6 }, () => '<div class="slot spell-card empty"></div>').join('') + `
+  // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
+  const sc = spellCap(P), sh = Math.min(P.spells, sc);
+  $('spell-count').textContent = `${sh}/${sc}`;
+  $('spell-row').innerHTML = Array.from({ length: sc }, (_, i) => `<div class="slot spell-card ${i < sh ? 'full' : 'empty'}">${i < sh ? '✨' : ''}</div>`).join('') + `
     <div class="hint" style="width:100%">Spells won: <b>${P.spells}</b> (no effect yet)</div>`;
 
   $('turn-info').innerHTML = `Turn <b>${S.turn}</b> · Energy left: <b>${P.movesLeft}</b> · Zone <b>${P.zoneReached}</b><br>`
