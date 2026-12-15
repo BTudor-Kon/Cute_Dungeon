@@ -481,7 +481,8 @@ function placeTile(r, c) {
   P.forced = null;
   P.arrowDir = null;
   P.retrace = false;
-  P.stepsLeft = 0;
+  // Pașii rămân pe toată tura: dacă mai ai energy, poți merge iar înainte de următoarea placă.
+  P.walkDone = false;
   if (zone > P.zoneReached) {
     P.zoneReached = zone;
     log(`You entered zone ${zone}: ${ZONE_NAMES[zone]}! Monsters are stronger here.`);
@@ -559,7 +560,7 @@ function retraceTargets(P) {
 // Mergi gratis până la STEPS plăci, doar pe drumuri care se leagă. Nu treci de un boss neînvins.
 function walkTargets(P) {
   const out = new Map();
-  if (!canPlace(P) || P.stepsLeft <= 0 || P.forced || P.retrace || P.rotating || !S.board.has(P.heroPos)) return out;
+  if (!canPlace(P) || P.stepsLeft <= 0 || (P.walkDone && anyMovePossible(P)) || P.forced || P.retrace || P.rotating || !S.board.has(P.heroPos)) return out;
   const prev = new Map([[P.heroPos, null]]);
   let front = [P.heroPos];
   for (let dist = 1; dist <= P.stepsLeft && front.length; dist++) {
@@ -972,6 +973,7 @@ function nextPlayer() {
     if (P.cooldown > 0) { P.cooldown--; log(`${P.ch.label} rests and skips the turn.`); continue; }
     P.movesLeft = movesPerTurn(P);
     P.stepsLeft = STEPS;
+    P.walkDone = false;
     break;
   }
   if (S.n > 1 && S.cur !== prev) showTurnModal();
@@ -1262,7 +1264,7 @@ function renderSteps() {
   const icons = ['<span class="si">👣</span>', tileIcon, '<span class="si">⚔️</span>', '<span class="si">⏳</span>'];
   $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${icons[i]}${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
   if (step === 0) {
-    btn(`Next: Place a tile ➜ <span class="cd">(${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left)</span>`, 'main', () => { P.stepsLeft = 0; S.walkHover = null; render(); });
+    btn(`Next: Place a tile ➜ <span class="cd">(${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left)</span>`, 'main', () => { P.walkDone = true; S.walkHover = null; render(); });
   }
   if (step === 2) {
     const t = P.pending.type;
@@ -1380,7 +1382,7 @@ function renderStuck(P) {
   const stuck = active && !anyMovePossible(P);
   if (!stuck && !P.retrace) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : 'Stuck? No tile from this hand fits. You can:'}</div><div class="st-b"></div>`;
+  box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
   const add = (l, f) => { const b = document.createElement('button'); b.textContent = l; b.onclick = f; bb.appendChild(b); };
   if (P.retrace) { add('Cancel', () => { P.retrace = false; render(); }); return; }
