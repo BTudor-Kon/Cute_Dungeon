@@ -543,6 +543,7 @@ function skipPending() {
   const P = cp();
   if (!P.pending) return;
   log('You skipped it.');
+  if (P.pending.walked) { P.pending = null; render(); return; }
   afterMove();
 }
 
@@ -574,9 +575,10 @@ function walkTargets(P) {
         const nk = key(r + dr, c + dc);
         const b = S.board.get(nk);
         if (!a.roads[d] || !b || !b.roads[(d + 2) % 4] || prev.has(nk)) return;
-        if (b.special === 'boss' && !b.defeated) return;
+        // Un boss neînvins: poți merge până la el (ca să-l lupți), dar nu treci mai departe prin el.
+        const liveBoss = b.special === 'boss' && !b.defeated;
         prev.set(nk, k);
-        next.push(nk);
+        if (!liveBoss) next.push(nk);
         const path = [nk];
         for (let x = k; x !== P.heroPos; x = prev.get(x)) path.unshift(x);
         out.set(nk, path);
@@ -598,6 +600,12 @@ function walkTo(k) {
   // Ai ajuns pe placa altui jucător: Come in peace sau Fight (dacă nu e în cooldown).
   const other = S.players.find((o) => o !== P && o.heroPos === k && o.cooldown <= 0);
   if (other) P.meet = other.idx;
+  // Te-ai întors la un boss pe care l-ai lăsat: Fight the boss sau Skip (Skip nu consumă energy).
+  const cell = S.board.get(k);
+  if (!other && cell.special === 'boss' && !cell.defeated) {
+    P.pending = { type: 'boss', bk: k, k, walked: true };
+    log('You came back to the boss!');
+  }
   render();
 }
 
@@ -1236,6 +1244,7 @@ function renderBoard() {
           cell.innerHTML = `<img class="tile" src="assets/tiles/${placed.id}.jpg" style="transform:rotate(${placed.rot * 90}deg)">`;
         }
         if (placed.special === 'boss') {
+          if (!placed.defeated) cell.classList.add('boss-live');
           cell.innerHTML += placed.defeated
             ? '<span class="badge boss" style="font-size:1.4em;text-align:center">🏆</span>'
             : '<img class="badge boss" src="assets/items/monster_token.png" title="Boss">';
