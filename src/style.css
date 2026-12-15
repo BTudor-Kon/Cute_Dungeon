@@ -402,6 +402,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #step-actions .turn-ending { font-size: 18px; color: #e8d8b8; }
 #step-actions .turn-ending b { color: #ffd36b; display: inline-block; min-width: 22px; }
 
-/* Boss încă activ: contur roșu care pulsează, ca să-l găsești ușor și să te întorci la el. */
-.cell.boss-live { z-index: 2; outline: 2px solid #ff4a4a; outline-offset: -2px; animation: bossGlow 1.6s ease-in-out infinite; }
-@keyframes bossGlow { 0%, 100% { box-shadow: 0 0 8px 2px rgba(255, 50, 50, .7); } 50% { box-shadow: 0 0 18px 6px rgba(255, 30, 30, .95); } }
+/* Boss încă activ: conturul siluetei (umbra monstrului de pe placă) strălucește roșu și pulsează. */
+.cell.boss-live .badge.boss { animation: bossGlow 1.6s ease-in-out infinite; }
+@keyframes bossGlow {
+  0%, 100% { filter: drop-shadow(0 0 1px #ff2a2a) drop-shadow(0 0 3px rgba(255, 40, 40, .8)); }
+  50% { filter: drop-shadow(0 0 2px #ff2a2a) drop-shadow(0 0 8px rgba(255, 20, 20, 1)); }
+}
