@@ -463,7 +463,7 @@ function artFor(h, cellZone) {
   return { id: t.id, rot: h.rot, special: t.special };
 }
 
-const canPlace = (P) => !S.over && !S.setup && P.movesLeft > 0 && !P.pending && !P.rotating;
+const canPlace = (P) => !S.over && !S.setup && P.movesLeft > 0 && !P.pending && !P.rotating && !P.meet;
 
 function placeTile(r, c) {
   const P = cp();
@@ -593,6 +593,9 @@ function walkTo(k) {
   P.stepsLeft -= path.length;
   S.walkHover = null;
   log(`You walked ${path.length} step${path.length > 1 ? 's' : ''}.`);
+  // Ai ajuns pe placa altui jucător: Come in peace sau Fight (dacă nu e în cooldown).
+  const other = S.players.find((o) => o !== P && o.heroPos === k && o.cooldown <= 0);
+  if (other) P.meet = other.idx;
   render();
 }
 
@@ -758,8 +761,8 @@ function playerDice(P) {
   return list;
 }
 
-function rollPlayer(zone) {
-  const P = cp();
+function rollPlayer(zone) { return rollFor(cp(), zone); }
+function rollFor(P, zone) {
   const all = playerDice(P);
   const used = all.slice(0, MAX_PLAYER_DICE);
   const extra = all.length - used.length;
@@ -799,6 +802,87 @@ function animateRoll(zone, monster, done) {
     done(p, m);
   };
   tick();
+}
+
+// ---------- Întâlnire cu alt jucător (15 Dec) ----------
+// Come in peace = nimic. Fight = amândoi aruncă toate zarurile; mai mare câștigă, egal câștigă cel atacat.
+// Cel care pierde pierde 1 viață. Lupta consumă 1 energy; atacatorul nu mai poate ataca jucători în tura următoare.
+const canAttack = (P) => P.pvpTurn == null || S.turn - P.pvpTurn >= 2;
+
+function comeInPeace() {
+  const P = cp();
+  const D = S.players[P.meet];
+  P.meet = null;
+  log(`You meet Player ${D.idx + 1} (${D.ch.label}) in peace.`);
+  render();
+}
+
+function pvpHtml(A, D, zone) {
+  const n = (X) => Math.min(playerDice(X).length, MAX_PLAYER_DICE);
+  return `<h2>Player ${A.idx + 1} vs Player ${D.idx + 1}</h2>
+    <div class="arena">
+      <div class="side mon"><img class="hero-img-fight" src="${D.img}" style="border-color:${D.color}"><div class="sd sd-m"></div></div>
+      <div class="vs">VS</div>
+      <div class="side hero"><div class="sd sd-p"></div><img class="hero-img-fight" src="${A.img}" style="border-color:${A.color}"></div>
+    </div>
+    <p class="info">Zone ${zone} · ${D.ch.label} has ${diceWord(n(D))}, you have ${diceWord(n(A))}. On a tie the defender wins.<br>
+    The loser loses 1 life.</p><div class="rolls"></div><div class="result"></div>`;
+}
+
+function pvpFight() {
+  const A = cp();
+  const D = S.players[A.meet];
+  if (!D || !canAttack(A)) return;
+  A.meet = null;
+  A.pvpTurn = S.turn;
+  const zone = (S.board.get(A.heroPos) || {}).zone || 1;
+  log(`Player ${A.idx + 1} attacks Player ${D.idx + 1}!`);
+  showModal(pvpHtml(A, D, zone), []);
+  const box = document.querySelector('#modal-box .rolls');
+  const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
+  const small = (r) => r.dice.map((d) => `<div class="die sm ${d.kind === 'pet' ? 'pet' : ''}">${d.value}</div>`).join('')
+    + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
+  [sm, sp].forEach((e) => e.classList.add('rolling'));
+  let n = 0;
+  const tick = () => {
+    const a = rollFor(A, zone), d = rollFor(D, zone);
+    sm.innerHTML = small(d); sp.innerHTML = small(a);
+    if (++n < 10) { setTimeout(tick, 90); return; }
+    [sm, sp].forEach((e) => e.classList.remove('rolling'));
+    box.innerHTML = rollRow('You', a, '') + rollRow(D.ch.label, d, '');
+    const won = a.total > d.total;
+    document.querySelector(won ? '#modal-box .arena .side.hero' : '#modal-box .arena .side.mon').classList.add('winner');
+    const res = document.querySelector('#modal-box .result');
+    const L = won ? D : A;
+    L.lives--;
+    res.className = 'result ' + (won ? 'win' : 'lose');
+    res.textContent = won ? `You won (${a.total} to ${d.total}). ${D.ch.label} loses 1 life.` : `You lost (${a.total} to ${d.total}). You lose 1 life.`;
+    log(`Player ${(won ? A : D).idx + 1} won the fight. Player ${L.idx + 1} loses 1 life.`);
+    setButtons([['Continue', () => {
+      hideModal();
+      if (L === A && A.lives <= 0) return knockedOut();
+      if (L === D && D.lives <= 0) downOther(D);
+      render(); afterMove();
+    }]]);
+    render();
+  };
+  tick();
+}
+
+// Celălalt jucător a rămas fără vieți în lupta ta: poțiunea îl ridică, altfel aceleași reguli ca la defeat().
+function downOther(D) {
+  const potion = D.bonuses.findIndex((b) => b.type === 'revive');
+  if (potion >= 0) {
+    D.bonuses.splice(potion, 1);
+    D.lives = maxLives(D);
+    log(`Player ${D.idx + 1}'s revive potion got them up with full life!`);
+    return;
+  }
+  const lost = Math.floor(D.spells * DEFEAT.spellLossPercent / 100);
+  D.spells -= lost;
+  D.lives = DEFEAT.livesAfter;
+  D.cooldown = DEFEAT.cooldownTurns;
+  log(`Player ${D.idx + 1} fell: loses ${lost} ${lost === 1 ? 'spell' : 'spells'} and skips a turn.`);
 }
 
 // ---------- Monștri ----------
@@ -1263,6 +1347,14 @@ function renderSteps() {
   const tileIcon = `<span class="si-tile"><img src="assets/tiles/${DECKS[1].art}.jpg"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
   const icons = ['<span class="si">👣</span>', tileIcon, '<span class="si">⚔️</span>', '<span class="si">⏳</span>'];
   $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${icons[i]}${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
+  if (P.meet != null) {
+    const D = S.players[P.meet];
+    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">You meet Player ${D.idx + 1} (${D.ch.label}). What do you do?</span>`;
+    btn('🕊️ Come in peace', 'main', comeInPeace);
+    const f = btn(canAttack(P) ? '⚔️ Fight' : '⚔️ Fight (next turn)', 'main', pvpFight);
+    if (!canAttack(P)) { f.disabled = true; f.title = 'You attacked a player last turn. Wait one turn.'; }
+    return;
+  }
   if (step === 0) {
     btn(`Next: Place a tile ➜ <span class="cd">(${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left)</span>`, 'main', () => { P.walkDone = true; S.walkHover = null; render(); });
   }
