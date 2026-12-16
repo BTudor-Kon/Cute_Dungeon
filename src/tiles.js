@@ -56,25 +56,15 @@ export function rotate(roads, r) {
 }
 
 // Monștrii pe zone (imaginile din assets/monsters, câte una drăguță și una horror).
+const mk = (list) => list.map(([key, name]) => ({ key, name }));
 export const MONSTERS = {
-  1: [
-    { key: 'bunny', name: 'Bunny' },
-    { key: 'bird', name: 'Bird' },
-    { key: 'cow', name: 'Cow' },
-    { key: 'plant', name: 'Plant' },
-    { key: 'pumkin', name: 'Pumpkin' },
-  ],
-  2: [
-    { key: 'bat', name: 'Bat' },
-    { key: 'ghost', name: 'Ghost' },
-    { key: 'lizard', name: 'Lizard' },
-    { key: 'wolf', name: 'Wolf' },
-    { key: 'tree', name: 'Tree' },
-  ],
-  3: [
-    { key: 'amazon', name: 'Amazon' },
-    { key: 'sirena', name: 'Siren' },
-    { key: 'zana', name: 'Fairy' },
-  ],
+  1: mk([['bear', 'Bear'], ['capra', 'Goat'], ['driad', 'Dryad'], ['elk', 'Elk'], ['ember', 'Ember'],
+    ['fairy', 'Fairy'], ['frogy', 'Frogy'], ['mush', 'Mushroom'], ['thief', 'Thief'], ['wolf', 'Wolf']]),
+  2: mk([['dog', 'Dog'], ['fox', 'Fox'], ['frog', 'Frog'], ['gryph', 'Gryphon'], ['harpy', 'Harpy'],
+    ['lizard', 'Lizard'], ['pegasus', 'Pegasus'], ['skelet', 'Skeleton'], ['spider', 'Spider'], ['troll', 'Troll']]),
+  3: mk([['bird', 'Bird'], ['dragon', 'Dragon'], ['golem', 'Golem'], ['imp', 'Imp'], ['medusa', 'Medusa'],
+    ['minotaur', 'Minotaur'], ['moth', 'Moth'], ['siren', 'Siren'], ['skull', 'Skull'], ['vampire', 'Vampire']]),
 };
-export const BOSS = { key: 'drake', name: 'Dragon', fixed: 4, dice: 5 };
+// Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror).
+export const BOSSES = mk([['druid', 'Druid'], ['fairy', 'Fairy'], ['nosferatu', 'Nosferatu'],
+  ['warrior', 'Warrior'], ['werewolf', 'Werewolf'], ['witch', 'Witch']]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: 4, dice: 5 }));
