@@ -65,28 +65,35 @@ const BONUS = {
   hp: { icon: '❤️', name: 'Extra life', text: '+1 max life' },
   die: { icon: '🎲', name: 'Extra die', text: '+1 die 1 1 1 0 0 0' },
   move: { icon: '👟', name: 'Extra energy', text: '+1 energy per turn' },
-  dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll' },
-  spellslot: { icon: '📜', name: 'Extra spell slot', text: '+1 spell slot while you keep it' },
-  revive: { icon: '🧪', name: 'Revive potion', text: 'when you lose all lives, you get up with full life' },
+  steps: { icon: '👣', name: '+2 Steps', text: '+2 steps every turn while you keep it' },
+  fullhp: { icon: '🧪', name: 'Full HP potion', text: 'you heal to full life right now' },
+  spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 zone 1, +2 zone 2, +3 zone 3)' },
+  dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
+  revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
+  reroll: { icon: '🔄', name: 'Taming reroll', text: 'when taming fails, roll all dice again (2 times, then the card is used up)' },
+  shield: { icon: '🛡️', name: 'Shield', text: 'the next fight you lose costs no life (used once)' },
 };
 const RARITY = {
   common: { name: 'COMMON', color: '#c5cbd3' }, rare: { name: 'RARE', color: '#4a8cff' },
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDARY', color: '#ffb81c' },
 };
-// Ce găsești într-o comoară (procente date de Tudor, 9 Dec; adunate fac 106, se scalează la 100):
-// normal: viață 70 | rar (albastru): zar 10, spell slot 10 (15 Dec: era Mana) | epic: mutare 5, poțiune revive 5 | legendar: daune 3, loc în plus 3.
+// Pachet de 100 de lăzi (Tudor, 16 Dec; fără extra sloturi, fișa are 3+3 locuri fixe).
+// comun: viață 59 | rar: zar 9, spell slots 9 | epic: mutare 5, full HP 5, +2 Steps 5 | legendar (2 din fiecare): revive, daune, 2x reroll, shield.
 const CHEST_TABLE = [
-  { w: 70, type: 'hp', r: 'common' },
-  { w: 10, type: 'die', r: 'rare' }, { w: 10, type: 'spellslot', r: 'rare' },
-  { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'revive', r: 'epic' },
-  { w: 3, type: 'dmg', r: 'legendary' }, { w: 3, type: 'slot', r: 'legendary' },
+  { w: 59, type: 'hp', r: 'common' },
+  { w: 9, type: 'die', r: 'rare' }, { w: 9, type: 'spellslot', r: 'rare' },
+  { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'fullhp', r: 'epic' }, { w: 5, type: 'steps', r: 'epic' },
+  { w: 2, type: 'revive', r: 'legendary' }, { w: 2, type: 'dmg', r: 'legendary' },
+  { w: 2, type: 'reroll', r: 'legendary' }, { w: 2, type: 'shield', r: 'legendary' },
 ];
 const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
-const bonusLabel = (b) => `${BONUS[b.type].icon} ${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`;
+const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.uses ? ' ×' + b.uses : ''}`;
+const bonusLabel = (b) => `${BONUS[b.type].icon} ${bonusName(b)}`;
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
 const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
-const spellCap = (P) => SPELL_SLOTS + count(P, 'spellslot');
+const spellCap = (P) => SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
+const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
@@ -734,11 +741,8 @@ function gainPet(m, next) {
 
 function openChest(zone) {
   const P = cp();
-  let entry;
-  do {
-    let x = Math.random() * CHEST_TOTAL;
-    entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
-  } while (entry.type === 'slot' && P.petCap > BASE_PET_SLOTS);
+  let x = Math.random() * CHEST_TOTAL;
+  const entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
   const R = RARITY[entry.r];
   const chest = `<img src="assets/items/chest.png" style="width:110px;filter:drop-shadow(0 0 14px ${R.color})">`;
   const badge = `<div class="rar" style="background:${R.color}">${R.name}</div>`;
@@ -748,13 +752,12 @@ function openChest(zone) {
     mb.style.borderColor = R.color;
     mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
   };
-  if (entry.type === 'slot') {
-    P.petCap++; P.bonusCap++;
-    log('LEGENDARY chest! One more slot for a monster and for a bonus.');
-    return open('Chest!', '<b>Extra slot</b>: you can keep 4 monsters and 4 bonuses.', () => { hideModal(); afterMove(); });
-  }
   const b = { type: entry.type, rar: entry.r };
-  if (entry.type === 'dmg') b.val = zone === 1 ? 1 : 2;
+  if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
+  if (entry.type === 'reroll') b.uses = 2;
+  if (entry.type === 'fullhp') {
+    return open('Chest!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); P.lives = maxLives(P); log('Full HP potion: you are fully healed.'); render(); afterMove(); });
+  }
   open('Chest!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
@@ -879,8 +882,8 @@ function downOther(D) {
   const potion = D.bonuses.findIndex((b) => b.type === 'revive');
   if (potion >= 0) {
     D.bonuses.splice(potion, 1);
-    D.lives = maxLives(D);
-    log(`Player ${D.idx + 1}'s revive potion got them up with full life!`);
+    D.lives = 1;
+    log(`Player ${D.idx + 1}'s Revive got them up with 1 life.`);
     return;
   }
   const lost = Math.floor(D.spells * DEFEAT.spellLossPercent / 100);
@@ -943,7 +946,13 @@ function tame(m) {
       res.className = 'result lose';
       res.textContent = `It did not listen (${p.total} to ${mo.total}). It gets angry, you must fight!`;
       log(`${m.name} could not be tamed. Fight!`);
-      setButtons([['Fight!', () => fight(m)]]);
+      const rr = P.bonuses.findIndex((b) => b.type === 'reroll');
+      const btns = [['Fight!', () => fight(m)]];
+      if (rr >= 0) btns.unshift([`Reroll (${P.bonuses[rr].uses} left)`, () => {
+        if (--P.bonuses[rr].uses <= 0) removeBonus(P, rr);
+        log('Taming reroll used.'); render(); tame(m);
+      }]);
+      setButtons(btns);
     }
   });
 }
@@ -967,9 +976,10 @@ function fight(m, bk = null) {
       setButtons([['Continue', () => { hideModal(); render(); afterMove(); }]]);
     } else {
       res.className = 'result lose';
-      P.lives--;
-      res.textContent = `You lost the fight (${p.total} to ${mo.total}). -1 life.`;
-      log(`${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`);
+      const sh = P.bonuses.findIndex((b) => b.type === 'shield');
+      if (sh >= 0) removeBonus(P, sh); else P.lives--;
+      res.textContent = `You lost the fight (${p.total} to ${mo.total}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
+      log(sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`);
       if (P.lives <= 0) setButtons([['Continue', () => { hideModal(); knockedOut(); }]]);
       else setButtons([
         ['Leave', () => { hideModal(); render(); afterMove(); }],
@@ -1063,7 +1073,7 @@ function nextPlayer() {
     const P = cp();
     if (P.cooldown > 0) { P.cooldown--; log(`${P.ch.label} rests and skips the turn.`); continue; }
     P.movesLeft = movesPerTurn(P);
-    P.stepsLeft = STEPS;
+    P.stepsLeft = stepsPerTurn(P);
     P.walkDone = false;
     break;
   }
@@ -1075,9 +1085,9 @@ function knockedOut() {
   const potion = P.bonuses.findIndex((b) => b.type === 'revive');
   if (potion >= 0) {
     P.bonuses.splice(potion, 1);
-    P.lives = maxLives(P);
-    log('The revive potion got you up with full life!');
-    return showModal('<h2>The potion saved you!</h2><p class="info">You get up with all your lives and lose nothing.</p>',
+    P.lives = 1;
+    log('Revive: you got up with 1 life.');
+    return showModal('<h2>Revive!</h2><p class="info">You get up with 1 life, lose nothing and do not skip a turn.</p>',
       [['Continue', () => { hideModal(); render(); afterMove(); }]]);
   }
   defeat();
@@ -1419,12 +1429,12 @@ function renderPanel() {
   const cls = groupDice(P.cls.dice).map((t) => `<span class="die-chip">${t}</span>`);
   const petN = dice.filter((d) => d.kind === 'pet').length;
   const pet = petN ? [`<span class="die-chip pet">${petN}x ${PET_DIE.join('')}</span>`] : [];
-  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${STEPS} tiles along connected roads">👣 Steps <b>${STEPS}</b></span><b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
+  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
 
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
     items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
-    `<span class="si">${BONUS[b.type].icon}</span>${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}`);
+    `<span class="si">${BONUS[b.type].icon}</span>${bonusName(b)}`);
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
