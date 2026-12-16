@@ -3,7 +3,7 @@
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT } from './rules.js';
-import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSS } from './tiles.js';
+import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, GRID_N, MID, FREE_C, SIDES, SIDE_ORDER } from './modes.js';
 
 const BASE_PET_SLOTS = 3;
@@ -912,7 +912,7 @@ function monsterHtml(m, horror, text) {
   const P = cp();
   return `<h2>${m.name}${horror ? ' (angry)' : ''}</h2>
     <div class="arena">
-      <div class="side mon"><img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.key}_${horror ? 'horror' : 'cute'}.webp"><div class="sd sd-m"></div></div>
+      <div class="side mon"><img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp"><div class="sd sd-m"></div></div>
       <div class="vs">VS</div>
       <div class="side hero"><div class="sd sd-p"></div><img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}"></div>
     </div>
@@ -981,7 +981,9 @@ function fight(m, bk = null) {
 }
 
 function bossFight(bk) {
-  const m = { ...BOSS, zone: 3 };
+  const cell = S.board.get(bk);
+  if (cell && !cell.bossMon) cell.bossMon = pick(BOSSES);
+  const m = { ...(cell ? cell.bossMon : pick(BOSSES)), zone: 3 };
   log('You reached a boss!');
   showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'),
     [['Fight the boss', () => fight(m, bk)]]);
