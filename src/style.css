@@ -411,3 +411,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 .slot .drink { display: block; margin: 3px auto 0; font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid #b98a3a; background: #3b2a12; color: #ffd36b; cursor: pointer; }
 .slot .drink:hover { background: #5a4019; }
+
+/* Modurile pe 2 rânduri (3 + 2) și alegerea startului pentru Random */
+#mode-row { flex-direction: column; align-items: center; gap: 10px; }
+#mode-row .mode-line { display: flex; gap: 12px; justify-content: center; }
+.mini i { box-sizing: border-box; }
+.start-row { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.start-btn { padding: 6px 14px; font-size: 15px; border-radius: 10px; }
+.start-btn.active { background: #e8a93a; color: #3a2210; border-color: #fff4d6; }
