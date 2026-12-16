@@ -158,15 +158,24 @@ function miniMap(m) {
 function renderSelect() {
   const mr = $('mode-row');
   mr.innerHTML = '';
-  // Rândul 1: Square, Diamond, Band. Rândul 2: Random, Free for all.
-  const lines = [document.createElement('div'), document.createElement('div')];
-  lines.forEach((l) => { l.className = 'mode-line'; mr.appendChild(l); });
+  document.querySelectorAll('.start-row').forEach((e) => e.remove());
+  // Un singur rând: Casual Games (Square, Diamond, Band) | linie galbenă | Competitive (Random, Free for all).
+  const mkGroup = (title) => {
+    const grp = document.createElement('div');
+    grp.className = 'mode-group';
+    grp.innerHTML = `<div class="mode-group-title">${title}</div><div class="mode-line"></div>`;
+    return grp;
+  };
+  const groups = [mkGroup('Casual Games'), mkGroup('Competitive')];
+  const sep = document.createElement('div');
+  sep.className = 'mode-sep';
+  mr.append(groups[0], sep, groups[1]);
   Object.values(MODES).forEach((m, i) => {
     const b = document.createElement('button');
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
     b.innerHTML = `${miniMap(m)}<span class="mname">${m.short}</span>`;
     b.onclick = () => { SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
-    lines[i < 3 ? 0 : 1].appendChild(b);
+    groups[i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
   });
   if (SEL.mode === 'random') {
     const sr = document.createElement('div');
@@ -179,7 +188,7 @@ function renderSelect() {
       b.onclick = () => { SEL.start = k; delete SEL.samples[k]; renderSelect(); };
       sr.appendChild(b);
     });
-    mr.appendChild(sr);
+    mr.parentNode.insertBefore(sr, $('mode-desc'));
   }
   $('mode-desc').textContent = MODES[SEL.mode].desc;
   const cr = $('count-row');
