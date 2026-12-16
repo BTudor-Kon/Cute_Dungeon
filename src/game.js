@@ -66,7 +66,7 @@ const BONUS = {
   die: { icon: '🎲', name: 'Extra die', text: '+1 die 1 1 1 0 0 0' },
   move: { icon: '👟', name: 'Extra energy', text: '+1 energy per turn' },
   steps: { icon: '👣', name: '+2 Steps', text: '+2 steps every turn while you keep it' },
-  fullhp: { icon: '🧪', name: 'Full HP potion', text: 'you heal to full life right now' },
+  fullhp: { icon: '🧪', name: 'Full HP potion', text: 'press Drink any time to heal to full life, then the card is discarded' },
   spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 zone 1, +2 zone 2, +3 zone 3)' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
   revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
@@ -716,6 +716,18 @@ function removeBonus(P, i) {
   P.movesLeft = Math.min(P.movesLeft, movesPerTurn(P));
 }
 
+// Poțiunea Full HP stă într-un slot; o bei când vrei și cartea se aruncă.
+function drinkPotion() {
+  const P = cp();
+  const i = P.bonuses.findIndex((b) => b.type === 'fullhp');
+  if (i < 0) return;
+  if (P.lives >= maxLives(P)) { log('You are already at full life. Keep the potion for later.'); return; }
+  P.bonuses.splice(i, 1);
+  P.lives = maxLives(P);
+  log('You drank the Full HP potion: fully healed.');
+  render();
+}
+
 function gainBonus(b, next) {
   const P = cp();
   const put = () => { P.bonuses.push(b); applyGain(P, b); log(`Bonus: ${bonusLabel(b)}.`); };
@@ -753,9 +765,6 @@ function openChest(zone) {
   const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
   if (entry.type === 'reroll') b.uses = 2;
-  if (entry.type === 'fullhp') {
-    return open('Chest!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); P.lives = maxLives(P); log('Full HP potion: you are fully healed.'); render(); afterMove(); });
-  }
   open('Chest!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
@@ -1432,7 +1441,8 @@ function renderPanel() {
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
     items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
-    `<span class="si">${BONUS[b.type].icon}</span>${bonusName(b)}`);
+    `<span class="si">${BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
+  document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).

@@ -408,3 +408,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
   0%, 100% { filter: drop-shadow(0 0 1px #ff2a2a) drop-shadow(0 0 3px rgba(255, 40, 40, .8)); }
   50% { filter: drop-shadow(0 0 2px #ff2a2a) drop-shadow(0 0 8px rgba(255, 20, 20, 1)); }
 }
+
+.slot .drink { display: block; margin: 3px auto 0; font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid #b98a3a; background: #3b2a12; color: #ffd36b; cursor: pointer; }
+.slot .drink:hover { background: #5a4019; }
