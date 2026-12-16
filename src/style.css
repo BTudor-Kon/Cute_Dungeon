@@ -424,6 +424,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #mode-row { flex-direction: row; align-items: stretch; justify-content: center; gap: 18px; }
 .mode-group { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .mode-group-title { font-size: 15px; font-weight: bold; letter-spacing: 1px; color: #ffd36b; text-transform: uppercase; }
-.mode-sep { width: 2px; height: 90px; align-self: center; margin-top: 22px; background: #ffd36b; border-radius: 2px; box-shadow: 0 0 5px rgba(255, 211, 107, .5); }
+.mode-sep { width: 2px; height: 126px; align-self: center; margin-top: 22px; background: #ffd36b; border-radius: 2px; box-shadow: 0 0 5px rgba(255, 211, 107, .5); }
 .start-row { justify-content: center; margin-top: 19.8px; }
 .start-row + #mode-desc { margin-top: 18.6px; }
