@@ -525,14 +525,12 @@ function contentOf(k, special) {
   if (special === 'chest') return { type: 'chest' };
   const deadEnd = shapeOf(S.board.get(k).roads) === '1';
   const x = Math.random();
-  if (deadEnd) {
-    if (x < 0.5) return { type: 'chest' };
-    if (x < 0.85) return { type: 'monster' };
-  } else {
-    if (x < 0.45) return { type: 'monster' };
-    if (x < 0.57) return { type: 'chest' };
-    if (x < 0.61) return { type: 'heal', where: 'a fountain of living water' };
-  }
+  // Procente (Tudor, 16 Dec). Fundătură (risc/recompensă): 55% monstru, 45% cufăr.
+  // Restul: 69% monstru, 16% cufăr, 3% altar HP, 12% gol. Media: ~67 monstru, ~20 cufăr, ~3 altar, ~10 gol.
+  if (deadEnd) return x < 0.55 ? { type: 'monster' } : { type: 'chest' };
+  if (x < 0.69) return { type: 'monster' };
+  if (x < 0.85) return { type: 'chest' };
+  if (x < 0.88) return { type: 'heal', where: 'a fountain of living water' };
   return { type: 'none' };
 }
 
