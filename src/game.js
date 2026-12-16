@@ -4,7 +4,7 @@
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
-import { MODES, GRID_N, MID, FREE_C, SIDES, SIDE_ORDER } from './modes.js';
+import { MODES, GRID_N, MID, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
@@ -97,7 +97,7 @@ const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
-const SEL = { n: 1, slots: [null], mode: 'rings' };
+const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', samples: {} };
 const resetSlots = () => { SEL.slots = Array(SEL.n).fill(null); };
 
 function groupDice(list) {
@@ -137,28 +137,50 @@ function miniMap(m) {
     }
     return `<div class="mini" style="grid-template-columns:repeat(${N},${px}px)">${cells.join('')}</div>`;
   }
-  const N = GRID_N, cells = [];
-  const starts = new Map(m.starts.map((s, i) => [`${s.r},${s.c}`, COLORS[i]]));
+  // Modul Random: un exemplu generat (se schimbă la fiecare joc). Celelalte au hartă fixă.
+  let N = m.N, zoneAt = m.zoneAt, starts4 = m.starts, boss = m.bossAt;
+  if (m.random) {
+    const smp = (SEL.samples[SEL.start] = SEL.samples[SEL.start] || genRandomMap(4, SEL.start));
+    zoneAt = (r, c) => smp.zones[r][c]; starts4 = smp.starts; boss = smp.boss;
+  } else if (m.startsFor) starts4 = m.startsFor(4);
+  const cpx = m.random ? 7 : 13, cells = [];
+  const starts = new Map(starts4.map((s, i) => [`${s.r},${s.c}`, COLORS[i]]));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const k = `${r},${c}`;
     let inner = '';
-    if (r === MID && c === MID) inner = '<b class="dr">D</b>';
+    if (boss && r === boss.r && c === boss.c) inner = '<b class="dr">D</b>';
     else if (starts.has(k)) inner = `<b class="st" style="background:${starts.get(k)}"></b>`;
-    cells.push(`<i style="background:${ZONE_COL[m.zoneAt(r, c)]}">${inner}</i>`);
+    cells.push(`<i style="background:${ZONE_COL[zoneAt(r, c)]};width:${cpx}px;height:${cpx}px">${inner}</i>`);
   }
-  return `<div class="mini" style="grid-template-columns:repeat(${N},${px}px)">${cells.join('')}</div>`;
+  return `<div class="mini" style="grid-template-columns:repeat(${N},${cpx}px)">${cells.join('')}</div>`;
 }
 
 function renderSelect() {
   const mr = $('mode-row');
   mr.innerHTML = '';
-  Object.values(MODES).forEach((m) => {
+  // Rândul 1: Square, Diamond, Band. Rândul 2: Random, Free for all.
+  const lines = [document.createElement('div'), document.createElement('div')];
+  lines.forEach((l) => { l.className = 'mode-line'; mr.appendChild(l); });
+  Object.values(MODES).forEach((m, i) => {
     const b = document.createElement('button');
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
     b.innerHTML = `${miniMap(m)}<span class="mname">${m.short}</span>`;
-    b.onclick = () => { SEL.mode = m.id; renderSelect(); };
-    mr.appendChild(b);
+    b.onclick = () => { SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
+    lines[i < 3 ? 0 : 1].appendChild(b);
   });
+  if (SEL.mode === 'random') {
+    const sr = document.createElement('div');
+    sr.className = 'start-row';
+    sr.innerHTML = '<span>Start:</span>';
+    [['middle', 'Middle of the side'], ['corner', 'Corner'], ['random', 'Random']].forEach(([k, label]) => {
+      const b = document.createElement('button');
+      b.className = 'start-btn' + (SEL.start === k ? ' active' : '');
+      b.textContent = label;
+      b.onclick = () => { SEL.start = k; delete SEL.samples[k]; renderSelect(); };
+      sr.appendChild(b);
+    });
+    mr.appendChild(sr);
+  }
   $('mode-desc').textContent = MODES[SEL.mode].desc;
   const cr = $('count-row');
   cr.innerHTML = '<span>Players</span>';
@@ -175,7 +197,7 @@ function renderSelect() {
     : (SEL.n === 1 ? 'Choose your character.' : `Player ${k} of ${SEL.n}: choose your character.`);
   const sb = $('start-btn');
   sb.disabled = !full;
-  sb.onclick = () => startGame(SEL.slots, SEL.mode);
+  sb.onclick = () => startGame(SEL.slots, SEL.mode, SEL.start);
   const list = $('class-list');
   list.innerHTML = '';
   for (const [ck, cls] of Object.entries(CLASSES)) {
@@ -223,13 +245,13 @@ function renderSelect() {
 }
 
 // ---------- Începutul jocului ----------
-function startGame(picks, modeId) {
+function startGame(picks, modeId, startKind = 'middle') {
   const mode = MODES[modeId];
   const n = picks.length;
   const sides = SIDE_ORDER[n];
   S = {
     mode, n, N: mode.N, cur: 0, turn: 1, over: false, view: 'table', setup: false, setupKind: null,
-    board: new Map(), arrows: new Map(), zoomSz: null, pan: { x: 0, y: 0 }, curSz: 0, bossPos: mode.free ? null : key(MID, MID),
+    board: new Map(), arrows: new Map(), zoomSz: null, pan: { x: 0, y: 0 }, curSz: 0, bossPos: null, zones: null, starts: null,
     bossNeed: mode.free ? Math.max(1, n - 1) : 1, bossesDefeated: 0,
     bossesToDraw: n + 1, bossBag: [], timer: null, decks: {},
     players: picks.map((p, i) => {
@@ -247,6 +269,13 @@ function startGame(picks, modeId) {
     }),
   };
   for (const z of [1, 2, 3]) S.decks[z] = { total: DECKS[z].size, cards: buildDeck(z, DECKS[z].size) };
+  if (mode.random) {
+    const gen = genRandomMap(n, startKind);
+    S.zones = gen.zones; S.starts = gen.starts; S.bossPos = key(gen.boss.r, gen.boss.c);
+  } else if (!mode.free) {
+    S.starts = mode.startsFor ? mode.startsFor(n) : mode.starts;
+    S.bossPos = key(mode.bossAt.r, mode.bossAt.c);
+  }
   if (mode.free) setupFreeBoard(); else setupGridBoard();
   S.players.forEach((P) => fillHand(P));
   $('select-screen').classList.add('hidden');
@@ -262,7 +291,7 @@ function setupGridBoard() {
   // Dragonul stă în centrul hărții, cu drumul spre sud.
   S.board.set(S.bossPos, { id: '6.10', rot: 0, roads: [0, 0, 1, 0], zone: 3, special: 'boss', owner: -1 });
   S.players.forEach((P, i) => {
-    const st = S.mode.starts[i];
+    const st = S.starts[i];
     const t = tileById(st.tile);
     S.board.set(key(st.r, st.c), { id: t.id, rot: st.rot, roads: rotate(t.roads, st.rot), zone: 1, owner: i });
     P.heroPos = key(st.r, st.c);
@@ -387,6 +416,8 @@ function fillHand(P) {
 }
 
 const handRoads = (h) => rotate(tileById(h.id).roads, h.rot);
+// Zona unui loc de pe hartă (modul Random are zone generate la începutul jocului).
+const zoneOf = (r, c) => (S.zones ? S.zones[r][c] : S.mode.zoneAt(r, c));
 const inBounds = (r, c) => r >= 0 && c >= 0 && r < S.N && c < S.N;
 
 // Regula nouă (10 Dec): o placă trebuie să se lege prin cel puțin 1 drum (de placa pe care stai).
@@ -483,7 +514,7 @@ function placeTile(r, c) {
   const roads = handRoads(h);
   let art, zone;
   if (S.mode.free) { const t = tileById(h.id); art = { id: t.id, rot: h.rot, special: t.special }; zone = t.zone; }
-  else { zone = S.mode.zoneAt(r, c); art = artFor(h, zone); }
+  else { zone = zoneOf(r, c); art = artFor(h, zone); }
   const k = key(r, c);
   S.board.set(k, { id: art.id, rot: art.rot, roads, zone, special: art.special, owner: P.idx });
     P.heroPos = k;
@@ -1174,7 +1205,7 @@ function setBackground(sz, r0, r1, c0, c1) {
   const bgW = Math.max(w, h * 16 / 9);
   const k = S.view === 'zoom' ? Math.min(5, sz / tableCell()) : 1;
   const W = bgW * k, H = W * 9 / 16;
-  const center = S.mode.free ? FREE_C : MID; // centrul mesei = centrul hărții
+  const center = S.mode.free ? FREE_C : (S.N - 1) / 2; // centrul mesei = centrul hărții
   const cols = c1 - c0 + 1, rows = r1 - r0 + 1;
   const pan = S.view === 'zoom' ? S.pan : { x: 0, y: 0 };
   const tx = (w - cols * sz) / 2 + (center - c0 + 0.5) * sz + pan.x;
@@ -1190,7 +1221,8 @@ function bossTarget(P) {
     return cell && cell.special === 'boss' && !cell.defeated ? P.heroPos : null;
   }
   const boss = S.board.get(S.bossPos);
-  return P.heroPos === key(MID + 1, MID) && !boss.defeated ? S.bossPos : null;
+  const [br, bc] = S.bossPos.split(',').map(Number);
+  return P.heroPos === key(br + 1, bc) && !boss.defeated ? S.bossPos : null;
 }
 
 // Pătratul din mijloc: fiecare latură are culoarea jucătorului care stă acolo.
@@ -1241,13 +1273,13 @@ function renderBoard() {
   const arrowSpots = new Set(S.setup && S.setupKind ? arrowCells() : []);
   const maxZone = Math.max(...S.players.map((p) => p.zoneReached));
   const bt = canAct ? bossTarget(P) : null;
-  const zoneAt = (r, c) => (!inBounds(r, c) ? 0 : S.mode.zoneAt(r, c));
+  const zoneAt = (r, c) => (!inBounds(r, c) ? 0 : zoneOf(r, c));
   const line = '2px dashed rgba(255, 210, 120, .55)';
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const k = key(r, c), cell = document.createElement('div');
       cell.className = 'cell';
-      const z = S.mode.free ? 0 : S.mode.zoneAt(r, c);
+      const z = S.mode.free ? 0 : zoneOf(r, c);
       if (!S.mode.free) {
         if (zoneAt(r - 1, c) && zoneAt(r - 1, c) !== z) cell.style.borderTop = line;
         if (zoneAt(r + 1, c) && zoneAt(r + 1, c) !== z) cell.style.borderBottom = line;
