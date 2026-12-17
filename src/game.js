@@ -1021,6 +1021,13 @@ function bonusText(zone) {
 const dieSvg = (fill, pip) => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;
 // Iconița pentru dmg fix / bonus: două săbii încrucișate (sabia din spate mai închisă, contur deschis între ele).
 const swordsSvg = () => { const sw = (rot, col) => `<g transform="rotate(${rot} 16 16)" fill="${col}" stroke="#fff3dc" stroke-linejoin="round" paint-order="stroke"><path stroke-width="2" d="M16 0.5 L18.5 4 V19 H13.5 V4 Z"/><rect stroke-width="2" x="10.5" y="19" width="11" height="1.8" rx="0.8"/><rect stroke-width="0.7" x="14.9" y="20.8" width="2.2" height="6.5"/><circle stroke-width="0.7" cx="16" cy="28.4" r="1.7"/></g>`; return `<svg class="ic-sw" viewBox="-1 -2 34 36" overflow="visible">${sw(-40, '#5b3fa6')}${sw(40, '#7a5cc0')}</svg>`; };
+// Săbiile pe fundal închis (lupta cu vrăji): mai mari, mov deschis, fără contur crem.
+// Unde se încrucișează, sabia de dedesubt e tăiată transparent în jurul celei de deasupra.
+const SWORD_SHAPE = '<path d="M16 0.5 L18.6 4 V19 H13.4 V4 Z"/><rect x="10" y="19" width="12" height="2.2" rx="1"/><rect x="14.8" y="21.2" width="2.4" height="6.2"/><circle cx="16" cy="28.8" r="1.9"/>';
+const swordsDark = () => `<svg class="ic-sw dark" viewBox="0 0 32 32"><defs><mask id="sw-cut" maskUnits="userSpaceOnUse" x="-4" y="-4" width="40" height="40"><rect x="-4" y="-4" width="40" height="40" fill="#fff"/>
+  <g transform="rotate(40 16 16)" fill="#000" stroke="#000" stroke-width="3.2" stroke-linejoin="round">${SWORD_SHAPE}</g></mask></defs>
+  <g mask="url(#sw-cut)"><g transform="rotate(-40 16 16)" fill="#b49cf0">${SWORD_SHAPE}</g></g>
+  <g transform="rotate(40 16 16)" fill="#d2c2ff">${SWORD_SHAPE}</g></svg>`;
 const ZONE_ICON = { 1: '🌲', 2: '⛰️', 3: '💎' };
 // groups: [{ n, faces, fill, pip, label }]. Rândul: zarurile + numărul fix + (i) cu fețele, minim, maxim și media.
 function diceRow(groups, fixed, fixedLabel) {
@@ -1235,7 +1242,7 @@ function fight(m, bk = null) {
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
       <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
-    <div class="sf-stats"><span class="sf-pow">${swordsSvg()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
+    <div class="sf-stats"><span class="sf-pow">${swordsDark()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
     <div class="sf-goal">Deal more than <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
     <div class="sf-mid"><div class="sf-play"></div><div class="buttons sf-btns"></div></div>
     <div class="sf-info"></div>
