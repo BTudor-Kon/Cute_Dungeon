@@ -495,3 +495,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .frow .par { font-size: 20px; font-weight: 300; opacity: .6; margin: 0 -4px; }
 .frow .info-i { width: 15px; height: 15px; font-size: 10px; align-self: flex-start; margin: -6px 0 0 -4px; }
 .side.mon .info-i .tip, .side.hero .info-i .tip { bottom: auto; top: 30px; }
+/* Detaliile (i): maro deschis spre galben, puțin transparent. (i): literă mai mare, cerc mai mic, galben mai aprins. */
+.info-i .tip { background: rgba(214, 170, 92, .9); color: #2e1a08; border: 1px solid rgba(120, 80, 20, .5); }
+.info-i .tip .tl.tot { border-top-color: rgba(60, 35, 10, .3); }
+.info-i .tip code { opacity: 1; }
+.frow .info-i { width: 13px; height: 13px; font-size: 13px; background: #f5b51f; color: #3a2210; margin: -7px 0 0 -4px; }
