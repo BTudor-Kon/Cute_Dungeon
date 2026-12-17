@@ -1041,6 +1041,16 @@ function monsterHtml(m, horror, text) {
     ${tie}<p class="ftext">${text}</p><div class="rolls"></div><div class="result"></div></div>`;
 }
 
+// Numele din fereastra de luptă se vede întreg: dacă nu încape (până la 12 litere late), litera se micșorează, minim 11 px.
+function fitFightNames() {
+  document.querySelectorAll('#modal-box .fight .fz').forEach((e) => {
+    let px = 16;
+    e.style.fontSize = px + 'px';
+    while (px > 11 && e.scrollWidth > e.clientWidth) { px--; e.style.fontSize = px + 'px'; }
+  });
+}
+new MutationObserver(fitFightNames).observe(document.getElementById('modal-box'), { childList: true });
+
 function meetMonster(zone) {
   const m = makeMonster(zone);
   log(`You met ${m.name} (zone ${zone}).`);
