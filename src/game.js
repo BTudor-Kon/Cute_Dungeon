@@ -235,12 +235,21 @@ function renderSelect() {
       if (taken) card.style.setProperty('--pc', COLORS[slot]);
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
-          <div class="name">${ch.label}</div>
+          ${taken ? '<div class="name name-edit"><span class="nl">Name:</span><input class="nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)"></div>' : `<div class="name">${ch.label}</div>`}
           <div class="row2">
             <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Female</button>
             <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Male</button>
           </div>
           <button class="choose${taken ? ' mine' : ''}" ${takenByOther ? 'disabled' : ''} ${taken ? `style="background:${COLORS[slot]}"` : ''}>${taken ? 'P' + (slot + 1) : 'Choose'}</button>`;
+        // Numele jucătorului: apare după ce alegi eroul, implicit numele eroului, max 12 caractere. Se schimbă cu un click în casetă.
+        const inp = card.querySelector('.nm-in');
+        if (inp) {
+          inp.value = taken.name != null ? taken.name : ch.label;
+          inp.onclick = (e) => e.stopPropagation();
+          inp.oninput = () => { const v = inp.value.replace(/[<>&"'`]/g, '').slice(0, 12); if (v !== inp.value) inp.value = v; taken.name = v; };
+          inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+          inp.onblur = () => { if (!inp.value.trim()) { inp.value = ch.label; taken.name = ch.label; } };
+        }
         card.querySelectorAll('.g').forEach((b) => {
           b.onclick = () => {
             gender = b.dataset.g;
@@ -274,7 +283,7 @@ function startGame(picks, modeId, startKind = 'middle') {
     players: picks.map((p, i) => {
       const cls = CLASSES[p.classKey];
       return {
-        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender,
+        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender, name: ((p.name || '').trim() || p.name).slice(0, 12),
         color: COLORS[i], side: mode.free ? sides[i] : null,
         img: `assets/characters/${p.ch[p.gender]}`,
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
@@ -299,7 +308,7 @@ function startGame(picks, modeId, startKind = 'middle') {
   $('select-screen').classList.add('hidden');
   $('game-screen').classList.remove('hidden');
   $('log').innerHTML = '';
-  log(`${mode.name} map. ` + (n === 1 ? `You are the ${picks[0].ch.label}.` : `${n} players.`));
+  log(`${mode.name} map. ` + (n === 1 ? `You are ${((picks[0].name || '').trim() || picks[0].ch.label)}.` : `${n} players.`));
   if (mode.free) { S.setup = true; log('Turn 0: each player places an arrow next to the square.'); }
   render();
   if (!mode.free) showTurnModal();
@@ -877,13 +886,13 @@ function comeInPeace() {
   const P = cp();
   const D = S.players[P.meet];
   P.meet = null;
-  log(`You meet Player ${D.idx + 1} (${D.ch.label}) in peace.`);
+  log(`You meet Player ${D.idx + 1} (${D.name}) in peace.`);
   render();
 }
 
 function pvpHtml(A, D, zone) {
   // Același stil și aceeași mărime fixă ca lupta cu monștri: defenderul în stânga, atacatorul în dreapta.
-  const stat = (X) => `<div class="fstat"><span class="fz">P${X.idx + 1} · ${X.ch.label}</span>${diceRow(playerGroups(X), playerBonusIn(X, zone), 'bonus')}</div>`;
+  const stat = (X) => `<div class="fstat"><span class="fz">P${X.idx + 1} · ${X.name}</span>${diceRow(playerGroups(X), playerBonusIn(X, zone), 'bonus')}</div>`;
   const img = (X) => `<img class="hero-img-fight" src="${X.img}" style="border-color:${X.color}">`;
   return `<div class="fight"><h2>${ZONE_ICON[zone]} Zone ${zone}</h2>
     <div class="arena fight-b">
@@ -914,14 +923,14 @@ function pvpFight() {
     sm.innerHTML = small(d); sp.innerHTML = small(a);
     if (++n < 10) { setTimeout(tick, 90); return; }
     [sm, sp].forEach((e) => e.classList.remove('rolling'));
-    box.innerHTML = rollRow('You', a, '') + rollRow(D.ch.label, d, '');
+    box.innerHTML = rollRow('You', a, '') + rollRow(D.name, d, '');
     const won = a.total > d.total;
     document.querySelector(won ? '#modal-box .arena .side.hero' : '#modal-box .arena .side.mon').classList.add('winner');
     const res = document.querySelector('#modal-box .result');
     const L = won ? D : A;
     L.lives--;
     res.className = 'result ' + (won ? 'win' : 'lose');
-    res.textContent = won ? `You won (${a.total} to ${d.total}). ${D.ch.label} loses 1 life.` : `You lost (${a.total} to ${d.total}). You lose 1 life.`;
+    res.textContent = won ? `You won (${a.total} to ${d.total}). ${D.name} loses 1 life.` : `You lost (${a.total} to ${d.total}). You lose 1 life.`;
     log(`Player ${(won ? A : D).idx + 1} won the fight. Player ${L.idx + 1} loses 1 life.`);
     setButtons([['Continue', () => {
       hideModal();
@@ -1003,7 +1012,7 @@ function monsterHtml(m, horror, text) {
   const pBonus = playerBonusIn(P, m.zone);
   const monStat = `<div class="fstat"><span class="fz">${m.name}${horror ? ' (angry)' : ''}</span>
       ${diceRow([{ n: m.dice, faces: MONSTER_DIE, fill: '#fff', pip: '#3a2210', label: 'monster dice' }], m.fixed, 'fixed')}</div>`;
-  const heroStat = `<div class="fstat"><span class="fz">${P.ch.label}</span>
+  const heroStat = `<div class="fstat"><span class="fz">${P.name}</span>
       ${diceRow(pGroups, pBonus, 'bonus')}</div>`;
   const monImg = `<img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp">`;
   const heroImg = `<img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}">`;
@@ -1165,7 +1174,7 @@ function nextPlayer() {
     S.cur = (S.cur + 1) % S.n;
     if (S.cur === 0) S.turn++;
     const P = cp();
-    if (P.cooldown > 0) { P.cooldown--; log(`${P.ch.label} rests and skips the turn.`); continue; }
+    if (P.cooldown > 0) { P.cooldown--; log(`${P.name} rests and skips the turn.`); continue; }
     P.movesLeft = movesPerTurn(P);
     P.stepsLeft = stepsPerTurn(P);
     P.walkDone = false;
@@ -1203,7 +1212,7 @@ function defeat() {
 
 function victory() {
   const winners = S.players.filter((p) => p.trophies > 0);
-  const names = winners.map((p) => `Player ${p.idx + 1} (${p.ch.label})`).join(' and ');
+  const names = winners.map((p) => `Player ${p.idx + 1} (${p.name})`).join(' and ');
   showModal(`<h2>${winners.length > 1 ? 'They won!' : (S.n > 1 ? 'Winner!' : 'You won!')}</h2>
     <div style="display:flex;gap:12px;justify-content:center">${winners.map((p) => `<img src="${p.img}" style="width:130px;border-radius:12px;border:4px solid ${p.color}">`).join('')}</div>
     <p class="info"><b>${names}</b><br>Bosses defeated: ${S.bossesDefeated}, in <b>${S.turn}</b> turns.</p>`,
@@ -1463,7 +1472,7 @@ function renderSteps() {
   $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${icons[i]}${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
   if (P.meet != null) {
     const D = S.players[P.meet];
-    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">You meet Player ${D.idx + 1} (${D.ch.label}). What do you do?</span>`;
+    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">You meet Player ${D.idx + 1} (${D.name}). What do you do?</span>`;
     btn('🕊️ Come in peace', 'main', comeInPeace);
     const f = btn(canAttack(P) ? '⚔️ Fight' : '⚔️ Fight (next turn)', 'main', pvpFight);
     if (!canAttack(P)) { f.disabled = true; f.title = 'You attacked a player last turn. Wait one turn.'; }
@@ -1510,7 +1519,7 @@ function renderPanel() {
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
     `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><div class="pface" style="${faceStyle(p)}"></div><div>P${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
   $('hero-img').src = P.img;
-  $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.ch.label;
+  $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.name;
   $('hero-class').textContent = `Class ${P.classKey} · ${P.gender}`;
   const ml = maxLives(P);
   $('lives').innerHTML = Array.from({ length: ml }, (_, i) =>

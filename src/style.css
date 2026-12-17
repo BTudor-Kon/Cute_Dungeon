@@ -508,3 +508,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .info-i .tip .c.bl { left: -6px; bottom: -6px; background-image: var(--c-bl); }
 .info-i .tip .c.br { right: -6px; bottom: -6px; background-image: var(--c-br); }
 :root { --c-tl: url(../assets/ui/corner-b-tl.svg); --c-tr: url(../assets/ui/corner-b-tr.svg); --c-bl: url(../assets/ui/corner-b-bl.svg); --c-br: url(../assets/ui/corner-b-br.svg); }
+
+/* Numele jucătorului: după ce alegi eroul, numele de pe carte devine o casetă editabilă, în același loc și cu aceeași înălțime (cărțile nu cresc). */
+.char-card .name { height: 24px; line-height: 24px; margin: 6px 0; box-sizing: border-box; }
+.char-card .name-edit { display: flex; align-items: center; gap: 5px; }
+.char-card .name-edit .nl { font-size: 12px; font-weight: 600; color: #2a1608; flex: none; }
+.char-card .name-edit input { flex: 1; min-width: 0; width: 0; height: 24px; box-sizing: border-box; padding: 0 5px; font-family: inherit; font-size: 14px; font-weight: 600; text-align: center; color: #2a1608; background: #fff; border: 2px solid var(--pc, #b98a3a); border-radius: 6px; cursor: text; }
