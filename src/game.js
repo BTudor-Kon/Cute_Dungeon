@@ -177,9 +177,10 @@ function renderSelect() {
     b.onclick = () => { SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
     groups[i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
   });
-  if (SEL.mode === 'random') {
+  // Rândul Start apare mereu (ascuns la celelalte hărți), ca textul și butonul Start să nu se mute.
+  {
     const sr = document.createElement('div');
-    sr.className = 'start-row';
+    sr.className = 'start-row' + (SEL.mode === 'random' ? '' : ' ghost');
     sr.innerHTML = '<span>Start:</span>';
     [['middle', 'Middle of the side'], ['corner', 'Corner'], ['random', 'Random']].forEach(([k, label]) => {
       const b = document.createElement('button');
@@ -190,7 +191,8 @@ function renderSelect() {
     });
     mr.parentNode.insertBefore(sr, $('mode-desc'));
   }
-  $('mode-desc').textContent = MODES[SEL.mode].desc;
+  // Ultimele 3 cuvinte legate cu spații care nu se rup, ca pe ultimul rând să nu rămână un singur cuvânt.
+  $('mode-desc').textContent = MODES[SEL.mode].desc.replace(/ (\S+) (\S+)$/, '\u00a0$1\u00a0$2');
   const cr = $('count-row');
   cr.innerHTML = '<span>Players</span>';
   for (let i = 1; i <= 4; i++) {
