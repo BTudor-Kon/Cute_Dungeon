@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Element chart variants</title>
+<style>
+body { margin: 0; padding: 24px; background: radial-gradient(ellipse at 50% 30%, #3c1e14, #0a0604 75%); color: #fff4dc; font-family: system-ui, sans-serif; }
+.row { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
+.v { width: 300px; height: 400px; box-sizing: border-box; padding: 12px; border-radius: 14px; background: rgba(255,230,180,.06); border: 1px solid rgba(255,220,160,.2); text-align: center; position: relative; }
+.v h3 { margin: 0 0 2px; color: #ffd36b; font-size: 20px; }
+.v .sub { font-size: 12px; opacity: .7; height: 30px; }
+.t { font-size: 13px; font-weight: bold; color: #ffd36b; margin-bottom: 6px; }
+.ic { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center; background: #fff4dc; border: 3px solid var(--c); font-size: 16px; box-sizing: border-box; }
+.ic.sm { width: 24px; height: 24px; font-size: 13px; border-width: 2px; }
+.ic.mon { box-shadow: 0 0 10px var(--c); border-width: 4px; }
+svg text { font-family: system-ui; }
+/* C */
+.mx { border-collapse: collapse; margin: 0 auto; font-size: 13px; }
+.mx td, .mx th { width: 32px; height: 32px; text-align: center; padding: 0; }
+.mx .up { background: #2e9b3e; color: #fff; font-weight: bold; border-radius: 6px; }
+.mx .dn { background: #8a2a20; color: #fff; border-radius: 6px; }
+.mx .hl { outline: 2px solid #ffd36b; }
+/* D */
+.li { text-align: left; font-size: 13px; }
+.li .r { display: flex; align-items: center; gap: 6px; height: 40px; border-bottom: 1px solid rgba(255,220,160,.12); }
+.li .r b { width: 56px; }
+.li .g { color: #6be07a; } .li .b { color: #ff8a7a; }
+/* E */
+.ctx { margin-top: 0; }
+.ctx .big { width: 60px; height: 60px; font-size: 30px; border-width: 5px; }
+.ctx .line { margin: 8px auto 0; width: 250px; padding: 7px 10px; border-radius: 10px; text-align: left; font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctx .ok { background: rgba(46,155,62,.25); border: 1px solid #2e9b3e; }
+.ctx .no { background: rgba(178,58,42,.25); border: 1px solid #b23a2a; }
+.ctx .eq { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); }
+.ctx .line span.lab { width: 100%; font-weight: bold; }
+</style></head><body>
+<div class="row" id="row"></div>
+<script>
+const E = { fire: ['🔥', '#e5532b', 'Fire'], grass: ['🍃', '#3f9a3a', 'Grass'], water: ['💧', '#2f7fd6', 'Water'], air: ['🌪️', '#8fb7c9', 'Air'], rock: ['🪨', '#8a6d4d', 'Rock'], light: ['☀️', '#e8b81c', 'Light'], dark: ['🌑', '#4b3470', 'Dark'] };
+const STRONG = [['fire', 'grass'], ['grass', 'water'], ['water', 'fire'], ['fire', 'air'], ['water', 'rock'], ['light', 'dark'], ['dark', 'light']];
+const RES = new Set(['fire>water', 'grass>fire', 'water>grass', 'grass>air', 'fire>rock']);
+function mult(a, d) { if (STRONG.some(([x, y]) => x === a && y === d)) return 2; if (RES.has(a + '>' + d)) return .5; if (d === 'dark') return ['dark', 'fire', 'air'].includes(a) ? 1 : .5; if (d === 'light') return ['rock', 'light', 'water'].includes(a) ? 1 : .5; return 1; }
+const MON = 'water';
+const node = (el, x, y, r = 22) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff4dc" stroke="${E[el][1]}" stroke-width="${el === MON ? 5 : 3}" ${el === MON ? `style="filter:drop-shadow(0 0 6px ${E[el][1]})"` : ''}/><text text-anchor="middle" dy="7" font-size="${r * .9}">${E[el][0]}</text></g>`;
+const arr = (P, a, b, r, col, id, bend = 0) => { const [x1, y1] = P[a], [x2, y2] = P[b]; const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+  const sx = x1 + ux * (r + 3), sy = y1 + uy * (r + 3), ex = x2 - ux * (r + 8), ey = y2 - uy * (r + 8);
+  if (!bend) return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="2.4" marker-end="url(#${id})"/>`;
+  const mx = (sx + ex) / 2 - uy * bend, my = (sy + ey) / 2 + ux * bend; return `<path d="M${sx} ${sy} Q${mx} ${my} ${ex} ${ey}" fill="none" stroke="${col}" stroke-width="2.4" marker-end="url(#${id})"/>`; };
+const mk = (id, col) => `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${col}"/></marker>`;
+const out = [];
+
+// A: cercul actual
+(() => { const P = {}; ['fire', 'grass', 'water', 'rock', 'air'].forEach((el, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; P[el] = [140 + 85 * Math.cos(a), 115 + 85 * Math.sin(a)]; }); P.light = [88, 262]; P.dark = [192, 262];
+  const s = `<svg width="276" height="300"><defs>${mk('a', '#ffd36b')}</defs>${STRONG.slice(0, 5).map(([a, b]) => arr(P, a, b, 22, '#ffd36b', 'a')).join('')}
+  <line x1="114" y1="256" x2="162" y2="256" stroke="#ffd36b" stroke-width="2.4" marker-end="url(#a)"/><line x1="166" y1="268" x2="118" y2="268" stroke="#ffd36b" stroke-width="2.4" marker-end="url(#a)"/>${Object.keys(P).map((e) => node(e, ...P[e])).join('')}</svg>`;
+  out.push(['A · Cercul (acum)', 'săgeți aurii = 2x dmg', s]); })();
+
+// B: săgeți colorate cu culoarea atacatorului, curbate; Light/Dark ca yin-yang în centru
+(() => { const P = {}; ['fire', 'grass', 'water', 'rock', 'air'].forEach((el, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; P[el] = [140 + 108 * Math.cos(a), 150 + 108 * Math.sin(a)]; }); P.light = [112, 150]; P.dark = [168, 150];
+  const defs = Object.keys(E).map((e) => mk('b' + e, E[e][1])).join('');
+  const s = `<svg width="276" height="300"><defs>${defs}</defs><circle cx="140" cy="150" r="108" fill="none" stroke="rgba(255,220,160,.12)" stroke-width="18"/>
+  ${STRONG.slice(0, 5).map(([a, b]) => arr(P, a, b, 24, E[a][1], 'b' + a, a === 'water' && b === 'fire' ? 0 : 18)).join('')}
+  <circle cx="140" cy="150" r="46" fill="rgba(0,0,0,.35)" stroke="rgba(255,220,160,.3)"/>${arr(P, "light", "dark", 16, E.light[1], "blight", -16)}${arr(P, "dark", "light", 16, "#9a7ad0", "bdark", -16)}
+  ${['fire', 'grass', 'water', 'rock', 'air'].map((e) => node(e, ...P[e], 24)).join('')}${node('light', ...P.light, 16)}${node('dark', ...P.dark, 16)}</svg>`;
+  out.push(['B · Roata colorată', 'săgeata are culoarea celui care atacă, Light/Dark în mijloc', s]); })();
+
+// C: tabel (rând = vraja, coloană = monstrul)
+(() => { const els = Object.keys(E);
+  let h = '<table class="mx"><tr><th></th>' + els.map((e) => `<th><span class="ic sm ${e === MON ? 'mon' : ''}" style="--c:${E[e][1]}">${E[e][0]}</span></th>`).join('') + '</tr>';
+  els.forEach((a) => { h += `<tr><th><span class="ic sm" style="--c:${E[a][1]}">${E[a][0]}</span></th>` + els.map((d) => { const m = mult(a, d); return `<td><div class="${m === 2 ? 'up' : m === .5 ? 'dn' : ''} ${d === MON ? 'hl' : ''}" style="height:28px;line-height:28px;margin:2px">${m === 2 ? '2' : m === .5 ? '½' : '·'}</div></td>`; }).join('') + '</tr>'; });
+  out.push(['C · Tabel', 'rând = vraja ta, coloană = monstrul (verde 2x, roșu ½)', `<div class="t">Spell → Monster</div>${h}</table>`]); })();
+
+// D: listă pe element
+(() => { const els = Object.keys(E);
+  const h = els.map((a) => { const g = els.filter((d) => mult(a, d) === 2), b = els.filter((d) => mult(a, d) === .5);
+    return `<div class="r" style="${a === MON ? 'background:rgba(47,127,214,.18);border-radius:8px' : ''}"><span class="ic sm" style="--c:${E[a][1]}">${E[a][0]}</span><span class="g">2x</span>${g.map((d) => E[d][0]).join('') || '–'}<span style="flex:1"></span><span class="b">½</span>${b.map((d) => E[d][0]).join('') || '–'}</div>`; }).join('');
+  out.push(['D · Listă', 'pentru fiecare vrajă: pe cine lovește 2x și pe cine ½', `<div class="li">${h}</div>`]); })();
+
+// E: doar monstrul de acum
+(() => { const els = Object.keys(E); const g = els.filter((a) => mult(a, MON) === 2), b = els.filter((a) => mult(a, MON) === .5), n = els.filter((a) => mult(a, MON) === 1);
+  const ic = (l) => l.map((a) => `<span class="ic sm" style="--c:${E[a][1]}">${E[a][0]}</span>`).join('');
+  out.push(['E · Doar monstrul de acum', 'arată doar ce merge contra elementului lui', `<div class="ctx"><span class="ic big mon" style="--c:${E[MON][1]}">${E[MON][0]}</span><div style="margin-top:6px;font-weight:bold">${E[MON][2]} monster</div>
+    <div class="line ok"><span class="lab">2x damage</span>${ic(g)}</div><div class="line eq"><span class="lab">Normal</span>${ic(n)}</div><div class="line no"><span class="lab">½ damage</span>${ic(b)}</div></div>`]); })();
+
+document.getElementById('row').innerHTML = out.map(([t, s, h]) => `<div class="v"><h3>${t}</h3><div class="sub">${s}</div>${h}</div>`).join('');
+</script></body></html>

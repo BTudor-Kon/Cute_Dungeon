@@ -2,7 +2,7 @@
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
-import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT } from './rules.js';
+import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS, MAX_CAST } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 
@@ -301,7 +301,7 @@ function startGame(picks, modeId, startKind = 'middle') {
         color: COLORS[i], side: mode.free ? sides[i] : null,
         img: `assets/characters/${p.ch[p.gender]}`,
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
-        spells: 0, trophies: 0,
+        spells: [], trophies: 0,
         hands: { 1: [], 2: [], 3: [] }, handZone: 1, selected: 0, zoneReached: 1,
         movesLeft: cls.moves, stepsLeft: STEPS, cooldown: 0, heroPos: null, startPos: null, forced: null, arrowDir: null,
         retrace: false, pending: null, rotating: null,
@@ -319,6 +319,9 @@ function startGame(picks, modeId, startKind = 'middle') {
   }
   if (mode.free) setupFreeBoard(); else setupGridBoard();
   S.players.forEach((P) => fillHand(P));
+  // Fiecare jucător începe cu 3 vrăji la întâmplare din pachetul zonei 1.
+  S.spellDecks = {};
+  S.players.forEach((P) => { for (let i = 0; i < START_SPELLS; i++) P.spells.push(drawSpell(1)); });
   $('select-screen').classList.add('hidden');
   $('game-screen').classList.remove('hidden');
   $('log').innerHTML = '';
@@ -966,8 +969,7 @@ function downOther(D) {
     log(`Player ${D.idx + 1}'s Revive got them up with 1 life.`);
     return;
   }
-  const lost = Math.floor(D.spells * DEFEAT.spellLossPercent / 100);
-  D.spells -= lost;
+  const lost = loseSpells(D);
   D.lives = DEFEAT.livesAfter;
   D.cooldown = DEFEAT.cooldownTurns;
   log(`Player ${D.idx + 1} fell: loses ${lost} ${lost === 1 ? 'spell' : 'spells'} and skips a turn.`);
@@ -1066,11 +1068,11 @@ function tame(m) {
   animateRoll(m.zone, m, (p, mo) => {
     const res = document.querySelector('#modal-box .result');
     if (p.total > mo.total) {
-      P.spells++;
+      const sp = drawSpell(m.zone);
       res.className = 'result win';
-      res.textContent = `Tamed! ${m.name} is your pet: +1 die and a spell.`;
-      log(`${m.name} was tamed (${p.total} to ${mo.total}). +1 die, +1 spell.`);
-      setButtons([['Continue', () => { hideModal(); gainPet(m, () => { render(); afterMove(); }); }]]);
+      res.textContent = `Tamed! ${m.name} is your pet: +1 die and a spell (${spellLabel(sp)}).`;
+      log(`${m.name} was tamed (${p.total} to ${mo.total}). +1 die, +1 spell (${spellLabel(sp)}).`);
+      setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => gainPet(m, () => { render(); afterMove(); })); }]]);
     } else {
       res.className = 'result lose';
       res.textContent = `It did not listen (${p.total} to ${mo.total}). It gets angry, you must fight!`;
@@ -1086,29 +1088,168 @@ function tame(m) {
   });
 }
 
-// Lupta simplă (temporar, până hotărâm vrăjile): aruncați din nou, ca la îmblânzire.
-// Câștigi = primești o vrajă. Pierzi = pierzi o viață, apoi pleci sau lupți din nou.
-// bk = locul bossului pe hartă (doar la boss).
+// Iconița elementului în joc. Grass = o singură frunză (desen), restul emoji.
+const LEAF = '<svg class="ic-leaf" viewBox="0 0 24 24"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const elIcon = (el) => (el === 'grass' ? LEAF : ELEMENTS[el].icon);
+
+// Cercul cu elemente din dreapta monstrului: săgeata arată cine face 2x dmg cui.
+// Zona 1: 3 elemente, zona 2: 5, zona 3: aceleași 5 + Light și Dark separat, jos. Elementul monstrului e încercuit.
+const WHEEL_ORDER = { 1: ['fire', 'grass', 'water'], 2: ['fire', 'grass', 'water', 'rock', 'air'] };
+function elementWheel(zone, monEl) {
+  const ring = WHEEL_ORDER[Math.min(zone, 2)];
+  const W = 260, cx = 130, cy = 118, R = 82, r = 23;
+  const pos = {};
+  ring.forEach((el, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / ring.length; pos[el] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  if (zone >= 3) { pos.light = [cx - 52, 268]; pos.dark = [cx + 52, 268]; }
+  const arrow = (a, b) => {
+    if (!pos[a] || !pos[b]) return '';
+    const [x1, y1] = pos[a], [x2, y2] = pos[b];
+    const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    return `<line x1="${x1 + ux * (r + 3)}" y1="${y1 + uy * (r + 3)}" x2="${x2 - ux * (r + 7)}" y2="${y2 - uy * (r + 7)}" class="w-ar" marker-end="url(#wa)"/>`;
+  };
+  const pairs = [['fire', 'grass'], ['grass', 'water'], ['water', 'fire'], ['fire', 'air'], ['water', 'rock'], ['light', 'dark'], ['dark', 'light']];
+  const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
+      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic">${elIcon(el)}</div></foreignObject></g>`).join('');
+  // Light ⇄ Dark: două săgeți paralele, ca să se vadă amândouă direcțiile.
+  const ld = zone >= 3 ? `<line x1="${cx - 26}" y1="262" x2="${cx + 22}" y2="262" class="w-ar" marker-end="url(#wa)"/><line x1="${cx + 26}" y1="274" x2="${cx - 22}" y2="274" class="w-ar" marker-end="url(#wa)"/>` : '';
+  return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
+    <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs><marker id="wa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ffd36b"/></marker></defs>
+    ${pairs.slice(0, 5).map(([a, b]) => arrow(a, b)).join('')}${ld}${nodes}</svg>
+    <div class="w-l"><b>→</b> 2× damage · the other way ½</div></div>`;
+}
+
+// ---------- Vrăji (17 Dec) ----------
+// O vrajă = { el, cost, dmg, zone }. Trei pachete (zona 1 / 2 / 3); când un pachet se termină, se amestecă din nou.
+function drawSpell(zone) {
+  let d = S.spellDecks[zone];
+  if (!d || !d.length) {
+    d = [];
+    for (const el of ZONE_ELEMENTS[zone]) for (const [cost, dmg, n] of SPELL_DECKS[zone]) for (let i = 0; i < n; i++) d.push({ el, cost, dmg, zone });
+    S.spellDecks[zone] = shuffle(d);
+  }
+  return { ...d.pop() };
+}
+const spellLabel = (c) => `${ELEMENTS[c.el].icon} ${ELEMENTS[c.el].name} ${c.dmg} dmg, ${c.cost} mana`;
+const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+
+// Cartea provizorie (până vine grafica): simbolul elementului, dmg mare, costul de mana în colț.
+// size: 'mini' (panou) sau 'big' (luptă). vs = elementul monstrului, ca să arate ×2 / ×½.
+function spellCardHtml(c, size, vs = null, extra = '', css = '') {
+  const E = ELEMENTS[c.el];
+  const m = vs ? elementMult(c.el, vs) : 1;
+  const badge = m === 2 ? '<span class="sc-x up">×2</span>' : m === 0.5 ? '<span class="sc-x down">×½</span>' : '';
+  return `<div class="scard ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}>
+    <span class="sc-mana">${c.cost}</span><span class="sc-zone">${'•'.repeat(c.zone)}</span>
+    <span class="sc-el">${elIcon(c.el)}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
+}
+
+function gainSpell(P, c, next) {
+  if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
+  askKeep('Spells full', P.spells.map(spellLabel), spellLabel(c), (i) => {
+    if (i >= 0) { P.spells.splice(i, 1); P.spells.push(c); } else log('You left the new spell.');
+    next();
+  });
+}
+
+// Când cazi (fără vieți) pierzi jumătate din vrăji, la întâmplare.
+function loseSpells(P) {
+  const lost = Math.floor(P.spells.length * DEFEAT.spellLossPercent / 100);
+  shuffle(P.spells);
+  P.spells.splice(0, lost);
+  return lost;
+}
+
+// Lupta cu vrăji: monstrul (fața horror) e la mijloc, sub el Puterea și Mana lui, apoi cărțile jucate
+// (carte + carte + ... = dmg) și jos cărțile din mână. Câștigi dacă dmg-ul tău e MAI MARE decât Puterea.
+// Vrăjile nu se consumă: după luptă se întorc în mână. bk = locul bossului pe hartă (doar la boss).
 function fight(m, bk = null) {
   const P = cp();
   const isBoss = bk !== null;
-  $('modal-box').innerHTML = monsterHtml(m, true, isBoss ? 'A boss cannot be tamed. Defeat it!' : 'Fight: the higher total wins.')
-    + '<div class="buttons"></div>';
-  animateRoll(m.zone, m, (p, mo) => {
+  if (!m.el) m.el = pick(ZONE_ELEMENTS[m.zone]);
+  const E = ELEMENTS[m.el];
+  const bonus = dmgBonus(P);
+  const F = { played: [], done: false };
+  // Poza horror la calitate mare (assets/monsters/hd, din originalele lui Tudor).
+  const img = `assets/monsters/hd/${m.boss ? m.key : m.key + '_horror'}.webp`;
+  // Lupta pe tot ecranul, ca la Slay the Spire: monstrul sus la mijloc, cărțile jucate dedesubt cu Attack în dreapta,
+  // mâna jos, ieșită pe jumătate din ecran (hover o ridică).
+  $('modal-box').classList.add('wide');
+  $('modal-box').innerHTML = `<div class="sfight">
+    <h2>${ZONE_ICON[m.zone]} Zone ${m.zone}</h2>
+    <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
+      <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
+    <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
+    <div class="sf-stats"><span class="sf-pow">${swordsSvg()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
+    <div class="sf-goal">Deal more than <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
+    <div class="sf-mid"><div class="sf-play"></div><div class="buttons sf-btns"></div></div>
+    <div class="sf-info"></div>
+    <div class="result"></div>
+    <div class="sf-hand"></div></div>`;
+  const playEl = document.querySelector('#modal-box .sf-play'), handEl = document.querySelector('#modal-box .sf-hand');
+  const infoEl = document.querySelector('#modal-box .sf-info');
+  const manaUsed = () => F.played.reduce((a, i) => a + P.spells[i].cost, 0);
+  const total = () => F.played.reduce((a, i) => a + P.spells[i].dmg * elementMult(P.spells[i].el, m.el), 0) + bonus;
+  const canPlay = (i) => !F.done && !F.played.includes(i) && F.played.length < MAX_CAST && manaUsed() + P.spells[i].cost <= m.mana;
+  const play = (i) => { if (canPlay(i)) { F.played.push(i); draw(); } };
+  const unplay = (i) => { if (!F.done) { F.played = F.played.filter((x) => x !== i); draw(); } };
+  const draw = () => {
+    // Rândul de joc: 6 locuri fixe, cu + între ele și = dmg la final.
+    const slots = Array.from({ length: MAX_CAST }, (_, k) => {
+      const i = F.played[k];
+      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big', m.el, `data-p="${i}"`);
+      return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
+    }).join('');
+    const t = total();
+    playEl.innerHTML = `${slots}<span class="sf-op">=</span><span class="sf-total ${F.played.length ? (t > m.power ? 'ok' : 'no') : ''}">${fmt(t)}</span>`;
+    infoEl.innerHTML = `<span><i class="mdot"></i> Mana used <b>${manaUsed()}/${m.mana}</b></span>`
+      + `<span>Cards <b>${F.played.length}/${MAX_CAST}</b></span>`
+      + `<span class="${bonus ? '' : 'inv'}">${swordsSvg()} Bonus <b>+${bonus}</b></span>`;
+    // Mâna în evantai, jos pe ecran. Cărțile jucate pleacă din mână.
+    const left = P.spells.map((c, i) => i).filter((i) => !F.played.includes(i));
+    const n = left.length;
+    const step = Math.min(122, n > 1 ? 760 / (n - 1) : 0);
+    handEl.innerHTML = n ? left.map((i, k) => {
+      const off = k - (n - 1) / 2;
+      const st = `--x:${off * step}px;--r:${off * 4}deg;--y:${Math.abs(off) ** 2 * 5}px;z-index:${k + 1}`;
+      return spellCardHtml(P.spells[i], `big hc ${canPlay(i) ? 'can' : 'off'}`, m.el, `data-h="${i}" draggable="true"`, st);
+    }).join('') : (P.spells.length ? '' : '<div class="sf-empty">You have no spells.</div>');
+    handEl.querySelectorAll('[data-h]').forEach((e) => {
+      e.onclick = () => play(+e.dataset.h);
+      e.ondragstart = (ev) => ev.dataTransfer.setData('text/plain', 'h' + e.dataset.h);
+    });
+    playEl.querySelectorAll('[data-p]').forEach((e) => {
+      e.onclick = () => unplay(+e.dataset.p);
+      e.draggable = !F.done;
+      e.ondragstart = (ev) => ev.dataTransfer.setData('text/plain', 'p' + e.dataset.p);
+    });
+  };
+  // Tragi o carte din mână în rândul de joc (sau înapoi). Clic face același lucru.
+  const drop = (zone, fn) => {
+    zone.ondragover = (ev) => ev.preventDefault();
+    zone.ondrop = (ev) => { ev.preventDefault(); fn(ev.dataTransfer.getData('text/plain')); };
+  };
+  drop(playEl, (d) => d[0] === 'h' && play(+d.slice(1)));
+  drop(handEl, (d) => d[0] === 'p' && unplay(+d.slice(1)));
+  const cast = () => {
+    F.done = true;
+    draw();
+    const t = total();
     const res = document.querySelector('#modal-box .result');
-    if (p.total > mo.total) {
+    const used = F.played.map((i) => spellLabel(P.spells[i]));
+    if (t > m.power) {
       res.className = 'result win';
       if (isBoss) return bossBeaten(m, bk, res);
-      P.spells++;
-      res.textContent = `You won the fight (${p.total} to ${mo.total}). You get a spell.`;
-      log(`You defeated ${m.name}. +1 spell.`);
-      setButtons([['Continue', () => { hideModal(); render(); afterMove(); }]]);
+      const sp = drawSpell(m.zone);
+      res.textContent = `You won (${fmt(t)} to ${m.power})! New spell: ${spellLabel(sp)}.`;
+      log(`You defeated ${m.name} (${fmt(t)} dmg vs ${m.power}). +1 spell.`);
+      setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]);
     } else {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
       if (sh >= 0) removeBonus(P, sh); else P.lives--;
-      res.textContent = `You lost the fight (${p.total} to ${mo.total}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
-      log(sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`);
+      res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
+      log((used.length ? `You cast ${used.length} spell${used.length > 1 ? 's' : ''}, ${fmt(t)} dmg. ` : '')
+        + (sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`));
       if (P.lives <= 0) setButtons([['Continue', () => { hideModal(); knockedOut(); }]]);
       else setButtons([
         ['Leave', () => { hideModal(); render(); afterMove(); }],
@@ -1116,7 +1257,10 @@ function fight(m, bk = null) {
       ]);
     }
     render();
-  });
+  };
+  draw();
+  setButtons([['⚔️ Attack', cast]]);
+  $('modal').classList.remove('hidden');
 }
 
 function bossFight(bk) {
@@ -1224,8 +1368,7 @@ function knockedOut() {
 
 function defeat() {
   const P = cp();
-  const lost = Math.floor(P.spells * DEFEAT.spellLossPercent / 100);
-  P.spells -= lost;
+  const lost = loseSpells(P);
   P.lives = DEFEAT.livesAfter;
   P.cooldown = DEFEAT.cooldownTurns;
   P.pending = null;
@@ -1570,10 +1713,10 @@ function renderPanel() {
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
-  const sc = spellCap(P), sh = Math.min(P.spells, sc);
+  const sc = spellCap(P), sh = Math.min(P.spells.length, sc);
   $('spell-count').textContent = `${sh}/${sc}`;
-  $('spell-row').innerHTML = Array.from({ length: sc }, (_, i) => `<div class="slot spell-card ${i < sh ? 'full' : 'empty'}">${i < sh ? '✨' : ''}</div>`).join('') + `
-    <div class="hint" style="width:100%">Spells won: <b>${P.spells}</b> (no effect yet)</div>`;
+  $('spell-row').innerHTML = Array.from({ length: sc }, (_, i) => (i < sh ? spellCardHtml(P.spells[i], 'mini')
+    : '<div class="slot spell-card empty"></div>')).join('');
 
   $('turn-info').innerHTML = `Turn <b>${S.turn}</b> · Energy left: <b>${P.movesLeft}</b> · Zone <b>${P.zoneReached}</b><br>`
     + `Bosses defeated: <b>${S.bossesDefeated}/${S.bossNeed}</b>${S.mode.free ? ` · Bosses left to draw: ${S.bossesToDraw}` : ''}`;
@@ -1671,6 +1814,7 @@ function log(text) {
 
 // ---------- Fereastra modală ----------
 function showModal(html, buttons, wrap = false) {
+  $('modal-box').classList.remove('wide');
   $('modal-box').innerHTML = html + `<div class="buttons${wrap ? ' wrap' : ''}"></div>`;
   setButtons(buttons);
   $('modal').classList.remove('hidden');
@@ -1685,7 +1829,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
+function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 document.addEventListener('keydown', (e) => {
@@ -1752,5 +1896,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

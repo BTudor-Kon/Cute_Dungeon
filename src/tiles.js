@@ -56,15 +56,18 @@ export function rotate(roads, r) {
 }
 
 // Monștrii pe zone (imaginile din assets/monsters, câte una drăguță și una horror).
-const mk = (list) => list.map(([key, name]) => ({ key, name }));
+// Fiecare monstru: [cheie, nume, Putere, Mana] pentru fața horror (lupta cu vrăji, 17 Dec).
+// Elementul se trage la întâmplare din elementele zonei, la fiecare luptă.
+// Șansele de câștig (calculate, nu jucate) sunt în SPELLS.md.
+const mk = (list) => list.map(([key, name, power, mana]) => ({ key, name, power, mana }));
 export const MONSTERS = {
-  1: mk([['bear', 'Bear'], ['capra', 'Goat'], ['driad', 'Dryad'], ['elk', 'Elk'], ['ember', 'Ember'],
-    ['fairy', 'Fairy'], ['frogy', 'Frogy'], ['mush', 'Mushroom'], ['thief', 'Thief'], ['wolf', 'Wolf']]),
-  2: mk([['dog', 'Dog'], ['fox', 'Fox'], ['frog', 'Frog'], ['gryph', 'Gryphon'], ['harpy', 'Harpy'],
-    ['lizard', 'Lizard'], ['pegasus', 'Pegasus'], ['skelet', 'Skeleton'], ['spider', 'Spider'], ['troll', 'Troll']]),
-  3: mk([['bird', 'Bird'], ['dragon', 'Dragon'], ['golem', 'Golem'], ['imp', 'Imp'], ['medusa', 'Medusa'],
-    ['minotaur', 'Minotaur'], ['moth', 'Moth'], ['siren', 'Siren'], ['skull', 'Skull'], ['vampire', 'Vampire']]),
+  1: mk([['bear', 'Bear', 4, 3], ['capra', 'Goat', 2, 2], ['driad', 'Dryad', 3, 2], ['elk', 'Elk', 3, 3], ['ember', 'Ember', 2, 1],
+    ['fairy', 'Fairy', 1, 1], ['frogy', 'Frogy', 2, 1], ['mush', 'Mushroom', 4, 2], ['thief', 'Thief', 5, 3], ['wolf', 'Wolf', 6, 3]]),
+  2: mk([['dog', 'Dog', 6, 2], ['fox', 'Fox', 7, 3], ['frog', 'Frog', 5, 2], ['gryph', 'Gryphon', 9, 4], ['harpy', 'Harpy', 8, 3],
+    ['lizard', 'Lizard', 7, 2], ['pegasus', 'Pegasus', 10, 4], ['skelet', 'Skeleton', 9, 3], ['spider', 'Spider', 8, 4], ['troll', 'Troll', 11, 4]]),
+  3: mk([['bird', 'Bird', 8, 3], ['dragon', 'Dragon', 13, 5], ['golem', 'Golem', 11, 4], ['imp', 'Imp', 9, 3], ['medusa', 'Medusa', 10, 4],
+    ['minotaur', 'Minotaur', 12, 4], ['moth', 'Moth', 9, 4], ['siren', 'Siren', 11, 5], ['skull', 'Skull', 10, 3], ['vampire', 'Vampire', 12, 5]]),
 };
-// Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror).
-export const BOSSES = mk([['druid', 'Druid'], ['fairy', 'Fairy'], ['nosferatu', 'Nosferatu'],
-  ['warrior', 'Warrior'], ['werewolf', 'Werewolf'], ['witch', 'Witch']]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: 4, dice: 5 }));
+// Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror). Mana 5, Putere 14-16.
+export const BOSSES = mk([['druid', 'Druid', 14, 5], ['fairy', 'Fairy', 14, 5], ['nosferatu', 'Nosferatu', 15, 5],
+  ['warrior', 'Warrior', 15, 5], ['werewolf', 'Werewolf', 16, 5], ['witch', 'Witch', 16, 5]]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: 4, dice: 5 }));
