@@ -1130,13 +1130,13 @@ function elementChart(zone, monEl) {
   const by = (d, m) => els.filter((a) => elementMult(a, d) === m);
   const line = (lab, cls, list) => `<div class="ec-line ${cls}"><span class="ec-lab">${lab}</span>${list.map((a) => ic(a, 'sm')).join('') || '<i>none</i>'}</div>`;
   const cells = els.map((d) => `<div class="ec-cell ${d === monEl ? 'mon' : ''}">
-      <div class="ec-top">${by(d, 2).map((a) => ic(a, 'xs')).join('')}</div>
+      <div class="ec-tag up">Hit 2× by</div><div class="ec-top">${by(d, 2).map((a) => ic(a, 'xs')).join('') || '<i>–</i>'}</div>
       ${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>
-      <div class="ec-bot">${by(d, 0.5).map((a) => ic(a, 'xs')).join('')}</div></div>`).join('');
+      <div class="ec-bot">${by(d, 0.5).map((a) => ic(a, 'xs')).join('') || '<i>–</i>'}</div><div class="ec-tag dn">Hit ½ by</div></div>`).join('');
   return `<div class="ec-pop"><button class="ec-x" title="Close">✕</button><h3>Element chart · Zone ${zone}</h3>
     <div class="ec-wrap"><div class="ec-now">${ic(monEl, 'huge')}<div class="ec-name">${ELEMENTS[monEl].name} monster</div>
       ${line('2× damage', 'ok', by(monEl, 2))}${line('Normal', 'eq', by(monEl, 1))}${line('½ damage', 'no', by(monEl, 0.5))}</div>
-    <div class="ec-grid"><div class="ec-legend"><span>Above: takes <b>2×</b> from</span><span>Below: takes <b>½</b> from</span></div>${cells}</div></div></div>`;
+    <div class="ec-grid"><div class="ec-legend">Example: a <b>Fire</b> monster is hit <b class="g">2×</b> by Water and Rock spells, and only <b class="r">½</b> by Grass.</div>${cells}</div></div></div>`;
 }
 
 // ---------- Vrăji (17 Dec) ----------
