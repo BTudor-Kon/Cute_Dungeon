@@ -639,3 +639,17 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @font-face { font-family: 'Nunito'; src: url(../assets/fonts/Nunito.woff2) format('woff2'); font-weight: 200 1000; }
 @font-face { font-family: 'Baloo 2'; src: url(../assets/fonts/Baloo2.woff2) format('woff2'); font-weight: 400 800; }
 .ec-tag { font-family: var(--tagfont, inherit); font-weight: var(--tagw, bold); }
+/* Etichetele Weak to / Strong vs: Fredoka (ales 17 Dec) */
+.ec-tag { --tagfont: 'Fredoka'; --tagw: 600; font-size: 11.5px; letter-spacing: .2px; text-transform: none; }
+/* Tabelul în varianta întunecată, ca restul luptei */
+.ec-pop.dark { background: linear-gradient(#2a1a10, #1a100a); color: #fff4dc; border-color: #8a6a3a; }
+.ec-pop.dark .ec-now { border-right-color: rgba(255,220,160,.15); }
+.ec-pop.dark .ec-cell { border-color: rgba(255,220,160,.18); background: rgba(255,230,180,.04); }
+.ec-pop.dark .ec-cell.mon { background: rgba(47,127,214,.18); border-color: #2f7fd6; }
+.ec-pop.dark .ec-line.ok { background: rgba(46,155,62,.22); }
+.ec-pop.dark .ec-line.eq { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.18); }
+.ec-pop.dark .ec-line.no { background: rgba(178,58,42,.25); }
+.ec-pop.dark .ec-tag.up { color: #6be07a; } .ec-pop.dark .ec-tag.dn { color: #ff7a6a; }
+.ec-pop.dark .ec-legend .g { color: #6be07a; } .ec-pop.dark .ec-legend .r { color: #ff7a6a; }
+.ec-pop.dark h3 { color: #ffd36b; }
+.ec-pop.dark .ec-ic { background: #fff4dc; }

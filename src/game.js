@@ -1124,7 +1124,7 @@ function elementWheel(zone, monEl) {
 
 // Fereastra cu tabelul (ca la Pokémon): sus monstrul de acum (2x / normal / ½), dedesubt fiecare element al zonei
 // cu cine îi dă 2x (deasupra) și cine îi dă ½ (dedesubt, estompat). Mărime fixă.
-let CHART_FLIP = false;
+let CHART_FLIP = false, CHART_DARK = true;
 function elementChart(zone, monEl) {
   const els = ZONE_ELEMENTS[zone];
   const ic = (el, cls = '') => `<span class="ec-ic ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
@@ -1140,7 +1140,7 @@ function elementChart(zone, monEl) {
     const bot = CHART_FLIP ? weak.replace(/(<div class="ec-tag dn">Weak to<\/div>)(<div class="ec-row">.*<\/div>)/, '$2$1') : strong;
     return `<div class="ec-cell ${d === monEl ? 'mon' : ''}">${top}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${bot}</div>`;
   }).join('');
-  return `<div class="ec-pop"><button class="ec-x" title="Close">✕</button><h3>Element chart · Zone ${zone}</h3>
+  return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button><h3>Element chart · Zone ${zone}</h3>
     <div class="ec-wrap"><div class="ec-now">${ic(monEl, 'huge')}<div class="ec-name">${ELEMENTS[monEl].name} monster</div>
       ${line('2× damage', 'ok', by(monEl, 2))}${line('Normal', 'eq', by(monEl, 1))}${line('½ damage', 'no', by(monEl, 0.5))}</div>
     <div class="ec-grid"><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> Water, Rock · <b class="g">strong vs</b> Grass, Air (2× damage)</div>${cells}</div></div></div>`;
@@ -1932,5 +1932,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, setChartFlip: (v) => { CHART_FLIP = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
