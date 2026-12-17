@@ -7,16 +7,17 @@ export const FREE_N = 35; // modul 3: hartă mare cu pătrățele mici (pe masă
 export const RAND_N = 24; // modul Random: 24 x 24 locuri (120 cm)
 export const FREE_C = 17; // centrul hărții libere (pătratul 3x3 e între 16 și 18)
 
-// Startul din modurile 1 și 2: placa de start și rotația ei, în ordinea jucătorilor.
-const MID_STARTS = [
-  { r: 12, c: 6, tile: '2.4', rot: 0 }, { r: 0, c: 6, tile: '2.4', rot: 0 },
-  { r: 6, c: 0, tile: '2.4', rot: 1 }, { r: 6, c: 12, tile: '2.4', rot: 1 },
-];
-const CORNER_STARTS = [
-  { r: 12, c: 0, tile: '2.1', rot: 3 }, { r: 0, c: 12, tile: '2.1', rot: 1 },
-  { r: 0, c: 0, tile: '2.1', rot: 0 }, { r: 12, c: 12, tile: '2.1', rot: 2 },
-];
+// Startul din modurile 1 și 2: placa de start și rotația ei, în ordinea jucătorilor (pentru o hartă N x N, N impar).
+const midStarts = (N) => { const L = N - 1, M = L / 2; return [
+  { r: L, c: M, tile: '2.4', rot: 0 }, { r: 0, c: M, tile: '2.4', rot: 0 },
+  { r: M, c: 0, tile: '2.4', rot: 1 }, { r: M, c: L, tile: '2.4', rot: 1 },
+]; };
+const cornerStarts = (N) => { const L = N - 1; return [
+  { r: L, c: 0, tile: '2.1', rot: 3 }, { r: 0, c: L, tile: '2.1', rot: 1 },
+  { r: 0, c: 0, tile: '2.1', rot: 0 }, { r: L, c: L, tile: '2.1', rot: 2 },
+]; };
 
+// Coloanele de start la Band (pe harta de 13), întinse proporțional pe hărți mai mari.
 const BAND_COLS = { 1: [6], 2: [3, 9], 3: [2, 6, 10], 4: [1, 4, 8, 11] };
 
 // Modul 3: cele 4 laturi ale pătratului 3x3, în sensul ceasului. Jucătorii stau în ordinea asta.
@@ -34,8 +35,9 @@ export const SIDE_ORDER = { 1: [0], 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
 
 // Romb (varianta G, 10 Dec): colțuri verzi, inel albastru, centru mov (60 / 68 / 41 pătrățele).
 // Pătrățelele se ordonează după distanța de colț (k), apoi pe axele laterale întâi; primele 60 = verde, până la 128 = albastru.
-const DIAMOND_ZONE = (() => {
-  const N = GRID_N, cells = [];
+// Pe hărți mai mari se păstrează aceleași proporții (60/169 verde, 128/169 verde+albastru).
+const diamondZones = (N) => {
+  const cells = [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const a = Math.min(r, N - 1 - r), b = Math.min(c, N - 1 - c);
     cells.push({ r, c, k: a + b, d: Math.abs(a - b) });
@@ -44,9 +46,9 @@ const DIAMOND_ZONE = (() => {
   const cnt = new Map(); cells.forEach((x) => cnt.set(x.k * 100 - x.d, (cnt.get(x.k * 100 - x.d) || 0) + 1));
   const cum = new Map(); let run = 0; order.forEach((o) => { run += cnt.get(o); cum.set(o, run); });
   const t = Array.from({ length: N }, () => Array(N).fill(3));
-  cells.forEach((x) => { const v = cum.get(x.k * 100 - x.d); t[x.r][x.c] = v <= 60 ? 1 : v <= 128 ? 2 : 3; });
+  cells.forEach((x) => { const v = cum.get(x.k * 100 - x.d); t[x.r][x.c] = v <= Math.round(60 * N * N / 169) ? 1 : v <= Math.round(128 * N * N / 169) ? 2 : 3; });
   return t;
-})();
+};
 
 
 // ---------- Modul Random (24 x 24): zone aleatorii ----------
@@ -107,29 +109,43 @@ export function genRandomMap(n, startKind) {
   return { zones, starts, boss };
 }
 
+// Hărțile Casual (Square, Diamond, Band) pentru o mărime N (impar). Physical = 13 (65 cm pe masă), Digital = mai mare.
+export const DIGITAL_N = 19; // fiecare zonă iese cam de 2 ori mai mare decât pe 13 x 13
+function casualModes(N) {
+  // W = lățimea unui inel la Square (2 pe 13, 3 pe 19)
+  const M = (N - 1) / 2, W = Math.round(2 * N / 13), size = N === GRID_N ? '13 x 13 map (65 cm)' : `${N} x ${N} map`;
+  const DZ = diamondZones(N);
+  const b3 = Math.round(N * 5 / 13), b2 = Math.round(N * 9 / 13); // Band: rândurile de sus = Peșteră, apoi Munte
+  return {
+    rings: {
+      id: 'rings', name: 'Square', short: 'Square', casual: true,
+      desc: `${size}, the zones are squares inside each other: the edge, then the middle, then the center with the Dragon. Start from the middle of each side.`,
+      N, free: false,
+      zoneAt: (r, c) => { const k = Math.max(Math.abs(r - M), Math.abs(c - M)); return k > M - W ? 1 : k > M - 2 * W ? 2 : 3; },
+      starts: midStarts(N), bossAt: { r: M, c: M },
+    },
+    diamond: {
+      id: 'diamond', name: 'Diamond', short: 'Diamond', casual: true,
+      desc: `${size}, start from the corners. The zones grow as a diamond toward the center, and the center (zone 3) is bigger. The Dragon is in the middle.`,
+      N, free: false,
+      zoneAt: (r, c) => DZ[r][c],
+      starts: cornerStarts(N), bossAt: { r: M, c: M },
+    },
+    band: {
+      id: 'band', name: 'Band', short: 'Band', casual: true,
+      desc: `${size} in 3 horizontal bands: the Forest at the bottom, the Mountain in the middle and the Cave at the top, with the Dragon at the top center. Everyone starts on the bottom row.`,
+      N, free: false,
+      zoneAt: (r) => (r < b3 ? 3 : r < b2 ? 2 : 1),
+      bossAt: { r: 0, c: M },
+      startsFor: (n) => BAND_COLS[n].map((c) => ({ r: N - 1, c: Math.round(c * (N - 1) / 12), tile: '2.4', rot: 0 })),
+    },
+  };
+}
+// Varianta Digital a hărților Casual (aceleași id-uri, hartă mai mare).
+export const DIGITAL_MODES = casualModes(DIGITAL_N);
+
 export const MODES = {
-  rings: {
-    id: 'rings', name: 'Square', short: 'Square',
-    desc: '13 x 13 map, the zones are squares inside each other: the edge, then the middle, then the center with the Dragon. Start from the middle of each side.',
-    N: GRID_N, free: false,
-    zoneAt: (r, c) => { const k = Math.max(Math.abs(r - MID), Math.abs(c - MID)); return k >= 5 ? 1 : k >= 3 ? 2 : 3; },
-    starts: MID_STARTS, bossAt: { r: MID, c: MID },
-  },
-  diamond: {
-    id: 'diamond', name: 'Diamond', short: 'Diamond',
-    desc: '13 x 13 map, start from the corners. The zones grow as a diamond toward the center, and the center (zone 3) is bigger. The Dragon is in the middle.',
-    N: GRID_N, free: false,
-    zoneAt: (r, c) => DIAMOND_ZONE[r][c],
-    starts: CORNER_STARTS, bossAt: { r: MID, c: MID },
-  },
-  band: {
-    id: 'band', name: 'Band', short: 'Band',
-    desc: '13 x 13 map in 3 horizontal bands: the Forest at the bottom, the Mountain in the middle and the Cave at the top, with the Dragon at the top center. Everyone starts on the bottom row.',
-    N: GRID_N, free: false,
-    zoneAt: (r) => (r <= 4 ? 3 : r <= 8 ? 2 : 1),
-    bossAt: { r: 0, c: MID },
-    startsFor: (n) => BAND_COLS[n].map((c) => ({ r: GRID_N - 1, c, tile: '2.4', rot: 0 })),
-  },
+  ...casualModes(GRID_N),
   random: {
     id: 'random', name: 'Random', short: 'Random',
     desc: '24 x 24 map (120 cm). The zones are random patches, different every game: the Forest (green) is the lowest ground, the Mountain (blue) in between and the Cave (purple) on the highest ground, where the Dragon waits. Choose how the players start.',
