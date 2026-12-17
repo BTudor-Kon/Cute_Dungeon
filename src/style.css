@@ -662,3 +662,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-cell.lock { opacity: .55; }
 .ec-ic.locked { border-color: rgba(255,220,160,.35); background: rgba(0,0,0,.25) !important; font-size: 26px; filter: grayscale(1); }
 .ec-pop.dark .ec-cell.lock .ec-tag { color: rgba(255,244,220,.7); }
+/* Coloana din stânga a tabelului: mai mult aer sub cercul mare și casete mai înalte jos */
+.ec-now { gap: 8px; }
+.ec-now .ec-name { margin-bottom: 14px; }
+.ec-line { height: 70px; padding: 6px 10px 10px; gap: 6px 4px; }
