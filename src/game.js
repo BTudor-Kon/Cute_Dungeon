@@ -1836,11 +1836,12 @@ const INK = '#4a2c14', GOLD = '#d9a441', WAX = '#a8322a';
 const ST_IC = {
   // tile de pergament rupt în două
   // tile tăiat în două de o sabie, pe diagonală
-  drop: `<svg viewBox="0 0 32 32"><defs><clipPath id="dt-a"><path d="M0 0 H32 L0 32 Z"/></clipPath><clipPath id="dt-b"><path d="M32 0 V32 H0 Z"/></clipPath>
-    <g id="dt-t"><rect x="6" y="6" width="20" height="20" rx="2" fill="#7fae4e" stroke="${INK}" stroke-width="1.6"/><path d="M16 6 V26 M6 16 H26" stroke="#e6c98a" stroke-width="4"/></g></defs>
-    <g clip-path="url(#dt-a)" transform="translate(-3 -3)"><use href="#dt-t"/></g><g clip-path="url(#dt-b)" transform="translate(3 3)"><use href="#dt-t"/></g>
-    <g transform="rotate(45 16 16)"><path d="M16 -1 L18 2 V21 H14 V2 Z" fill="#e8eef2" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
-    <rect x="11" y="21" width="10" height="2.2" rx="1" fill="${GOLD}" stroke="${INK}" stroke-width="1"/><rect x="15" y="23.2" width="2" height="5" fill="${INK}"/><circle cx="16" cy="29.4" r="1.6" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/></g></svg>`,
+  drop: `<svg viewBox="0 0 32 32" overflow="visible"><defs><clipPath id="dt-a"><path d="M-2 13 L23 13 L8 34 L-2 34 Z"/></clipPath><clipPath id="dt-b"><path d="M23 13 L34 13 L34 34 L8 34 Z"/></clipPath>
+    <g id="dt-t"><rect x="5" y="13" width="18" height="18" rx="2" fill="#7fae4e" stroke="${INK}" stroke-width="1.5"/><path d="M14 13 V31 M5 22 H23" stroke="#e6c98a" stroke-width="3.6"/></g></defs>
+    <g clip-path="url(#dt-a)" transform="translate(-3 1.5)"><use href="#dt-t"/></g><g clip-path="url(#dt-b)" transform="translate(3 -1.5)"><use href="#dt-t"/></g>
+    <path d="M31 6 Q25 13 19 20" fill="none" stroke="#9a7b4f" stroke-width="1.3" opacity=".8" stroke-linecap="round"/><path d="M29 10 Q25 15 22 19" fill="none" stroke="#9a7b4f" stroke-width=".9" opacity=".6" stroke-linecap="round"/>
+    <g transform="translate(22 10) rotate(-145)"><path d="M0 -14 L2 -11 V5 H-2 V-11 Z" fill="#e8eef2" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>
+    <rect x="-5" y="5" width="10" height="2.1" rx="1" fill="${GOLD}" stroke="${INK}" stroke-width=".9"/><rect x="-1" y="7.1" width="2" height="4.5" fill="${INK}"/><circle cx="0" cy="12.8" r="1.5" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/></g></svg>`,
   // turn de castel cu steag
   start: `<svg viewBox="0 0 32 32"><path d="M16 2 V9" stroke="${INK}" stroke-width="1.6"/><path d="M16 2.5 L24 4.5 L16 7 Z" fill="${WAX}" stroke="${INK}" stroke-width="1"/>
     <path d="M8 29 V13 H10.5 V10 H13 V13 H15 V10 H17 V13 H19 V10 H21.5 V13 H24 V29 Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
