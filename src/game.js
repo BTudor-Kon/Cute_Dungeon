@@ -970,8 +970,6 @@ function bonusText(zone) {
 // Iconițe mici pentru fereastra de luptă.
 const DIE_SVG = '<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#fff" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="#3a2210"/><circle cx="12" cy="12" r="1.9" fill="#3a2210"/><circle cx="16" cy="16" r="1.9" fill="#3a2210"/></svg>';
 const ZONE_ICON = { 1: '🌲', 2: '⛰️', 3: '💎' };
-// Varianta de așezare (A = statusurile sub poze, ca rânduri jos; B = fiecare status sub poza lui). Se alege cu ?fight=a / ?fight=b.
-const FIGHT_LAYOUT = new URLSearchParams(location.search).get('fight') === 'a' ? 'a' : 'b';
 const diceLine = (groups) => groups.map(([n, faces]) => `<span class="dl">${DIE_SVG}<b>×${n}</b><small>${faces}</small></span>`).join('');
 
 function monsterHtml(m, horror, text) {
@@ -991,23 +989,14 @@ function monsterHtml(m, horror, text) {
   const monImg = `<img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp">`;
   const heroImg = `<img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}">`;
   const tie = '<p class="ftie">⚖️ On a tie the monster wins.</p>';
-  if (FIGHT_LAYOUT === 'b') {
-    return `<h2>${m.name}${horror ? ' (angry)' : ''}</h2>
+  // Fereastra de luptă are mărime fixă: textele lungi se taie cu „…”, zarurile au loc rezervat (până la 6).
+  return `<div class="fight"><h2>${m.name}${horror ? ' (angry)' : ''}</h2>
     <div class="arena fight-b">
       <div class="side mon"><div class="pic">${monImg}${monStat}</div><div class="sd sd-m"></div></div>
       <div class="vs">VS</div>
       <div class="side hero"><div class="sd sd-p"></div><div class="pic">${heroImg}${heroStat}</div></div>
     </div>
-    ${tie}<p class="ftext">${text}</p><div class="rolls"></div><div class="result"></div>`;
-  }
-  return `<h2>${m.name}${horror ? ' (angry)' : ''}</h2>
-    <div class="arena fight-a">
-      <div class="side mon">${monImg}<div class="sd sd-m"></div></div>
-      <div class="vs">VS</div>
-      <div class="side hero"><div class="sd sd-p"></div>${heroImg}</div>
-    </div>
-    <div class="frows"><div><span class="who">Monster</span>${monStat}</div><div><span class="who">You</span>${heroStat}</div></div>
-    ${tie}<p class="ftext">${text}</p><div class="rolls"></div><div class="result"></div>`;
+    ${tie}<p class="ftext">${text}</p><div class="rolls"></div><div class="result"></div></div>`;
 }
 
 function meetMonster(zone) {
