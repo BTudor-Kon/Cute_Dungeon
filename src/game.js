@@ -967,30 +967,41 @@ function bonusText(zone) {
   return b ? ` and +${b} bonus` : '';
 }
 
-// Iconițe mici pentru fereastra de luptă.
-const DIE_SVG = '<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#fff" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="#3a2210"/><circle cx="12" cy="12" r="1.9" fill="#3a2210"/><circle cx="16" cy="16" r="1.9" fill="#3a2210"/></svg>';
+// Iconițe mici pentru fereastra de luptă. Zarul monstrului și zarurile de la monștri îmblânziți sunt albe,
+// zarurile clasei au culoarea jucătorului.
+const dieSvg = (fill, pip) => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;
 const ZONE_ICON = { 1: '🌲', 2: '⛰️', 3: '💎' };
-const diceLine = (groups) => groups.map(([n, faces]) => `<span class="dl">${DIE_SVG}<b>×${n}</b><small>${faces}</small></span>`).join('');
+// groups: [{ n, faces, fill, pip, label }]. Rândul: zarurile + numărul fix + (i) cu fețele, minim, maxim și media.
+function diceRow(groups, fixed, fixedLabel) {
+  const total = (fn) => groups.reduce((a, g) => a + g.n * fn(g.faces), 0) + fixed;
+  const min = total((f) => Math.min(...f)), max = total((f) => Math.max(...f));
+  const avg = total((f) => f.reduce((x, y) => x + y, 0) / f.length);
+  const tip = `<span class="tip">${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
+      <span class="tl">➕ ${fixedLabel}: <b>${fixed}</b></span>
+      <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
+  return `<div class="frow">${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
+    <span class="fb" title="${fixedLabel}">➕<b>${fixed}</b></span><span class="info-i">i${tip}</span></div>`;
+}
 
 function monsterHtml(m, horror, text) {
   const P = cp();
-  const pd = playerDice(P).slice(0, MAX_PLAYER_DICE).map((d) => d.faces);
-  const pg = new Map(); pd.forEach((f) => { const k = f.join(''); pg.set(k, (pg.get(k) || 0) + 1); });
+  const all = playerDice(P).slice(0, MAX_PLAYER_DICE);
+  const own = all.filter((d) => d.kind === 'class'), pet = all.filter((d) => d.kind !== 'class');
+  const pGroups = [];
+  const byFaces = (list) => { const g = new Map(); list.forEach((d) => { const k = d.faces.join(''); g.set(k, { faces: d.faces, n: (g.get(k)?.n || 0) + 1 }); }); return [...g.values()]; };
+  byFaces(own).forEach((g) => pGroups.push({ ...g, fill: P.color, pip: '#fff', label: 'your dice' }));
+  byFaces(pet).forEach((g) => pGroups.push({ ...g, fill: '#fff', pip: '#3a2210', label: 'from monsters' }));
   const extra = Math.max(0, playerDice(P).length - MAX_PLAYER_DICE);
   const pBonus = extra * ZONES[m.zone - 1].playerBonus + dmgBonus(P);
-  const monStat = `<div class="fstat">
-      <span class="fz">${ZONE_ICON[m.zone]} Zone ${m.zone}</span>
-      ${diceLine([[m.dice, MONSTER_DIE.join('')]])}
-      <span class="fb" title="fixed number added to the roll">➕ <b>${m.fixed}</b> fixed</span></div>`;
-  const heroStat = `<div class="fstat">
-      <span class="fz">${P.ch.label}</span>
-      ${diceLine([...pg].map(([f, n]) => [n, f]))}
-      <span class="fb" title="bonus added to the roll">➕ <b>${pBonus}</b> bonus</span></div>`;
+  const monStat = `<div class="fstat"><span class="fz">${m.name}${horror ? ' (angry)' : ''}</span>
+      ${diceRow([{ n: m.dice, faces: MONSTER_DIE, fill: '#fff', pip: '#3a2210', label: 'monster dice' }], m.fixed, 'fixed')}</div>`;
+  const heroStat = `<div class="fstat"><span class="fz">${P.ch.label}</span>
+      ${diceRow(pGroups, pBonus, 'bonus')}</div>`;
   const monImg = `<img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp">`;
   const heroImg = `<img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}">`;
   const tie = '<p class="ftie">⚖️ On a tie the monster wins.</p>';
   // Fereastra de luptă are mărime fixă: textele lungi se taie cu „…”, zarurile au loc rezervat (până la 6).
-  return `<div class="fight"><h2>${m.name}${horror ? ' (angry)' : ''}</h2>
+  return `<div class="fight"><h2>${ZONE_ICON[m.zone]} Zone ${m.zone}</h2>
     <div class="arena fight-b">
       <div class="side mon"><div class="pic">${monImg}${monStat}</div><div class="sd sd-m"></div></div>
       <div class="vs">VS</div>
