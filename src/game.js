@@ -976,7 +976,7 @@ function diceRow(groups, fixed, fixedLabel) {
   const total = (fn) => groups.reduce((a, g) => a + g.n * fn(g.faces), 0) + fixed;
   const min = total((f) => Math.min(...f)), max = total((f) => Math.max(...f));
   const avg = total((f) => f.reduce((x, y) => x + y, 0) / f.length);
-  const tip = `<span class="tip">${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
+  const tip = `<span class="tip"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
       <span class="tl">➕ ${fixedLabel}: <b>${fixed}</b></span>
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
   // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
