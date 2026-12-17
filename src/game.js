@@ -285,7 +285,8 @@ function startGame(picks, modeId, startKind = 'middle') {
       };
     }),
   };
-  for (const z of [1, 2, 3]) S.decks[z] = { total: DECKS[z].size, cards: buildDeck(z, DECKS[z].size) };
+  // Mărimea pachetelor: 60 / 40 / 30 peste tot, doar Random (hartă 24 x 24) are pachete mai mari.
+  for (const z of [1, 2, 3]) { const sz = (mode.decks && mode.decks[z]) || DECKS[z].size; S.decks[z] = { total: sz, cards: buildDeck(z, sz) }; }
   if (mode.random) {
     const gen = genRandomMap(n, startKind);
     S.zones = gen.zones; S.starts = gen.starts; S.bossPos = key(gen.boss.r, gen.boss.c);

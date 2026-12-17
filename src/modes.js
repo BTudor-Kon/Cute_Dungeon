@@ -150,6 +150,7 @@ export const MODES = {
     id: 'random', name: 'Random', short: 'Random',
     desc: '24 x 24 map (120 cm). The zones are random patches, different every game: the Forest (green) is the lowest ground, the Mountain (blue) in between and the Cave (purple) on the highest ground, where the Dragon waits. Choose how the players start.',
     N: RAND_N, free: false, random: true,
+    decks: { 1: 160, 2: 140, 3: 100 }, // cam 70% din pătrățelele fiecărei zone
   },
   free: {
     id: 'free', name: 'Free for all', short: 'Free for all',
