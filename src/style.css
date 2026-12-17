@@ -500,3 +500,12 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .info-i .tip .tl.tot { border-top-color: rgba(60, 35, 10, .3); }
 .info-i .tip code { opacity: 1; }
 .frow .info-i { width: 13px; height: 13px; font-size: 13px; background: #f5b51f; color: #3a2210; margin: -7px 0 0 -4px; }
+/* Detaliile (i): colțuri drepte, galben nesaturat luminos, opac, cu ornamente medievale maro închis doar în colțuri. */
+.info-i .tip {
+  border-radius: 0; border: none; background-color: #f1dca4; color: #2e1a08; padding: 16px 22px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  background-image: url(../assets/ui/corner-tl.svg), url(../assets/ui/corner-tr.svg), url(../assets/ui/corner-bl.svg), url(../assets/ui/corner-br.svg);
+  background-repeat: no-repeat; background-size: 34px 34px;
+  background-position: left 2px top 2px, right 2px top 2px, left 2px bottom 2px, right 2px bottom 2px;
+}
+.info-i .tip { width: 290px; }
