@@ -1364,6 +1364,7 @@ function renderBoard() {
           cell.appendChild(t);
         });
       } else {
+        if (!S.mode.free) cell.classList.add('z' + z); // culoarea zonei (verde / albastru / mov), transparentă
         if (!S.mode.free && z > maxZone) cell.classList.add('locked');
         const arrow = S.arrows.get(k);
         if (arrow) cell.innerHTML = arrowHtml(arrow.dir, COLORS[arrow.p]);
