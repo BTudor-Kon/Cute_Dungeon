@@ -666,3 +666,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-now { gap: 8px; }
 .ec-now .ec-name { margin-bottom: 14px; }
 .ec-line { height: 70px; padding: 6px 10px 10px; gap: 6px 4px; }
+.ec-line { height: 68px; padding: 6px 10px; align-content: center; }
