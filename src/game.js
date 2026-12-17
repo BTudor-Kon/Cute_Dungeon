@@ -1835,9 +1835,12 @@ const BOLT = '<svg class="st-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5
 const INK = '#4a2c14', GOLD = '#d9a441', WAX = '#a8322a';
 const ST_IC = {
   // tile de pergament rupt în două
-  drop: `<svg viewBox="0 0 32 32"><path d="M5 6 L15 5 L13 11 L16 15 L13 21 L15 27 L5 27 Z" fill="#f1dfb4" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M18 6.5 L27 5.5 L27 27.5 L18 27 L20 21 L17 15.5 L20 11 Z" fill="#f1dfb4" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" transform="rotate(8 22 16)"/>
-    <path d="M7.5 10 H12 M7.5 14 H11 M7.5 18 H11.5" stroke="${INK}" stroke-width="1" opacity=".55"/></svg>`,
+  // tile tăiat în două de o sabie, pe diagonală
+  drop: `<svg viewBox="0 0 32 32"><defs><clipPath id="dt-a"><path d="M0 0 H32 L0 32 Z"/></clipPath><clipPath id="dt-b"><path d="M32 0 V32 H0 Z"/></clipPath>
+    <g id="dt-t"><rect x="6" y="6" width="20" height="20" rx="2" fill="#7fae4e" stroke="${INK}" stroke-width="1.6"/><path d="M16 6 V26 M6 16 H26" stroke="#e6c98a" stroke-width="4"/></g></defs>
+    <g clip-path="url(#dt-a)" transform="translate(-3 -3)"><use href="#dt-t"/></g><g clip-path="url(#dt-b)" transform="translate(3 3)"><use href="#dt-t"/></g>
+    <g transform="rotate(45 16 16)"><path d="M16 -1 L18 2 V21 H14 V2 Z" fill="#e8eef2" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+    <rect x="11" y="21" width="10" height="2.2" rx="1" fill="${GOLD}" stroke="${INK}" stroke-width="1"/><rect x="15" y="23.2" width="2" height="5" fill="${INK}"/><circle cx="16" cy="29.4" r="1.6" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/></g></svg>`,
   // turn de castel cu steag
   start: `<svg viewBox="0 0 32 32"><path d="M16 2 V9" stroke="${INK}" stroke-width="1.6"/><path d="M16 2.5 L24 4.5 L16 7 Z" fill="${WAX}" stroke="${INK}" stroke-width="1"/>
     <path d="M8 29 V13 H10.5 V10 H13 V13 H15 V10 H17 V13 H19 V10 H21.5 V13 H24 V29 Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
