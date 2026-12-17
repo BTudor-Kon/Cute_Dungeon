@@ -2,7 +2,7 @@
 
 Prototip de joc de masă, jucat în browser. Stil pixel art, jucători ocazionali 16+, un fel de Carcassonne cu monștri.
 
-Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză) (doar pe calculator, 1-4 jucători pe rând). Lupta e deocamdată simplă, vrăjile nu au încă efect.
+Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză) (doar pe calculator, 1-4 jucători pe rând). Lupta cu vrăji are cărți provizorii (fără grafică), vezi [SPELLS.md](SPELLS.md).
 
 ## Cum joci prototipul
 
@@ -39,8 +39,7 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 
 ## Ce e provizoriu în prototip (de schimbat după ce hotărâm)
 
-- **Lupta**: dacă monstrul nu se lasă îmblânzit, aruncați din nou zarurile, la fel ca la îmblânzire. Câștigi = primești o vrajă. Pierzi = pierzi 1 viață, apoi **pleci** sau **lupți din nou** (riști încă o viață).
-- **Vrăjile** sunt doar un număr, nu fac nimic încă. Ele umplu cele **5 locuri de vrăji** (Spells 2/5); nu mai există rând de Mana.
+- **Lupta** (17 Dec): dacă monstrul nu se lasă îmblânzit, se întoarce pe fața horror și te lupți cu **vrăjile** din mână (Putere, Mana, elemente). Totul în [SPELLS.md](SPELLS.md). Cărțile de vrăji sunt provizorii: simbolul elementului, dmg-ul și costul de mana.
 - **Bossul** (Dragonul): 4 fix + 5 zaruri, nu poate fi îmblânzit. Dacă pierzi, rămâne acolo și poți încerca din nou. E foarte greu pentru un personaj fără bonusuri.
 - **Panou**: vieți, energy, zaruri (ex. `3x 111100`), până la **3 bonusuri**, până la **3 monștri îmblânziți** (fiecare dă +1 zar) și vrăji. Dacă nu mai ai loc, alegi ce lași în urmă.
 - **Comorile** (pachet de 100 de cărți, 16 Dec; fișa are 3 locuri de bonus și 3 de monștri, fixe, fără extra sloturi): **comun** 59 +1 viață maximă; **rar** 9 zar, 9 Spell slots (+1 / +2 / +3 locuri de vrajă în zona 1 / 2 / 3); **epic** 5 mutare, 5 poțiune full HP (stă într-un slot; apeși Drink când vrei, te vindecă complet și cartea se aruncă), 5 +2 Steps (5 pași pe tură); **legendar** câte 2 din: Revive (revii cu 1 viață, fără tură pierdută), Daune +1/+2/+3 (zona 1/2/3), Taming reroll (2 reluări ale zarurilor la îmblânzire), Shield (prima luptă pierdută nu costă o viață).

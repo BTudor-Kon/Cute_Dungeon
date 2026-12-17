@@ -57,3 +57,42 @@ export function tameAttempt({ playerDice, playerBonus = 0, monsterFixed, monster
   const monster = monsterFixed + rollAll(monsterDice);
   return { player, monster, tamed: player > monster };
 }
+
+// ---------- Vrăji și elemente (17 Dec) ----------
+// Când îmblânzirea nu merge, monstrul se întoarce pe fața horror și te lupți cu vrăjile din mână.
+// Monstrul are Putere (dmg) și Mana: poți juca vrăji care costă în total cel mult Mana lui,
+// iar suma dmg-ului lor (cu multiplicatorii de element) trebuie să fie MAI MARE decât Puterea lui.
+export const ELEMENTS = {
+  fire: { icon: '🔥', name: 'Fire', color: '#e5532b' },
+  grass: { icon: '🌿', name: 'Grass', color: '#3f9a3a' },
+  water: { icon: '💧', name: 'Water', color: '#2f7fd6' },
+  air: { icon: '🌪️', name: 'Air', color: '#8fb7c9' },
+  rock: { icon: '🪨', name: 'Rock', color: '#8a6d4d' },
+  light: { icon: '☀️', name: 'Light', color: '#e8b81c' },
+  dark: { icon: '🌑', name: 'Dark', color: '#4b3470' },
+};
+// Elementele care apar în fiecare zonă (la monștri și în pachetul de vrăji al zonei).
+export const ZONE_ELEMENTS = {
+  1: ['fire', 'grass', 'water'],
+  2: ['fire', 'grass', 'water', 'air', 'rock'],
+  3: ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'],
+};
+// Cât dmg face o vrajă de elementul `a` unui monstru de elementul `d`: 2 = slăbiciune, 0.5 = rezistență, 1 = neutru.
+const STRONG = new Set(['fire>grass', 'grass>water', 'water>fire', 'fire>air', 'water>rock', 'light>dark', 'dark>light']);
+const RESIST = new Set(['fire>water', 'grass>fire', 'water>grass', 'grass>air', 'fire>rock']);
+export function elementMult(a, d) {
+  if (STRONG.has(`${a}>${d}`)) return 2;
+  if (RESIST.has(`${a}>${d}`)) return 0.5;
+  if (d === 'dark') return ['dark', 'fire', 'air'].includes(a) ? 1 : 0.5;
+  if (d === 'light') return ['rock', 'light', 'water'].includes(a) ? 1 : 0.5;
+  return 1;
+}
+// Pachetele de vrăji, câte unul pe zonă. Pentru FIECARE element al zonei: [cost mana, dmg, câte copii].
+// Zona 1: 30 cărți (3 elemente x 10), zona 2: 30 (5 x 6), zona 3: 28 (7 x 4).
+export const SPELL_DECKS = {
+  1: [[0, 1, 4], [1, 2, 3], [2, 3, 2], [3, 5, 1]],
+  2: [[0, 1, 2], [1, 3, 2], [2, 4, 1], [3, 6, 1]],
+  3: [[0, 2, 1], [1, 3, 1], [2, 5, 1], [3, 7, 1]],
+};
+export const START_SPELLS = 3; // vrăji trase din pachetul zonei 1 la începutul jocului
+export const MAX_CAST = 6; // cel mult 6 cărți jucate într-o luptă
