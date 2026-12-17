@@ -509,8 +509,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .info-i .tip .c.br { right: -6px; bottom: -6px; background-image: var(--c-br); }
 :root { --c-tl: url(../assets/ui/corner-b-tl.svg); --c-tr: url(../assets/ui/corner-b-tr.svg); --c-bl: url(../assets/ui/corner-b-bl.svg); --c-br: url(../assets/ui/corner-b-br.svg); }
 
-/* Numele jucătorului pe cartea eroului ales (loc rezervat și la cărțile nealese, ca nimic să nu se mute). */
-.char-card .name-row { display: flex; align-items: center; gap: 6px; height: 28px; margin: 0 0 6px; }
-.char-card .name-row .nm { font-size: 12px; opacity: .7; }
-.char-card .name-row input { flex: 1; min-width: 0; width: 0; height: 24px; box-sizing: border-box; font: bold 14px sans-serif; color: #3a2210; background: #fff; border: 2px solid var(--pc, #b98a3a); border-radius: 6px; padding: 0 6px; cursor: text; }
-.char-card .name-row.ghost { visibility: hidden; }
+/* Numele jucătorului: după ce alegi eroul, numele de pe carte devine o casetă editabilă, în același loc și cu aceeași înălțime (cărțile nu cresc). */
+.char-card .name { height: 24px; line-height: 24px; margin: 6px 0; box-sizing: border-box; }
+.char-card input.name { display: block; width: 100%; padding: 0 6px; font: bold 16px sans-serif; text-align: center; color: #3a2210; background: #fff; border: 2px solid var(--pc, #b98a3a); border-radius: 6px; cursor: text; }

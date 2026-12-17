@@ -235,8 +235,7 @@ function renderSelect() {
       if (taken) card.style.setProperty('--pc', COLORS[slot]);
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
-          <div class="name">${ch.label}</div>
-          <div class="name-row${taken ? '' : ' ghost'}"><span class="nm">Name</span><input class="nm-in" maxlength="12" spellcheck="false"></div>
+          ${taken ? '<input class="name nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)">' : `<div class="name">${ch.label}</div>`}
           <div class="row2">
             <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Female</button>
             <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Male</button>
@@ -244,13 +243,13 @@ function renderSelect() {
           <button class="choose${taken ? ' mine' : ''}" ${takenByOther ? 'disabled' : ''} ${taken ? `style="background:${COLORS[slot]}"` : ''}>${taken ? 'P' + (slot + 1) : 'Choose'}</button>`;
         // Numele jucătorului: apare după ce alegi eroul, implicit numele eroului, max 12 caractere. Se schimbă cu un click în casetă.
         const inp = card.querySelector('.nm-in');
-        if (taken) {
+        if (inp) {
           inp.value = taken.name != null ? taken.name : ch.label;
           inp.onclick = (e) => e.stopPropagation();
           inp.oninput = () => { const v = inp.value.replace(/[<>&"'`]/g, '').slice(0, 12); if (v !== inp.value) inp.value = v; taken.name = v; };
           inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
           inp.onblur = () => { if (!inp.value.trim()) { inp.value = ch.label; taken.name = ch.label; } };
-        } else inp.disabled = true;
+        }
         card.querySelectorAll('.g').forEach((b) => {
           b.onclick = () => {
             gender = b.dataset.g;
