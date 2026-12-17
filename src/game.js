@@ -244,6 +244,19 @@ function renderSelect() {
         // Numele jucătorului: apare după ce alegi eroul, implicit numele eroului, max 12 caractere. Se schimbă cu un click în casetă.
         const inp = card.querySelector('.nm-in');
         if (inp) {
+          // Lățimea casetei: 12 litere dintre cele mai late (W) + loc de 2 caractere în stânga și în dreapta, calculat cu fontul real.
+          // Dacă nu încape pe rând (lângă „Name:”), se micșorează puțin litera, până la 11 px.
+          const fit = () => {
+            const row = inp.parentElement, lab = row.querySelector('.nl');
+            const cx = document.createElement('canvas').getContext('2d');
+            const need = (px) => { cx.font = `600 ${px}px ${getComputedStyle(inp).fontFamily}`; return Math.ceil(cx.measureText('W'.repeat(12)).width + 4 * cx.measureText('0').width + 4); };
+            const avail = Math.floor(row.clientWidth - lab.offsetWidth - 5);
+            let px = 14;
+            while (px > 11 && need(px) > avail) px--;
+            inp.style.fontSize = px + 'px';
+            inp.style.width = Math.min(need(px), avail) + 'px';
+          };
+          if (card.isConnected) fit(); else card._fit = fit;
           inp.value = taken.name != null ? taken.name : ch.label;
           inp.onclick = (e) => e.stopPropagation();
           inp.oninput = () => { const v = inp.value.replace(/[<>&"'`]/g, '').slice(0, 12); if (v !== inp.value) inp.value = v; taken.name = v; };
@@ -267,6 +280,7 @@ function renderSelect() {
       cards.appendChild(card);
     }
     list.appendChild(col);
+    col.querySelectorAll('.char-card').forEach((cc) => { if (cc._fit) cc._fit(); }); // măsurăm abia acum, când cărțile sunt în pagină
   }
 }
 
