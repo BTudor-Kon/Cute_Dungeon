@@ -4,7 +4,7 @@
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
-import { MODES, GRID_N, MID, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
+import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
@@ -97,7 +97,9 @@ const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
-const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', samples: {} };
+const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', size: 'physical', samples: {} };
+// Modul ales, cu mărimea aleasă (hărțile Casual au Physical 13 x 13 sau Digital, mai mare).
+const modeFor = (id) => (SEL.size === 'digital' && DIGITAL_MODES[id] ? DIGITAL_MODES[id] : MODES[id]);
 const resetSlots = () => { SEL.slots = Array(SEL.n).fill(null); };
 
 function groupDice(list) {
@@ -143,7 +145,7 @@ function miniMap(m) {
     const smp = (SEL.samples[SEL.start] = SEL.samples[SEL.start] || genRandomMap(4, SEL.start));
     zoneAt = (r, c) => smp.zones[r][c]; starts4 = smp.starts; boss = smp.boss;
   } else if (m.startsFor) starts4 = m.startsFor(4);
-  const cpx = m.random ? 7 : 13, cells = [];
+  const cpx = m.random ? 7 : Math.round(169 / N), cells = []; // desenul are aceeași mărime și la hărțile mai mari
   const starts = new Map(starts4.map((s, i) => [`${s.r},${s.c}`, COLORS[i]]));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const k = `${r},${c}`;
@@ -173,26 +175,30 @@ function renderSelect() {
   Object.values(MODES).forEach((m, i) => {
     const b = document.createElement('button');
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
-    b.innerHTML = `${miniMap(m)}<span class="mname">${m.short}</span>`;
+    b.innerHTML = `${miniMap(modeFor(m.id))}<span class="mname">${m.short}</span>`;
     b.onclick = () => { SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
     groups[i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
   });
-  // Rândul Start apare mereu (ascuns la celelalte hărți), ca textul și butonul Start să nu se mute.
+  // Rândul de sub hărți apare mereu (ascuns la Free for all), ca textul și butonul Start să nu se mute.
+  // Casual: mărimea hărții (Physical / Digital). Random: de unde pornesc jucătorii.
   {
+    const cur = MODES[SEL.mode];
     const sr = document.createElement('div');
-    sr.className = 'start-row' + (SEL.mode === 'random' ? '' : ' ghost');
-    sr.innerHTML = '<span>Start:</span>';
-    [['middle', 'Middle of the side'], ['corner', 'Corner'], ['random', 'Random']].forEach(([k, label]) => {
+    sr.className = 'start-row' + (cur.random || cur.casual ? '' : ' ghost');
+    const opts = cur.casual
+      ? { label: 'Size:', key: 'size', list: [['physical', 'Physical board game'], ['digital', 'Digital']] }
+      : { label: 'Start:', key: 'start', list: [['middle', 'Middle of the side'], ['corner', 'Corner'], ['random', 'Random']] };
+    sr.innerHTML = `<span>${opts.label}</span>`;
+    opts.list.forEach(([k, label]) => {
       const b = document.createElement('button');
-      b.className = 'start-btn' + (SEL.start === k ? ' active' : '');
+      b.className = 'start-btn' + (SEL[opts.key] === k ? ' active' : '');
       b.textContent = label;
-      b.onclick = () => { SEL.start = k; delete SEL.samples[k]; renderSelect(); };
+      b.onclick = () => { SEL[opts.key] = k; if (opts.key === 'start') delete SEL.samples[k]; renderSelect(); };
       sr.appendChild(b);
     });
     mr.parentNode.insertBefore(sr, $('mode-desc'));
   }
-  // Ultimele 3 cuvinte legate cu spații care nu se rup, ca pe ultimul rând să nu rămână un singur cuvânt.
-  $('mode-desc').textContent = MODES[SEL.mode].desc.replace(/ (\S+) (\S+)$/, '\u00a0$1\u00a0$2');
+  $('mode-desc').textContent = modeFor(SEL.mode).desc.replace(/ (\S+) (\S+)$/, '\u00a0$1\u00a0$2');
   const cr = $('count-row');
   cr.innerHTML = '<span>Players</span>';
   for (let i = 1; i <= 4; i++) {
@@ -257,7 +263,7 @@ function renderSelect() {
 
 // ---------- Începutul jocului ----------
 function startGame(picks, modeId, startKind = 'middle') {
-  const mode = MODES[modeId];
+  const mode = modeFor(modeId);
   const n = picks.length;
   const sides = SIDE_ORDER[n];
   S = {
