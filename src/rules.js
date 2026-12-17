@@ -69,7 +69,7 @@ export const ELEMENTS = {
   air: { icon: '🌪️', name: 'Air', color: '#8fb7c9' },
   rock: { icon: '🪨', name: 'Rock', color: '#8a6d4d' },
   light: { icon: '☀️', name: 'Light', color: '#e8b81c' },
-  dark: { icon: '🌑', name: 'Dark', color: '#4b3470' },
+  dark: { icon: '🌑', name: 'Dark', color: '#a45cc4' },
 };
 // Elementele care apar în fiecare zonă (la monștri și în pachetul de vrăji al zonei).
 export const ZONE_ELEMENTS = {
