@@ -1,0 +1,9 @@
+# Cute Dungeon - rules for anyone (human or AI) changing this repo
+
+## Layout rule: fixed sizes, nothing jumps
+- Every window, box, card or button has a fixed width and height that do not depend on its content.
+- When text changes (another monster, another name, a longer message, more dice) or the player picks another option (another map, size or start), nothing on screen changes size or moves.
+- Reserve space up front for the biggest case (max number of lines, dice or buttons).
+- Text that does not fit is cut with "…" and never makes the box grow.
+- A row that only shows sometimes keeps its space, invisible, when it is hidden.
+- Always check by comparing two states side by side (for example before and after): they must be the same size, to the pixel.
