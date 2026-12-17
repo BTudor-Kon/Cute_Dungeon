@@ -1867,7 +1867,7 @@ const ST_IC = {
 };
 function stuckCards(bb, cards) {
   bb.innerHTML = '';
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < cards.length; i++) {
     const c = cards[i];
     const b = document.createElement('button');
     b.className = 'st-card' + (c ? '' : ' blank') + (c && c.off ? ' off' : '');

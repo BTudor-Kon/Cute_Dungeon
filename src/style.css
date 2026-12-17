@@ -751,3 +751,14 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #help-slot #stuck-box .st-n { height: 24px; }
 #help-slot #stuck-box .st-cost { height: 17px; }
 #help-slot { height: 136px; }
+/* cutia puțin mai jos, cartonașele la distanță egală, titlul mai jos */
+#help-slot { margin-top: 8px; height: 130px; }
+#help-slot #stuck-box { padding: 9px 8px 6px; }
+#help-slot #stuck-box .st-t { height: 28px; margin-bottom: 4px; }
+#help-slot #stuck-box .st-b { justify-content: space-evenly; }
+#help-slot #stuck-box .st-card { height: 84px; padding: 4px 3px 4px; }
+#help-slot #stuck-box .st-ic { height: 24px; line-height: 24px; }
+#help-slot #stuck-box .st-ic svg { width: 26px; height: 26px; }
+#help-slot #stuck-box .st-n { height: 22px; font-size: 11.5px; }
+#help-slot #stuck-box .st-cost { height: 16px; font-size: 11px; }
+#help-slot { height: 129px; }
