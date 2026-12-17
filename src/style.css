@@ -517,4 +517,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Numele întreg (fără „…”), (i) cu litera în interiorul cercului. */
 #modal-box .fight .fstat > span.fz { max-width: 210px; overflow: visible; text-overflow: clip; }
-.frow .info-i { width: 10px; height: 10px; font-size: 8px; line-height: 11px; padding: 0; margin: -6px 0 0 -1px; text-indent: .3px; }
+.frow .info-i { width: 11px; height: 11px; font-size: 9.6px; line-height: 12px; padding: 0; margin: -6px 0 0 -1px; text-indent: .3px; }

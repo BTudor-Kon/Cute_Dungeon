@@ -297,7 +297,7 @@ function startGame(picks, modeId, startKind = 'middle') {
     players: picks.map((p, i) => {
       const cls = CLASSES[p.classKey];
       return {
-        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender, name: ((p.name || '').trim() || p.name).slice(0, 12),
+        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender, name: ((p.name || '').trim() || p.ch.label).slice(0, 12),
         color: COLORS[i], side: mode.free ? sides[i] : null,
         img: `assets/characters/${p.ch[p.gender]}`,
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
