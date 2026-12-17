@@ -709,3 +709,85 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .slot .si { height: 31px; }
 .slot .si .ic-reroll { vertical-align: top; }
 .ic-sw.dark { width: 32px; height: 32px; margin: -2px 0; overflow: visible; }
+/* Blocat: opțiunile ca niște cartonașe fixe */
+#stuck-box .st-t { height: 34px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#stuck-box .st-b { flex-direction: row; gap: 6px; }
+#stuck-box .st-card { flex: none; width: 74px; height: 96px; padding: 6px 3px 5px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  background: linear-gradient(#fff4dc, #ead6ad); color: #3a2210; border: 2px solid #b98a3a; border-radius: 9px; box-shadow: 0 3px 0 #6b4020; cursor: pointer; font-size: 12px; transition: transform .12s; }
+#stuck-box .st-card:hover:not(:disabled) { transform: translateY(-3px); }
+#stuck-box .st-card.off { opacity: .35; cursor: not-allowed; }
+#stuck-box .st-card.blank { visibility: hidden; }
+#stuck-box .st-ic { font-size: 24px; line-height: 28px; height: 28px; }
+#stuck-box .st-n { font-weight: bold; line-height: 1.1; height: 26px; display: flex; align-items: center; text-align: center; overflow: hidden; }
+#stuck-box .st-cost { height: 18px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 9px; background: #2e5a1f; color: #e7ffd9; font-weight: bold; font-size: 11.5px; }
+#stuck-box .st-cost.inv { visibility: hidden; }
+#stuck-box .st-bolt { width: 13px; height: 13px; }
+#stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
+/* Consola de admin (~): mărime fixă, nimic nu sare */
+#admin-box { position: fixed; left: 14px; top: 64px; z-index: 9999; width: 300px; height: 296px; box-sizing: border-box; padding: 10px;
+  background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
+#admin-box.hidden { display: none; }
+#admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
+#admin-box .ad-h span { font-size: 11px; opacity: .6; color: #fff4dc; }
+#admin-box .ad-b { flex: none; height: 54px; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; cursor: pointer;
+  background: rgba(255, 230, 180, .08); border: 2px solid rgba(255, 220, 160, .25); border-radius: 9px; color: #fff4dc; }
+#admin-box .ad-b:hover { background: rgba(255, 230, 180, .16); }
+#admin-box .ad-b.on { border-color: #6fbf6f; background: rgba(111, 191, 111, .16); }
+#admin-box .ad-ic { flex: none; width: 28px; font-size: 22px; text-align: center; }
+#admin-box .ad-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+#admin-box .ad-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#admin-box .ad-t i { font-style: normal; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#admin-box .ad-on { flex: none; width: 26px; font-size: 11px; font-weight: bold; color: #9fe39f; text-align: right; }
+#admin-box .clear { border-color: rgba(229, 83, 43, .5); }
+/* Blocat: cartonașele stau în același loc cu textele de ajutor (sub tiles), nimic nu se mișcă */
+#help-slot { position: relative; height: 158px; overflow: hidden; }
+#help-slot #stuck-box { position: absolute; inset: 0; margin: 0; padding: 6px 8px; box-sizing: border-box; background: #3b1f14; }
+#help-slot #stuck-box .st-t { height: 32px; margin-bottom: 4px; font-size: 12.5px; }
+#help-slot { height: 140px; }
+#help-slot #stuck-box .st-t { height: 30px; margin-bottom: 3px; }
+#help-slot #stuck-box .st-card { height: 88px; padding: 5px 3px 4px; }
+#help-slot #stuck-box .st-ic { height: 26px; line-height: 26px; }
+#help-slot #stuck-box .st-ic svg { width: 28px; height: 28px; }
+#help-slot #stuck-box .st-n { height: 24px; }
+#help-slot #stuck-box .st-cost { height: 17px; }
+#help-slot { height: 136px; }
+/* cutia puțin mai jos, cartonașele la distanță egală, titlul mai jos */
+#help-slot { margin-top: 8px; height: 130px; }
+#help-slot #stuck-box { padding: 9px 8px 6px; }
+#help-slot #stuck-box .st-t { height: 28px; margin-bottom: 4px; }
+#help-slot #stuck-box .st-b { justify-content: space-evenly; }
+#help-slot #stuck-box .st-card { height: 84px; padding: 4px 3px 4px; }
+#help-slot #stuck-box .st-ic { height: 24px; line-height: 24px; }
+#help-slot #stuck-box .st-ic svg { width: 26px; height: 26px; }
+#help-slot #stuck-box .st-n { height: 22px; font-size: 11.5px; }
+#help-slot #stuck-box .st-cost { height: 16px; font-size: 11px; }
+#help-slot { height: 129px; }
+#help-slot #stuck-box .st-t { display: flex; align-items: center; justify-content: center; text-align: center; -webkit-line-clamp: unset; color: #fff; }
+/* caseta cu încă 5 px mai jos; icon, nume și cost la distanțe egale în fiecare cartonaș */
+#help-slot { margin-top: 13px; height: 124px; }
+#help-slot #stuck-box { padding: 8px 8px 5px; }
+#help-slot #stuck-box .st-t { height: 24px; margin-bottom: 3px; }
+#help-slot #stuck-box .st-card { justify-content: space-evenly; padding: 3px; }
+/* cartonașele centrate vertical în caseta de sub titlu (spațiu egal sus și jos) */
+#help-slot #stuck-box { display: flex; flex-direction: column; }
+#help-slot #stuck-box .st-t { flex: none; height: 22px; margin-bottom: 0; }
+#help-slot #stuck-box .st-b { flex: 1; align-items: center; }
+#help-slot #stuck-box .st-card { height: 74px; box-shadow: 0 2px 0 #6b4020; }
+#help-slot #stuck-box .st-ic { height: 22px; line-height: 22px; }
+#help-slot #stuck-box .st-ic svg { width: 24px; height: 24px; }
+#help-slot #stuck-box .st-n { height: 20px; font-size: 11px; line-height: 1.05; }
+#help-slot #stuck-box .st-cost { height: 15px; font-size: 10.5px; }
+/* cartonașele iar la 84 px, centrate în caseta maro: 6 px sus, între titlu și cartonașe, jos */
+#help-slot #stuck-box { padding: 6px 8px; }
+#help-slot #stuck-box .st-t { height: 22px; }
+#help-slot #stuck-box .st-b { flex: none; height: 96px; align-items: center; }
+#help-slot #stuck-box .st-card { height: 84px; padding: 4px 3px; box-shadow: 0 2px 0 #6b4020; }
+#help-slot #stuck-box .st-ic { height: 24px; line-height: 24px; }
+#help-slot #stuck-box .st-ic svg { width: 26px; height: 26px; }
+#help-slot #stuck-box .st-n { height: 22px; font-size: 11.5px; }
+#help-slot #stuck-box .st-cost { height: 16px; font-size: 11px; }
+/* titlul mai sus; cartonașele cu spațiu egal deasupra (sub titlu) și dedesubt */
+#help-slot #stuck-box { padding: 3px 8px 0; }
+#help-slot #stuck-box .st-t { height: 20px; }
+#help-slot #stuck-box .st-b { flex: none; height: 101px; align-items: center; }
+#help-slot #stuck-box .st-b { margin-top: -4px; height: 105px; }

@@ -629,12 +629,14 @@ function skipPending() {
 
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
+// Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
+const ADM = { tele: false, easy: false, die20: false };
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
     if (cell.owner !== P.idx || k === P.heroPos) continue;
     const [r, c] = parse(k);
-    if (DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && isFree(r + dr, c + dc))) out.push(k);
+    if (ADM.tele || DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && isFree(r + dr, c + dc))) out.push(k);
   }
   return out;
 }
@@ -711,9 +713,10 @@ function drawWalkPath(P, path) {
 
 function retraceTo(k) {
   const P = cp();
-  if (P.movesLeft <= 0 || !retraceTargets(P).includes(k)) return;
+  if ((P.movesLeft <= 0 && !ADM.tele) || !retraceTargets(P).includes(k)) return;
   P.heroPos = k;
   P.retrace = false;
+  if (ADM.tele) { ADM.tele = false; log('[admin] Teleported to an old tile (free).'); render(); return; }
   log('You went back to an old tile.');
   afterMove();
 }
@@ -759,9 +762,12 @@ function discardSelected() {
   const hand = handOf(P);
   const h = hand[P.selected];
   if (!h) return;
+  if (P.discardUsed) { if (P.movesLeft < 1) return; P.movesLeft--; }
+  const paid = P.discardUsed;
+  P.discardUsed = true;
   returnTile(h);
   hand[P.selected] = drawTile(P);
-  log('You discarded a tile and drew a new one.');
+  log(paid ? 'You dropped a tile (1 energy) and drew a new one.' : 'You dropped a tile (free) and drew a new one.');
   render();
 }
 
@@ -869,6 +875,7 @@ function openChest(zone) {
 // ---------- Zaruri ----------
 function playerDice(P) {
   const list = P.cls.dice.map((f) => ({ faces: f, kind: 'class' }));
+  if (ADM.die20) list.unshift({ faces: [20, 20, 20, 20, 20, 20], kind: 'pet' });
   P.pets.forEach(() => list.push({ faces: PET_DIE, kind: 'pet' }));
   for (let i = 0; i < count(P, 'die'); i++) list.push({ faces: PET_DIE, kind: 'pet' });
   return list;
@@ -1227,6 +1234,7 @@ function loseSpells(P) {
 // Vrăjile nu se consumă: după luptă se întorc în mână. bk = locul bossului pe hartă (doar la boss).
 function fight(m, bk = null) {
   const P = cp();
+  if (ADM.easy) m = { ...m, mana: 0 };
   const isBoss = bk !== null;
   if (!m.el) m.el = pick(ZONE_ELEMENTS[m.zone]);
   const E = ELEMENTS[m.el];
@@ -1419,6 +1427,7 @@ function nextPlayer() {
     P.movesLeft = movesPerTurn(P);
     P.stepsLeft = stepsPerTurn(P);
     P.walkDone = false;
+    P.discardUsed = false;
     break;
   }
   if (S.n > 1 && S.cur !== prev) showTurnModal();
@@ -1824,31 +1833,80 @@ function renderPanel() {
 }
 
 // Ești blocat: arunci o placă, te întorci la start, pe o placă veche sau rotești placa pe care stai.
+// Când ești blocat: opțiunile apar ca 4 cartonașe fixe (icon, nume, cost în energie). Cele care nu merg acum rămân
+// pe loc, estompate, ca nimic să nu sară. Primul drop de tile pe tură e gratis, următoarele costă 1 energie.
+const BOLT = '<svg class="st-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+// Iconițe medievale pentru cartonașe: cerneală maro + auriu + roșu de ceară.
+const INK = '#4a2c14', GOLD = '#d9a441', WAX = '#a8322a';
+const ST_IC = {
+  // tile de pergament rupt în două
+  // tile tăiat în două de o sabie, pe diagonală
+  // după schița ta: sabia în dreapta cu vârful în sus, tile-ul în stânga tăiat pe diagonală în două bucăți
+  drop: `<svg viewBox="0 0 32 32" overflow="visible"><defs><clipPath id="dt-a"><path d="M-5 0 L19.1 0 L6.6 40 L-5 40 Z"/></clipPath><clipPath id="dt-b"><path d="M19.1 0 L40 0 L40 40 L6.6 40 Z"/></clipPath>
+    <g id="dt-t"><rect x="2" y="10" width="17" height="17" rx="2" fill="#7fae4e" stroke="${INK}" stroke-width="1.5"/><path d="M10.5 10 V27 M2 18.5 H19" stroke="#e6c98a" stroke-width="3.6"/></g></defs>
+    <g clip-path="url(#dt-a)" transform="translate(-3.8 1.4)"><use href="#dt-t"/></g><g clip-path="url(#dt-b)" transform="translate(-0.2 3.5)"><use href="#dt-t"/></g>
+    <g transform="translate(29.2 14) rotate(-8)"><path d="M0 -14 L2.3 -11 V5 H-2.3 V-11 Z" fill="#e8eef2" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M0 -11 V4" stroke="#9fb0bb" stroke-width=".8"/>
+    <rect x="-5.5" y="5" width="11" height="2.2" rx="1" fill="${GOLD}" stroke="${INK}" stroke-width=".9"/><rect x="-1.1" y="7.2" width="2.2" height="5.2" fill="${INK}"/><circle cx="0" cy="13.6" r="1.7" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/></g></svg>`,
+  // turn de castel cu steag
+  start: `<svg viewBox="0 0 32 32"><path d="M16 2 V9" stroke="${INK}" stroke-width="1.6"/><path d="M16 2.5 L24 4.5 L16 7 Z" fill="${WAX}" stroke="${INK}" stroke-width="1"/>
+    <path d="M8 29 V13 H10.5 V10 H13 V13 H15 V10 H17 V13 H19 V10 H21.5 V13 H24 V29 Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M13.5 29 V23 A2.5 2.5 0 0 1 18.5 23 V29" fill="${INK}"/><rect x="11" y="16" width="2" height="3" fill="${INK}"/><rect x="19" y="16" width="2" height="3" fill="${INK}"/></svg>`,
+  // urme de pași pe drum înapoi
+  old: `<svg viewBox="0 0 32 32"><path d="M3 29 C9 25 10 18 15 15 S25 9 29 3" fill="none" stroke="${GOLD}" stroke-width="2.2" stroke-dasharray="2.6 2.6" stroke-linecap="round"/>
+    <g fill="${INK}"><path d="M6 22 C4 17 6 12 9.5 12 C12.5 12 12.5 16 11 19 C10 21 10 23 9 24.5 C8 26 6.6 25 6 22 Z"/><ellipse cx="9.8" cy="27.4" rx="2" ry="1.6"/>
+    <path d="M17 13.5 C16 9 18.5 4.5 22 5 C25 5.5 24.5 9.5 22.5 12 C21.2 13.6 20.8 15.6 19.6 16.8 C18.4 18 17.3 16 17 13.5 Z"/><ellipse cx="20.6" cy="20" rx="2" ry="1.6" transform="rotate(20 20.6 20)"/></g>
+    <path d="M23 27 H30 M23 27 L26 24 M23 27 L26 30" stroke="${WAX}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  // roză a vânturilor cu săgeată de rotire
+  rotate: `<svg viewBox="0 0 32 32"><path d="M27 16 A11 11 0 1 1 22.5 7.1" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M25.8 2.8 L24.6 9.6 L18.6 6.6 Z" fill="${INK}"/>
+    <path d="M16 8.5 L18 14 L23.5 16 L18 18 L16 23.5 L14 18 L8.5 16 L14 14 Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="16" r="1.4" fill="${WAX}"/></svg>`,
+  // sigiliu de ceară cu bifă
+  done: `<svg viewBox="0 0 32 32"><path d="M16 3 L19 5.5 L23 5 L24 9 L27.5 11 L26 15 L27.5 19 L24 21 L23 25 L19 24.5 L16 27 L13 24.5 L9 25 L8 21 L4.5 19 L6 15 L4.5 11 L8 9 L9 5 L13 5.5 Z" fill="${WAX}" stroke="#6b1a14" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M10.5 15.5 L14.5 19.5 L21.5 11" fill="none" stroke="#ffe7b0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  // două săbii încrucișate în X roșu
+  cancel: `<svg viewBox="0 0 32 32"><path d="M7 7 L25 25 M25 7 L7 25" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M7 7 L25 25 M25 7 L7 25" stroke="${WAX}" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+};
+function stuckCards(bb, cards) {
+  bb.innerHTML = '';
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i];
+    const b = document.createElement('button');
+    b.className = 'st-card' + (c ? '' : ' blank') + (c && c.off ? ' off' : '');
+    if (c) {
+      const cost = c.cost == null ? '' : `<span class="st-cost">${BOLT}${c.cost === 0 ? 'Free' : c.cost}</span>`;
+      b.innerHTML = `<span class="st-ic">${c.icon}</span><span class="st-n">${c.name}</span>${cost || '<span class="st-cost inv"></span>'}`;
+      b.title = c.tip || c.name;
+      if (c.off) b.disabled = true; else b.onclick = c.fn;
+    } else b.disabled = true;
+    bb.appendChild(b);
+  }
+}
+const SHOW_OLD_TILE = false; // cartonașul „Old tile” e ascuns (prea puternic); codul rămâne, teleportul e în consola de admin (~)
 function renderStuck(P) {
   const box = $('stuck-box');
   const active = canPlace(P);
   if (P.rotating && !S.over) {
     box.classList.remove('hidden');
     box.innerHTML = '<div class="st-t">Rotate the tile you stand on, then press Done.</div><div class="st-b"></div>';
-    const bb = box.querySelector('.st-b');
-    [['⟳ Rotate', rotateHere], ['✔ Done (uses 1 energy)', () => finishRotate(true)], ['✖ Cancel', () => finishRotate(false)]].forEach(([l, f]) => {
-      const b = document.createElement('button'); b.textContent = l; b.onclick = f; bb.appendChild(b);
-    });
+    stuckCards(box.querySelector('.st-b'), [
+      { icon: ST_IC.rotate, name: 'Rotate', fn: rotateHere },
+      { icon: ST_IC.done, name: 'Done', cost: 1, fn: () => finishRotate(true) },
+      { icon: ST_IC.cancel, name: 'Cancel', fn: () => finishRotate(false) }]);
     return;
   }
-  const stuck = active && !anyMovePossible(P);
+  const stuck = active && (S.testStuck || !anyMovePossible(P));
   if (!stuck && !P.retrace) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
-  const add = (l, f) => { const b = document.createElement('button'); b.textContent = l; b.onclick = f; bb.appendChild(b); };
-  if (P.retrace) { add('Cancel', () => { P.retrace = false; render(); }); return; }
-  add('Discard the selected tile (free)', discardSelected);
-  if (!P.forced) {
-    if (P.heroPos !== P.startPos) add('Go back to your start (uses 1 energy)', backToStart);
-    if (retraceTargets(P).length) add('Go back to an old tile (uses 1 energy)', () => { P.retrace = true; render(); });
-    if (canRotateHere(P)) add('Rotate the tile you stand on (uses 1 energy)', startRotate);
-  }
+  if (P.retrace) { stuckCards(bb, [{ icon: ST_IC.cancel, name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
+  const free = !P.discardUsed;
+  const noEnergy = P.movesLeft < 1;
+  stuckCards(bb, [
+    { icon: ST_IC.drop, name: 'Drop tile', cost: free ? 0 : 1, off: !free && P.movesLeft < 1, fn: discardSelected,
+      tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
+    { icon: ST_IC.start, name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
+    ...(SHOW_OLD_TILE ? [{ icon: ST_IC.old, name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } }] : []),
+    { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate }]);
 }
 
 function rotateSelected() {
@@ -1903,6 +1961,46 @@ function setButtons(buttons) {
 function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
+// ---------- Consola de admin (tasta ~) ----------
+function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
+function adminClear() {
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false;
+  if (S) { S.players.forEach((P) => { P.spells = P.spells.filter((c) => !c.admin); }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
+}
+function adminRender() {
+  const box = $('admin-box');
+  if (!box || box.classList.contains('hidden')) return;
+  const row = (id, ic, name, sub, on) => `<button class="ad-b${on ? ' on' : ''}" data-a="${id}"><span class="ad-ic">${ic}</span><span class="ad-t"><b>${name}</b><i>${sub}</i></span><span class="ad-on">${on ? 'ON' : ''}</span></button>`;
+  box.innerHTML = `<div class="ad-h"><b>Admin / test</b><span>~ to close</span></div>
+    ${row('tele', '🌀', 'Old tile Teleport', 'Click, then pick any of your tiles (free)', ADM.tele)}
+    ${row('easy', '⚔️', 'Easy fights', 'Monster mana 0 + a 20 dmg spell of every element', ADM.easy)}
+    ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
+    <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
+  box.querySelectorAll('.ad-b').forEach((b) => {
+    b.onclick = () => {
+      const a = b.dataset.a;
+      if (!S || S.over) return;
+      const P = cp();
+      if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
+      if (a === 'easy') {
+        ADM.easy = !ADM.easy;
+        S.players.forEach((Q) => { Q.spells = Q.spells.filter((c) => !c.admin); if (ADM.easy) Q.spells.push(...adminSpells()); });
+      }
+      if (a === 'die') ADM.die20 = !ADM.die20;
+      if (a === 'clear') adminClear();
+      render(); adminRender();
+    };
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '`' && e.key !== '~' && e.code !== 'Backquote') return;
+  if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  e.preventDefault();
+  let box = $('admin-box');
+  if (!box) { box = document.createElement('div'); box.id = 'admin-box'; box.className = 'hidden'; document.body.appendChild(box); }
+  box.classList.toggle('hidden');
+  adminRender();
+});
 document.addEventListener('keydown', (e) => {
   if (!S || S.over || !$('modal').classList.contains('hidden')) return;
   if (e.key === 'r' || e.key === 'R') rotateSelected();
@@ -1967,5 +2065,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, gainSpell, gainPet, render, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
