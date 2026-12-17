@@ -626,3 +626,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-legend { display: block; font-size: 12.5px; opacity: .9; }
 .ec-legend .g { color: #1f7a2e; } .ec-legend .r { color: #a33a2a; }
 .ec-pop { height: 510px; } .ec-wrap { height: 430px; }
+/* Tabel: Weak to (roșu) și Strong vs (verde) */
+.ec-row { height: 24px; display: flex; gap: 3px; justify-content: center; }
+.ec-row i { font-style: normal; opacity: .4; line-height: 24px; }
+.ec-tag.up { color: #1f7a2e; opacity: 1; } .ec-tag.dn { color: #b23a2a; opacity: 1; }
+.ec-legend { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
