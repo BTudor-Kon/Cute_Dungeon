@@ -704,3 +704,5 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box.dropw .drop-new { background: rgba(120, 200, 120, .1); border-color: #6fbf6f; }
 #modal-box.dropw .drop-new .dn-l { color: #9fe39f; }
 #modal-box.dropw .drop-lab b { color: #ffd36b; }
+.slot .si { height: 31px; }
+.slot .si .ic-reroll { vertical-align: top; }
