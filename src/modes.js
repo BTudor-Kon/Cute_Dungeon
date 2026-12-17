@@ -110,9 +110,10 @@ export function genRandomMap(n, startKind) {
 }
 
 // Hărțile Casual (Square, Diamond, Band) pentru o mărime N (impar). Physical = 13 (65 cm pe masă), Digital = mai mare.
-export const DIGITAL_N = 15;
+export const DIGITAL_N = 19; // fiecare zonă iese cam de 2 ori mai mare decât pe 13 x 13
 function casualModes(N) {
-  const M = (N - 1) / 2, size = N === GRID_N ? '13 x 13 map (65 cm)' : `${N} x ${N} map`;
+  // W = lățimea unui inel la Square (2 pe 13, 3 pe 19)
+  const M = (N - 1) / 2, W = Math.round(2 * N / 13), size = N === GRID_N ? '13 x 13 map (65 cm)' : `${N} x ${N} map`;
   const DZ = diamondZones(N);
   const b3 = Math.round(N * 5 / 13), b2 = Math.round(N * 9 / 13); // Band: rândurile de sus = Peșteră, apoi Munte
   return {
@@ -120,7 +121,7 @@ function casualModes(N) {
       id: 'rings', name: 'Square', short: 'Square', casual: true,
       desc: `${size}, the zones are squares inside each other: the edge, then the middle, then the center with the Dragon. Start from the middle of each side.`,
       N, free: false,
-      zoneAt: (r, c) => { const k = Math.max(Math.abs(r - M), Math.abs(c - M)); return k >= M - 1 ? 1 : k >= M - 3 ? 2 : 3; },
+      zoneAt: (r, c) => { const k = Math.max(Math.abs(r - M), Math.abs(c - M)); return k > M - W ? 1 : k > M - 2 * W ? 2 : 3; },
       starts: midStarts(N), bossAt: { r: M, c: M },
     },
     diamond: {
