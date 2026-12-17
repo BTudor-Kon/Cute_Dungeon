@@ -235,7 +235,7 @@ function renderSelect() {
       if (taken) card.style.setProperty('--pc', COLORS[slot]);
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
-          ${taken ? '<input class="name nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)">' : `<div class="name">${ch.label}</div>`}
+          ${taken ? '<div class="name name-edit"><span class="nl">Name:</span><input class="nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)"></div>' : `<div class="name">${ch.label}</div>`}
           <div class="row2">
             <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Female</button>
             <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Male</button>
