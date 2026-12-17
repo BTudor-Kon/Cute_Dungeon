@@ -435,10 +435,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 /* Zonele goale: culoarea zonei, închisă și transparentă (fără umbra neagră). Zona încă închisă e puțin mai închisă. */
 .cell.z1:not(.valid):not(.invalid) { background: rgba(28, 82, 22, .42); }
 .cell.z2:not(.valid):not(.invalid) { background: rgba(24, 58, 110, .45); }
-.cell.z3:not(.valid):not(.invalid) { background: rgba(68, 26, 100, .48); }
+.cell.z3:not(.valid):not(.invalid) { background: rgba(104, 26, 104, .5); }
 .cell.z1.locked:not(.valid):not(.invalid) { background: rgba(20, 60, 16, .6); }
 .cell.z2.locked:not(.valid):not(.invalid) { background: rgba(16, 40, 82, .62); }
-.cell.z3.locked:not(.valid):not(.invalid) { background: rgba(48, 16, 72, .65); }
+.cell.z3.locked:not(.valid):not(.invalid) { background: rgba(78, 18, 78, .66); }
 
 /* Desenele hărților au mereu aceeași mărime (169 px), oricâte pătrățele are harta: se micșorează pătrățelele, nu cartonașul. */
 .mini { width: 169px; height: 169px; }
