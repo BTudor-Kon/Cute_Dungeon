@@ -191,7 +191,8 @@ function renderSelect() {
     });
     mr.parentNode.insertBefore(sr, $('mode-desc'));
   }
-  $('mode-desc').textContent = MODES[SEL.mode].desc;
+  // Ultimele 3 cuvinte legate cu spații care nu se rup, ca pe ultimul rând să nu rămână un singur cuvânt.
+  $('mode-desc').textContent = MODES[SEL.mode].desc.replace(/ (\S+) (\S+)$/, '\u00a0$1\u00a0$2');
   const cr = $('count-row');
   cr.innerHTML = '<span>Players</span>';
   for (let i = 1; i <= 4; i++) {
