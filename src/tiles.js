@@ -63,11 +63,11 @@ const mk = (list) => list.map(([key, name, power, mana]) => ({ key, name, power,
 export const MONSTERS = {
   1: mk([['bear', 'Bear', 4, 3], ['capra', 'Goat', 2, 2], ['driad', 'Dryad', 3, 2], ['elk', 'Elk', 3, 3], ['ember', 'Ember', 2, 1],
     ['fairy', 'Fairy', 1, 1], ['frogy', 'Frogy', 2, 1], ['mush', 'Mushroom', 4, 2], ['thief', 'Thief', 5, 3], ['wolf', 'Wolf', 6, 3]]),
-  2: mk([['dog', 'Dog', 6, 2], ['fox', 'Fox', 8, 3], ['frog', 'Frog', 6, 2], ['gryph', 'Gryphon', 10, 4], ['harpy', 'Harpy', 8, 3],
-    ['lizard', 'Lizard', 7, 2], ['pegasus', 'Pegasus', 10, 4], ['skelet', 'Skeleton', 9, 3], ['spider', 'Spider', 9, 4], ['troll', 'Troll', 11, 4]]),
-  3: mk([['bird', 'Bird', 9, 3], ['dragon', 'Dragon', 13, 5], ['golem', 'Golem', 11, 4], ['imp', 'Imp', 9, 3], ['medusa', 'Medusa', 10, 4],
-    ['minotaur', 'Minotaur', 12, 4], ['moth', 'Moth', 10, 4], ['siren', 'Siren', 11, 5], ['skull', 'Skull', 10, 3], ['vampire', 'Vampire', 12, 5]]),
+  2: mk([['dog', 'Dog', 6, 3], ['fox', 'Fox', 8, 4], ['frog', 'Frog', 7, 3], ['gryph', 'Gryphon', 10, 5], ['harpy', 'Harpy', 8, 4],
+    ['lizard', 'Lizard', 7, 3], ['pegasus', 'Pegasus', 10, 5], ['skelet', 'Skeleton', 9, 4], ['spider', 'Spider', 9, 5], ['troll', 'Troll', 11, 5]]),
+  3: mk([['bird', 'Bird', 8, 4], ['dragon', 'Dragon', 12, 6], ['golem', 'Golem', 10, 5], ['imp', 'Imp', 8, 4], ['medusa', 'Medusa', 9, 5],
+    ['minotaur', 'Minotaur', 11, 5], ['moth', 'Moth', 9, 5], ['siren', 'Siren', 10, 6], ['skull', 'Skull', 9, 4], ['vampire', 'Vampire', 11, 6]]),
 };
-// Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror). Mana 5, Putere 14-16.
-export const BOSSES = mk([['druid', 'Druid', 14, 5], ['fairy', 'Fairy', 14, 5], ['nosferatu', 'Nosferatu', 15, 5],
-  ['warrior', 'Warrior', 15, 5], ['werewolf', 'Werewolf', 16, 5], ['witch', 'Witch', 16, 5]]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: 4, dice: 5 }));
+// Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror). Mana 6, Putere 13-15.
+export const BOSSES = mk([['druid', 'Druid', 13, 6], ['fairy', 'Fairy', 13, 6], ['nosferatu', 'Nosferatu', 14, 6],
+  ['warrior', 'Warrior', 14, 6], ['werewolf', 'Werewolf', 15, 6], ['witch', 'Witch', 15, 6]]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: 4, dice: 5 }));
