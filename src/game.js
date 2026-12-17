@@ -70,7 +70,7 @@ const BONUS = {
   spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 zone 1, +2 zone 2, +3 zone 3)' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
   revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
-  reroll: { icon: '🔄', name: 'Taming reroll', text: 'when taming fails, roll all dice again (2 times, then the card is used up)' },
+  reroll: { icon: '🎲', svg: '<svg class="ic-reroll" viewBox="0 0 32 32" width="1em" height="1em"><path d="M5 13 A11.5 11.5 0 0 1 25 7.5" fill="none" stroke="#5ab0ff" stroke-width="2.6" stroke-linecap="round"/><path d="M27 3.5 L26.6 10.4 L20.2 8.6 Z" fill="#5ab0ff"/><path d="M27 19 A11.5 11.5 0 0 1 7 24.5" fill="none" stroke="#5ab0ff" stroke-width="2.6" stroke-linecap="round"/><path d="M5 28.5 L5.4 21.6 L11.8 23.4 Z" fill="#5ab0ff"/><rect x="9" y="9" width="14" height="14" rx="3.2" fill="#fff" stroke="#3a2a1a" stroke-width="1.4" transform="rotate(-12 16 16)"/><g fill="#3a2a1a" transform="rotate(-12 16 16)"><circle cx="12.6" cy="12.6" r="1.5"/><circle cx="16" cy="16" r="1.5"/><circle cx="19.4" cy="19.4" r="1.5"/></g></svg>', name: 'Taming reroll', text: 'when taming fails, roll all dice again (2 times, then the card is used up)' },
   shield: { icon: '🛡️', name: 'Shield', text: 'the next fight you lose costs no life (used once)' },
 };
 const RARITY = {
@@ -863,7 +863,7 @@ function openChest(zone) {
   const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
   if (entry.type === 'reroll') b.uses = 2;
-  open('Chest!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
+  open('Chest!', `<b>${BONUS[b.type].svg || BONUS[b.type].icon} ${bonusName(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
 // ---------- Zaruri ----------
@@ -1772,7 +1772,7 @@ function renderPanel() {
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
     items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
-    `<span class="si">${BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
+    `<span class="si">${BONUS[b.type].svg || BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
   document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
@@ -1960,5 +1960,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, gainSpell, gainPet, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, gainSpell, gainPet, render, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

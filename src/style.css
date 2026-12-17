@@ -697,3 +697,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box .buttons .main-take:disabled { opacity: .45; cursor: not-allowed; }
 #modal-box.dropw { width: 760px; height: 640px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
 #modal-box.dropw .buttons { margin-top: auto; height: 52px; }
+.ic-reroll { vertical-align: -0.15em; }
