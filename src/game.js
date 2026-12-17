@@ -1007,7 +1007,7 @@ function diceRow(groups, fixed, fixedLabel) {
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
   // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
   return `<div class="frow"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
-    <span class="fb" title="${fixedLabel}"><i class="sep"></i>${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
+    <span class="fb" title="${fixedLabel}"><span class="sep">+</span>${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
 // Zarurile unui jucător pentru rândul din fereastra de luptă: ale clasei în culoarea lui, cele de la monștri albe.
