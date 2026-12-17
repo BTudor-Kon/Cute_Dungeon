@@ -1125,25 +1125,29 @@ function elementWheel(zone, monEl) {
 // Fereastra cu tabelul (ca la Pokémon): sus monstrul de acum (2x / normal / ½), dedesubt fiecare element al zonei
 // cu cine îi dă 2x (deasupra) și cine îi dă ½ (dedesubt, estompat). Mărime fixă.
 let CHART_FLIP = false, CHART_DARK = true;
-function elementChart(zone, monEl) {
+function elementChart(zone, monEl, unlocked = zone) {
   const els = ZONE_ELEMENTS[zone];
+  const open = ZONE_ELEMENTS[Math.max(zone, unlocked)];
   const ic = (el, cls = '') => `<span class="ec-ic ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
   const by = (d, m) => els.filter((a) => elementMult(a, d) === m);
   const line = (lab, cls, list) => `<div class="ec-line ${cls}"><span class="ec-lab">${lab}</span>${list.map((a) => ic(a, 'sm')).join('') || '<i>none</i>'}</div>`;
-  // Fiecare element: WEAK TO (roșu) = cine îi dă 2x; STRONG VS (verde) = cui îi dă el 2x.
-  // CHART_FLIP = false: Weak sus, Strong jos. true: invers.
+  // Toate cele 7 elemente: sus cele 3 din zona 1, jos Air/Rock (zona 2) și Light/Dark (zona 3).
+  // Ce n-ai explorat încă are lacăt. Pe fiecare: Weak to (roșu, sus) = cine îi dă 2x; Strong vs (verde, jos) = cui îi dă el 2x.
   const row = (list) => list.map((a) => ic(a, 'xs')).join('') || '<i>–</i>';
-  const cells = els.map((d) => {
-    const weak = `<div class="ec-tag dn">Weak to</div><div class="ec-row">${row(by(d, 2))}</div>`;
-    const strong = `<div class="ec-row">${row(els.filter((x) => elementMult(d, x) === 2))}</div><div class="ec-tag up">Strong vs</div>`;
-    const top = CHART_FLIP ? strong.replace(/(<div class="ec-row">.*<\/div>)(<div class="ec-tag up">Strong vs<\/div>)/, '$2$1') : weak;
-    const bot = CHART_FLIP ? weak.replace(/(<div class="ec-tag dn">Weak to<\/div>)(<div class="ec-row">.*<\/div>)/, '$2$1') : strong;
-    return `<div class="ec-cell ${d === monEl ? 'mon' : ''}">${top}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${bot}</div>`;
-  }).join('');
-  return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button><h3>Element chart · Zone ${zone}</h3>
+  const names = (l) => l.map((e) => ELEMENTS[e].name).join(', ');
+  const zoneOf = (el) => (ZONE_ELEMENTS[1].includes(el) ? 1 : ZONE_ELEMENTS[2].includes(el) ? 2 : 3);
+  const cell = (d) => {
+    if (!open.includes(d)) return `<div class="ec-cell lock"><div class="ec-tag">&nbsp;</div><div class="ec-row"></div><span class="ec-ic big locked">🔒</span>
+      <div class="ec-name">???</div><div class="ec-row"></div><div class="ec-tag">Zone ${zoneOf(d)}</div></div>`;
+    const weak = `<div class="ec-tag dn">Weak to</div><div class="ec-row">${row(open.filter((a) => elementMult(a, d) === 2))}</div>`;
+    const strong = `<div class="ec-row">${row(open.filter((x) => elementMult(d, x) === 2))}</div><div class="ec-tag up">Strong vs</div>`;
+    return `<div class="ec-cell ${d === monEl ? 'mon' : ''}">${weak}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${strong}</div>`;
+  };
+  return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button><h3>Element chart</h3>
     <div class="ec-wrap"><div class="ec-now">${ic(monEl, 'huge')}<div class="ec-name">${ELEMENTS[monEl].name} monster</div>
       ${line('2× damage', 'ok', by(monEl, 2))}${line('Normal', 'eq', by(monEl, 1))}${line('½ damage', 'no', by(monEl, 0.5))}</div>
-    <div class="ec-grid"><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> Water, Rock · <b class="g">strong vs</b> Grass, Air (2× damage)</div>${cells}</div></div></div>`;
+    <div class="ec-grid"><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> ${names(open.filter((a) => elementMult(a, 'fire') === 2))} · <b class="g">strong vs</b> ${names(open.filter((x) => elementMult('fire', x) === 2))} (2× damage)</div>
+      <div class="ec-r">${ZONE_ELEMENTS[1].map(cell).join('')}</div><div class="ec-r">${['air', 'rock', 'light', 'dark'].map(cell).join('')}</div></div></div></div>`;
 }
 
 // ---------- Vrăji (17 Dec) ----------
@@ -1290,7 +1294,7 @@ function fight(m, bk = null) {
   const wb = document.querySelector('#modal-box .w-btn');
   wb.onclick = () => {
     const box = document.querySelector('#modal-box .sfight');
-    box.insertAdjacentHTML('beforeend', `<div class="ec-back">${elementChart(m.zone, m.el)}</div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="ec-back">${elementChart(m.zone, m.el, P.zoneReached || m.zone)}</div>`);
     const back = box.querySelector('.ec-back');
     back.onclick = (e) => { if (e.target === back || e.target.classList.contains('ec-x')) back.remove(); };
   };
@@ -1932,5 +1936,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

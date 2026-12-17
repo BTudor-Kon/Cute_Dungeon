@@ -653,3 +653,12 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-pop.dark .ec-legend .g { color: #6be07a; } .ec-pop.dark .ec-legend .r { color: #ff7a6a; }
 .ec-pop.dark h3 { color: #ffd36b; }
 .ec-pop.dark .ec-ic { background: #fff4dc; }
+/* Tabel v3: titlu „Element chart” la mijloc, 3 elemente sus + 4 jos, cele neexplorate cu lacăt; maro mediu închis */
+.ec-pop.dark { background: linear-gradient(#4a311f, #332216); }
+.ec-pop h3 { text-align: center; }
+.ec-grid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ec-r { display: flex; gap: 10px; justify-content: center; }
+.ec-cell { width: 130px; height: 190px; box-sizing: border-box; }
+.ec-cell.lock { opacity: .55; }
+.ec-ic.locked { border-color: rgba(255,220,160,.35); background: rgba(0,0,0,.25) !important; font-size: 26px; filter: grayscale(1); }
+.ec-pop.dark .ec-cell.lock .ec-tag { color: rgba(255,244,220,.7); }
