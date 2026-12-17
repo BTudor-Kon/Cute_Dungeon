@@ -631,3 +631,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-row i { font-style: normal; opacity: .4; line-height: 24px; }
 .ec-tag.up { color: #1f7a2e; opacity: 1; } .ec-tag.dn { color: #b23a2a; opacity: 1; }
 .ec-legend { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Mai mult aer între iconițele mici și iconița mare a elementului */
+.ec-cell .ec-ic.big { margin: 6px 0 2px; }
+.ec-cell .ec-row + .ec-ic.big { margin-top: 8px; }
+/* Fonturi rotunde pentru etichetele Weak to / Strong vs (de ales unul) */
+@font-face { font-family: 'Fredoka'; src: url(../assets/fonts/Fredoka.woff2) format('woff2'); font-weight: 300 700; }
+@font-face { font-family: 'Nunito'; src: url(../assets/fonts/Nunito.woff2) format('woff2'); font-weight: 200 1000; }
+@font-face { font-family: 'Baloo 2'; src: url(../assets/fonts/Baloo2.woff2) format('woff2'); font-weight: 400 800; }
+.ec-tag { font-family: var(--tagfont, inherit); font-weight: var(--tagw, bold); }
