@@ -137,7 +137,7 @@ function miniMap(m) {
       const dot = dots[`${r},${c}`] ? `<b class="st" style="background:${dots[`${r},${c}`]}"></b>` : '';
       cells.push(`<i style="${st}">${dot}</i>`);
     }
-    return `<div class="mini" style="grid-template-columns:repeat(${N},${px}px)">${cells.join('')}</div>`;
+    return `<div class="mini" style="grid-template-columns:repeat(${N},1fr);grid-template-rows:repeat(${N},1fr)">${cells.join('')}</div>`;
   }
   // Modul Random: un exemplu generat (se schimbă la fiecare joc). Celelalte au hartă fixă.
   let N = m.N, zoneAt = m.zoneAt, starts4 = m.starts, boss = m.bossAt;
@@ -145,16 +145,16 @@ function miniMap(m) {
     const smp = (SEL.samples[SEL.start] = SEL.samples[SEL.start] || genRandomMap(4, SEL.start));
     zoneAt = (r, c) => smp.zones[r][c]; starts4 = smp.starts; boss = smp.boss;
   } else if (m.startsFor) starts4 = m.startsFor(4);
-  const cpx = m.random ? 7 : Math.round(169 / N), cells = []; // desenul are aceeași mărime și la hărțile mai mari
+  const cells = []; // desenul are mereu aceeași mărime (vezi .mini în style.css)
   const starts = new Map(starts4.map((s, i) => [`${s.r},${s.c}`, COLORS[i]]));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const k = `${r},${c}`;
     let inner = '';
     if (boss && r === boss.r && c === boss.c) inner = '<b class="dr">D</b>';
     else if (starts.has(k)) inner = `<b class="st" style="background:${starts.get(k)}"></b>`;
-    cells.push(`<i style="background:${ZONE_COL[zoneAt(r, c)]};width:${cpx}px;height:${cpx}px">${inner}</i>`);
+    cells.push(`<i style="background:${ZONE_COL[zoneAt(r, c)]}">${inner}</i>`);
   }
-  return `<div class="mini" style="grid-template-columns:repeat(${N},${cpx}px)">${cells.join('')}</div>`;
+  return `<div class="mini" style="grid-template-columns:repeat(${N},1fr);grid-template-rows:repeat(${N},1fr)">${cells.join('')}</div>`;
 }
 
 function renderSelect() {
