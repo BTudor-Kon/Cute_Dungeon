@@ -786,3 +786,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #help-slot #stuck-box .st-ic svg { width: 26px; height: 26px; }
 #help-slot #stuck-box .st-n { height: 22px; font-size: 11.5px; }
 #help-slot #stuck-box .st-cost { height: 16px; font-size: 11px; }
+/* titlul mai sus; cartonașele cu spațiu egal deasupra (sub titlu) și dedesubt */
+#help-slot #stuck-box { padding: 3px 8px 0; }
+#help-slot #stuck-box .st-t { height: 20px; }
+#help-slot #stuck-box .st-b { flex: none; height: 101px; align-items: center; }
+#help-slot #stuck-box .st-b { margin-top: -4px; height: 105px; }
