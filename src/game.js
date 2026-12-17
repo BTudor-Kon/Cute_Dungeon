@@ -759,9 +759,12 @@ function discardSelected() {
   const hand = handOf(P);
   const h = hand[P.selected];
   if (!h) return;
+  if (P.discardUsed) { if (P.movesLeft < 1) return; P.movesLeft--; }
+  const paid = P.discardUsed;
+  P.discardUsed = true;
   returnTile(h);
   hand[P.selected] = drawTile(P);
-  log('You discarded a tile and drew a new one.');
+  log(paid ? 'You dropped a tile (1 energy) and drew a new one.' : 'You dropped a tile (free) and drew a new one.');
   render();
 }
 
@@ -1419,6 +1422,7 @@ function nextPlayer() {
     P.movesLeft = movesPerTurn(P);
     P.stepsLeft = stepsPerTurn(P);
     P.walkDone = false;
+    P.discardUsed = false;
     break;
   }
   if (S.n > 1 && S.cur !== prev) showTurnModal();
@@ -1824,31 +1828,50 @@ function renderPanel() {
 }
 
 // Ești blocat: arunci o placă, te întorci la start, pe o placă veche sau rotești placa pe care stai.
+// Când ești blocat: opțiunile apar ca 4 cartonașe fixe (icon, nume, cost în energie). Cele care nu merg acum rămân
+// pe loc, estompate, ca nimic să nu sară. Primul drop de tile pe tură e gratis, următoarele costă 1 energie.
+const BOLT = '<svg class="st-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function stuckCards(bb, cards) {
+  bb.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const c = cards[i];
+    const b = document.createElement('button');
+    b.className = 'st-card' + (c ? '' : ' blank') + (c && c.off ? ' off' : '');
+    if (c) {
+      const cost = c.cost == null ? '' : `<span class="st-cost">${BOLT}${c.cost === 0 ? 'Free' : c.cost}</span>`;
+      b.innerHTML = `<span class="st-ic">${c.icon}</span><span class="st-n">${c.name}</span>${cost || '<span class="st-cost inv"></span>'}`;
+      b.title = c.tip || c.name;
+      if (c.off) b.disabled = true; else b.onclick = c.fn;
+    } else b.disabled = true;
+    bb.appendChild(b);
+  }
+}
 function renderStuck(P) {
   const box = $('stuck-box');
   const active = canPlace(P);
   if (P.rotating && !S.over) {
     box.classList.remove('hidden');
     box.innerHTML = '<div class="st-t">Rotate the tile you stand on, then press Done.</div><div class="st-b"></div>';
-    const bb = box.querySelector('.st-b');
-    [['⟳ Rotate', rotateHere], ['✔ Done (uses 1 energy)', () => finishRotate(true)], ['✖ Cancel', () => finishRotate(false)]].forEach(([l, f]) => {
-      const b = document.createElement('button'); b.textContent = l; b.onclick = f; bb.appendChild(b);
-    });
+    stuckCards(box.querySelector('.st-b'), [
+      { icon: '⟳', name: 'Rotate', fn: rotateHere },
+      { icon: '✔', name: 'Done', cost: 1, fn: () => finishRotate(true) },
+      { icon: '✖', name: 'Cancel', fn: () => finishRotate(false) }]);
     return;
   }
-  const stuck = active && !anyMovePossible(P);
+  const stuck = active && (S.testStuck || !anyMovePossible(P));
   if (!stuck && !P.retrace) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
-  const add = (l, f) => { const b = document.createElement('button'); b.textContent = l; b.onclick = f; bb.appendChild(b); };
-  if (P.retrace) { add('Cancel', () => { P.retrace = false; render(); }); return; }
-  add('Discard the selected tile (free)', discardSelected);
-  if (!P.forced) {
-    if (P.heroPos !== P.startPos) add('Go back to your start (uses 1 energy)', backToStart);
-    if (retraceTargets(P).length) add('Go back to an old tile (uses 1 energy)', () => { P.retrace = true; render(); });
-    if (canRotateHere(P)) add('Rotate the tile you stand on (uses 1 energy)', startRotate);
-  }
+  if (P.retrace) { stuckCards(bb, [{ icon: '✖', name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
+  const free = !P.discardUsed;
+  const noEnergy = P.movesLeft < 1;
+  stuckCards(bb, [
+    { icon: '🗑️', name: 'Drop tile', cost: free ? 0 : 1, off: !free && P.movesLeft < 1, fn: discardSelected,
+      tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
+    { icon: '🏠', name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
+    { icon: '↩️', name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } },
+    { icon: '⟳', name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate }]);
 }
 
 function rotateSelected() {

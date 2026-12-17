@@ -709,3 +709,16 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .slot .si { height: 31px; }
 .slot .si .ic-reroll { vertical-align: top; }
 .ic-sw.dark { width: 32px; height: 32px; margin: -2px 0; overflow: visible; }
+/* Blocat: opțiunile ca niște cartonașe fixe */
+#stuck-box .st-t { height: 34px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#stuck-box .st-b { flex-direction: row; gap: 6px; }
+#stuck-box .st-card { flex: none; width: 74px; height: 96px; padding: 6px 3px 5px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  background: linear-gradient(#fff4dc, #ead6ad); color: #3a2210; border: 2px solid #b98a3a; border-radius: 9px; box-shadow: 0 3px 0 #6b4020; cursor: pointer; font-size: 12px; transition: transform .12s; }
+#stuck-box .st-card:hover:not(:disabled) { transform: translateY(-3px); }
+#stuck-box .st-card.off { opacity: .35; cursor: not-allowed; }
+#stuck-box .st-card.blank { visibility: hidden; }
+#stuck-box .st-ic { font-size: 24px; line-height: 28px; height: 28px; }
+#stuck-box .st-n { font-weight: bold; line-height: 1.1; height: 26px; display: flex; align-items: center; text-align: center; overflow: hidden; }
+#stuck-box .st-cost { height: 18px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 9px; background: #2e5a1f; color: #e7ffd9; font-weight: bold; font-size: 11.5px; }
+#stuck-box .st-cost.inv { visibility: hidden; }
+#stuck-box .st-bolt { width: 13px; height: 13px; }
