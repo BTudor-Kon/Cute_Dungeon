@@ -967,6 +967,8 @@ function bonusText(zone) {
   return b ? ` and +${b} bonus` : '';
 }
 
+// Stilul colțurilor ornamentale la (i): a / b / c (?corner=b pentru test).
+document.documentElement.dataset.corner = ['a', 'b', 'c'].includes(new URLSearchParams(location.search).get('corner')) ? new URLSearchParams(location.search).get('corner') : 'a';
 // Iconițe mici pentru fereastra de luptă. Zarul monstrului și zarurile de la monștri îmblânziți sunt albe,
 // zarurile clasei au culoarea jucătorului.
 const dieSvg = (fill, pip) => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;

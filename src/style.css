@@ -494,7 +494,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .frow { gap: 8px; }
 .frow .par { font-size: 20px; font-weight: 300; opacity: .6; margin: 0 -4px; }
 .frow .info-i { width: 15px; height: 15px; font-size: 10px; align-self: flex-start; margin: -6px 0 0 -4px; }
-.side.mon .info-i .tip, .side.hero .info-i .tip { bottom: auto; top: 30px; }
+.side.mon .info-i .tip, .side.hero .info-i .tip { bottom: auto; top: 44px; }
 /* Detaliile (i): maro deschis spre galben, puțin transparent. (i): literă mai mare, cerc mai mic, galben mai aprins. */
 .info-i .tip { background: rgba(214, 170, 92, .9); color: #2e1a08; border: 1px solid rgba(120, 80, 20, .5); }
 .info-i .tip .tl.tot { border-top-color: rgba(60, 35, 10, .3); }
@@ -502,8 +502,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .frow .info-i { width: 13px; height: 13px; font-size: 13px; background: #f5b51f; color: #3a2210; margin: -7px 0 0 -4px; }
 /* Detaliile (i): colțuri drepte, galben nesaturat luminos, opac. Ornamente mici maro închis pe colțurile de AFARĂ ale casetei. */
 .info-i .tip { border-radius: 0; border: 1px solid #8a6a32; background: #f1dca4; color: #2e1a08; padding: 12px 16px; width: 290px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
-.info-i .tip .c { position: absolute; width: 16px; height: 16px; background-size: 16px 16px; pointer-events: none; }
-.info-i .tip .c.tl { left: -6px; top: -6px; background-image: url(../assets/ui/corner-tl.svg); }
-.info-i .tip .c.tr { right: -6px; top: -6px; background-image: url(../assets/ui/corner-tr.svg); }
-.info-i .tip .c.bl { left: -6px; bottom: -6px; background-image: url(../assets/ui/corner-bl.svg); }
-.info-i .tip .c.br { right: -6px; bottom: -6px; background-image: url(../assets/ui/corner-br.svg); }
+.info-i .tip .c { position: absolute; width: 30px; height: 30px; background-size: 30px 30px; pointer-events: none; }
+.info-i .tip .c.tl { left: -6px; top: -6px; background-image: var(--c-tl); }
+.info-i .tip .c.tr { right: -6px; top: -6px; background-image: var(--c-tr); }
+.info-i .tip .c.bl { left: -6px; bottom: -6px; background-image: var(--c-bl); }
+.info-i .tip .c.br { right: -6px; bottom: -6px; background-image: var(--c-br); }
+html[data-corner="a"] { --c-tl: url(../assets/ui/corner-a-tl.svg); --c-tr: url(../assets/ui/corner-a-tr.svg); --c-bl: url(../assets/ui/corner-a-bl.svg); --c-br: url(../assets/ui/corner-a-br.svg); }
+html[data-corner="b"] { --c-tl: url(../assets/ui/corner-b-tl.svg); --c-tr: url(../assets/ui/corner-b-tr.svg); --c-bl: url(../assets/ui/corner-b-bl.svg); --c-br: url(../assets/ui/corner-b-br.svg); }
+html[data-corner="c"] { --c-tl: url(../assets/ui/corner-c-tl.svg); --c-tr: url(../assets/ui/corner-c-tr.svg); --c-bl: url(../assets/ui/corner-c-bl.svg); --c-br: url(../assets/ui/corner-c-br.svg); }
