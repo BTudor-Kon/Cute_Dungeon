@@ -58,7 +58,16 @@ const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S V
 let S = null; // starea jocului
 const cp = () => S.players[S.cur]; // jucătorul curent
 const handOf = (P) => P.hands[P.handZone]; // plăcile din mână (în modul Free, cele din zona aleasă)
-const drawZone = (P) => (S.mode.free ? P.handZone : P.zoneReached);
+const drawZone = (P) => P.handZone;
+// Tab-urile de zonă (toate modurile): fiecare zonă are mâna ei de 3 tiles. În modurile cu hartă pe zone, mâna se schimbă
+// singură după zona plăcii pe care stai (te întorci în zona 1 = mâna din zona 1). Poți apăsa tab-ul zonei următoare ca să iei tiles de acolo.
+function syncHandZone(P) {
+  if (S.mode.free) return;
+  const c = S.board.get(P.heroPos);
+  if (c && c.zone && c.zone !== P.handZone) { P.handZone = c.zone; P.selected = 0; }
+  fillHand(P);
+}
+const zoneTabOpen = (P, z) => S.mode.free || z <= P.zoneReached + 1;
 
 // ---------- Bonusuri ----------
 const BONUS = {
@@ -574,6 +583,7 @@ function placeTile(r, c) {
   hand.splice(P.selected, 1);
   hand.push(drawTile(P));
   P.selected = Math.min(P.selected, hand.length - 1);
+  syncHandZone(P);
   // Ce e pe placă: se vede pe hartă, iar jucătorul alege Fight / Explore sau Skip.
   let found = null;
   if (!S.mode.free) {
@@ -676,6 +686,7 @@ function walkTo(k) {
   const path = walkTargets(P).get(k);
   if (!path) return;
   P.heroPos = k;
+  syncHandZone(P);
   P.stepsLeft -= path.length;
   S.walkHover = null;
   log(`You walked ${path.length} step${path.length > 1 ? 's' : ''}.`);
@@ -715,6 +726,7 @@ function retraceTo(k) {
   const P = cp();
   if ((P.movesLeft <= 0 && !ADM.tele) || !retraceTargets(P).includes(k)) return;
   P.heroPos = k;
+  syncHandZone(P);
   P.retrace = false;
   if (ADM.tele) { ADM.tele = false; log('[admin] Teleported to an old tile (free).'); render(); return; }
   log('You went back to an old tile.');
@@ -725,6 +737,7 @@ function backToStart() {
   const P = cp();
   if (P.movesLeft <= 0 || P.heroPos === P.startPos) return;
   P.heroPos = P.startPos;
+  syncHandZone(P);
   P.retrace = false;
   log('You went back to your start.');
   afterMove();
@@ -1758,7 +1771,7 @@ function renderDecks() {
     const edge = layers > 1 ? `<i class="edge" style="height:${(layers - 1) * 2 + 8}px"></i>` : '';
     const top = layers ? `<b style="bottom:${(layers - 1) * 2}px;background-image:url(assets/tiles/${D.art}.jpg)"><span>${D.icon}</span></b>` : '';
     const cards = edge;
-    return `<div class="deck d${z}${S.mode.free && cp().handZone === z ? ' on' : ''}"><div class="stack">${cards}${top}</div><div class="dl">${D.name}<br><b>${left}/${d.total}</b></div></div>`;
+    return `<div class="deck d${z}${cp().handZone === z ? ' on' : ''}"><div class="stack">${cards}${top}</div><div class="dl">${D.name}<br><b>${left}/${d.total}</b></div></div>`;
   }).join('');
 }
 
@@ -1803,14 +1816,16 @@ function renderPanel() {
 
   // Tab-urile de zonă (modul Free): fiecare zonă are mâna ei de 3 tiles, păstrată când schimbi.
   const tabs = $('zone-tabs');
-  tabs.classList.toggle('hidden', !S.mode.free);
-  if (S.mode.free) {
+  tabs.classList.remove('hidden');
+  {
     tabs.innerHTML = '';
     [1, 2, 3].forEach((z) => {
       const b = document.createElement('button');
-      b.className = 'ztab' + (P.handZone === z ? ' on' : '');
+      const open = zoneTabOpen(P, z);
+      b.className = 'ztab' + (P.handZone === z ? ' on' : '') + (open ? '' : ' lock');
       b.style.setProperty('--zc', DECKS[z].color);
-      b.innerHTML = `Zone ${z}<small>${DECKS[z].name}</small>`;
+      b.innerHTML = `Zone ${z}<small>${open ? '' : '🔒 '}${DECKS[z].name}</small>`;
+      b.disabled = !open;
       b.onclick = () => { if (P.pending || P.rotating) return; P.handZone = z; P.selected = 0; fillHand(P); render(); };
       tabs.appendChild(b);
     });
@@ -1828,7 +1843,7 @@ function renderPanel() {
   });
   $('legend').textContent = S.mode.free
     ? 'Zone 1 = Forest, zone 2 = Mountain, zone 3 = Cave (bosses hide in it). Switch zones with the tabs above your tiles.'
-    : 'Zone 1 = the edge (Forest), zone 2 = the middle (Mountain), zone 3 = the center (Cave, with the Dragon).';
+    : 'Zone 1 = the edge (Forest), zone 2 = the middle (Mountain), zone 3 = the center (Cave, with the Dragon). Press the next zone to take its tiles; your tiles follow the zone you stand in.';
   renderStuck(P);
 }
 
@@ -2065,5 +2080,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
