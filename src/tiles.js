@@ -63,10 +63,10 @@ const mk = (list) => list.map(([key, name, power, mana]) => ({ key, name, power,
 export const MONSTERS = {
   1: mk([['bear', 'Bear', 4, 3], ['capra', 'Goat', 2, 2], ['driad', 'Dryad', 3, 2], ['elk', 'Elk', 3, 3], ['ember', 'Ember', 2, 1],
     ['fairy', 'Fairy', 1, 1], ['frogy', 'Frogy', 2, 1], ['mush', 'Mushroom', 4, 2], ['thief', 'Thief', 5, 3], ['wolf', 'Wolf', 6, 3]]),
-  2: mk([['dog', 'Dog', 6, 2], ['fox', 'Fox', 7, 3], ['frog', 'Frog', 5, 2], ['gryph', 'Gryphon', 9, 4], ['harpy', 'Harpy', 8, 3],
-    ['lizard', 'Lizard', 7, 2], ['pegasus', 'Pegasus', 10, 4], ['skelet', 'Skeleton', 9, 3], ['spider', 'Spider', 8, 4], ['troll', 'Troll', 11, 4]]),
-  3: mk([['bird', 'Bird', 8, 3], ['dragon', 'Dragon', 13, 5], ['golem', 'Golem', 11, 4], ['imp', 'Imp', 9, 3], ['medusa', 'Medusa', 10, 4],
-    ['minotaur', 'Minotaur', 12, 4], ['moth', 'Moth', 9, 4], ['siren', 'Siren', 11, 5], ['skull', 'Skull', 10, 3], ['vampire', 'Vampire', 12, 5]]),
+  2: mk([['dog', 'Dog', 6, 2], ['fox', 'Fox', 8, 3], ['frog', 'Frog', 6, 2], ['gryph', 'Gryphon', 10, 4], ['harpy', 'Harpy', 8, 3],
+    ['lizard', 'Lizard', 7, 2], ['pegasus', 'Pegasus', 10, 4], ['skelet', 'Skeleton', 9, 3], ['spider', 'Spider', 9, 4], ['troll', 'Troll', 11, 4]]),
+  3: mk([['bird', 'Bird', 9, 3], ['dragon', 'Dragon', 13, 5], ['golem', 'Golem', 11, 4], ['imp', 'Imp', 9, 3], ['medusa', 'Medusa', 10, 4],
+    ['minotaur', 'Minotaur', 12, 4], ['moth', 'Moth', 10, 4], ['siren', 'Siren', 11, 5], ['skull', 'Skull', 10, 3], ['vampire', 'Vampire', 12, 5]]),
 };
 // Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror). Mana 5, Putere 14-16.
 export const BOSSES = mk([['druid', 'Druid', 14, 5], ['fairy', 'Fairy', 14, 5], ['nosferatu', 'Nosferatu', 15, 5],

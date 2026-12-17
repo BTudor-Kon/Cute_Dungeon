@@ -1097,25 +1097,57 @@ const elIcon = (el) => (el === 'grass' ? LEAF : ELEMENTS[el].icon);
 const WHEEL_ORDER = { 1: ['fire', 'grass', 'water'], 2: ['fire', 'grass', 'water', 'rock', 'air'] };
 function elementWheel(zone, monEl) {
   const ring = WHEEL_ORDER[Math.min(zone, 2)];
-  const W = 260, cx = 130, cy = 118, R = 82, r = 23;
+  const W = 260, cx = 130, cy = 118, R = 84, r = 23;
   const pos = {};
   ring.forEach((el, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / ring.length; pos[el] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
   if (zone >= 3) { pos.light = [cx - 52, 268]; pos.dark = [cx + 52, 268]; }
-  const arrow = (a, b) => {
+  // Săgeată curbată, în culoarea elementului care atacă (stilul B), pe așezarea din A.
+  const arrow = (a, b, bend) => {
     if (!pos[a] || !pos[b]) return '';
     const [x1, y1] = pos[a], [x2, y2] = pos[b];
     const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
-    return `<line x1="${x1 + ux * (r + 3)}" y1="${y1 + uy * (r + 3)}" x2="${x2 - ux * (r + 7)}" y2="${y2 - uy * (r + 7)}" class="w-ar" marker-end="url(#wa)"/>`;
+    const sx = x1 + ux * (r + 3), sy = y1 + uy * (r + 3), ex = x2 - ux * (r + 8), ey = y2 - uy * (r + 8);
+    const mx = (sx + ex) / 2 - uy * bend, my = (sy + ey) / 2 + ux * bend;
+    return `<path d="M${sx} ${sy} Q${mx} ${my} ${ex} ${ey}" class="w-ar" stroke="${ELEMENTS[a].color}" marker-end="url(#wa-${a})"/>`;
   };
-  const pairs = [['fire', 'grass'], ['grass', 'water'], ['water', 'fire'], ['fire', 'air'], ['water', 'rock'], ['light', 'dark'], ['dark', 'light']];
+  const pairs = [['fire', 'grass', 14], ['grass', 'water', 14], ['water', 'fire', 10], ['fire', 'air', -14], ['water', 'rock', 14],
+    ['rock', 'fire', 10], ['air', 'grass', -10], ['light', 'dark', -14], ['dark', 'light', -14]];
+  const defs = Object.keys(pos).map((el) => `<marker id="wa-${el}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${ELEMENTS[el].color}"/></marker>`).join('');
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
       <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic">${elIcon(el)}</div></foreignObject></g>`).join('');
-  // Light ⇄ Dark: două săgeți paralele, ca să se vadă amândouă direcțiile.
-  const ld = zone >= 3 ? `<line x1="${cx - 26}" y1="262" x2="${cx + 22}" y2="262" class="w-ar" marker-end="url(#wa)"/><line x1="${cx + 26}" y1="274" x2="${cx - 22}" y2="274" class="w-ar" marker-end="url(#wa)"/>` : '';
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
-    <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs><marker id="wa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ffd36b"/></marker></defs>
-    ${pairs.slice(0, 5).map(([a, b]) => arrow(a, b)).join('')}${ld}${nodes}</svg>
-    <div class="w-l"><b>→</b> 2× damage · the other way ½</div></div>`;
+    <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs>${defs}</defs>
+    ${pairs.map(([a, b, k]) => arrow(a, b, k)).join('')}${nodes}</svg>
+    <div class="w-l"><b>→</b> 2× damage · the other way ½</div>
+    <button class="w-btn">📖 Element chart</button></div>`;
+}
+
+// Fereastra cu tabelul (ca la Pokémon): sus monstrul de acum (2x / normal / ½), dedesubt fiecare element al zonei
+// cu cine îi dă 2x (deasupra) și cine îi dă ½ (dedesubt, estompat). Mărime fixă.
+let CHART_FLIP = false, CHART_DARK = true;
+function elementChart(zone, monEl, unlocked = zone) {
+  const els = ZONE_ELEMENTS[zone];
+  const open = ZONE_ELEMENTS[Math.max(zone, unlocked)];
+  const ic = (el, cls = '') => `<span class="ec-ic ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
+  const by = (d, m) => els.filter((a) => elementMult(a, d) === m);
+  const line = (lab, cls, list) => `<div class="ec-line ${cls}"><span class="ec-lab">${lab}</span>${list.map((a) => ic(a, 'sm')).join('') || '<i>none</i>'}</div>`;
+  // Toate cele 7 elemente: sus cele 3 din zona 1, jos Air/Rock (zona 2) și Light/Dark (zona 3).
+  // Ce n-ai explorat încă are lacăt. Pe fiecare: Weak to (roșu, sus) = cine îi dă 2x; Strong vs (verde, jos) = cui îi dă el 2x.
+  const row = (list) => list.map((a) => ic(a, 'xs')).join('') || '<i>–</i>';
+  const names = (l) => l.map((e) => ELEMENTS[e].name).join(', ');
+  const zoneOf = (el) => (ZONE_ELEMENTS[1].includes(el) ? 1 : ZONE_ELEMENTS[2].includes(el) ? 2 : 3);
+  const cell = (d) => {
+    if (!open.includes(d)) return `<div class="ec-cell lock"><div class="ec-tag">&nbsp;</div><div class="ec-row"></div><span class="ec-ic big locked">🔒</span>
+      <div class="ec-name">???</div><div class="ec-row"></div><div class="ec-tag">Zone ${zoneOf(d)}</div></div>`;
+    const weak = `<div class="ec-tag dn">Weak to</div><div class="ec-row">${row(open.filter((a) => elementMult(a, d) === 2))}</div>`;
+    const strong = `<div class="ec-row">${row(open.filter((x) => elementMult(d, x) === 2))}</div><div class="ec-tag up">Strong vs</div>`;
+    return `<div class="ec-cell ${d === monEl ? 'mon' : ''}">${weak}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${strong}</div>`;
+  };
+  return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button><h3>Element chart</h3>
+    <div class="ec-wrap"><div class="ec-now">${ic(monEl, 'huge')}<div class="ec-name">${ELEMENTS[monEl].name} monster</div>
+      ${line('2× damage', 'ok', by(monEl, 2))}${line('Normal', 'eq', by(monEl, 1))}${line('½ damage', 'no', by(monEl, 0.5))}</div>
+    <div class="ec-grid"><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> ${names(open.filter((a) => elementMult(a, 'fire') === 2))} · <b class="g">strong vs</b> ${names(open.filter((x) => elementMult('fire', x) === 2))} (2× damage)</div>
+      <div class="ec-r">${ZONE_ELEMENTS[1].map(cell).join('')}</div><div class="ec-r">${['air', 'rock', 'light', 'dark'].map(cell).join('')}</div></div></div></div>`;
 }
 
 // ---------- Vrăji (17 Dec) ----------
@@ -1169,7 +1201,7 @@ function fight(m, bk = null) {
   const E = ELEMENTS[m.el];
   const bonus = dmgBonus(P);
   const F = { played: [], done: false };
-  // Poza horror la calitate mare (assets/monsters/hd, din originalele lui Tudor).
+  // Poza horror la calitate mare (assets/monsters/hd, din pozele originale PNG).
   const img = `assets/monsters/hd/${m.boss ? m.key : m.key + '_horror'}.webp`;
   // Lupta pe tot ecranul, ca la Slay the Spire: monstrul sus la mijloc, cărțile jucate dedesubt cu Attack în dreapta,
   // mâna jos, ieșită pe jumătate din ecran (hover o ridică).
@@ -1257,6 +1289,14 @@ function fight(m, bk = null) {
       ]);
     }
     render();
+  };
+  // Butonul Element chart deschide tabelul peste luptă; ✕ sau clic în afara lui îl închide.
+  const wb = document.querySelector('#modal-box .w-btn');
+  wb.onclick = () => {
+    const box = document.querySelector('#modal-box .sfight');
+    box.insertAdjacentHTML('beforeend', `<div class="ec-back">${elementChart(m.zone, m.el, P.zoneReached || m.zone)}</div>`);
+    const back = box.querySelector('.ec-back');
+    back.onclick = (e) => { if (e.target === back || e.target.classList.contains('ec-x')) back.remove(); };
   };
   draw();
   setButtons([['⚔️ Attack', cast]]);
@@ -1896,5 +1936,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
