@@ -979,8 +979,9 @@ function diceRow(groups, fixed, fixedLabel) {
   const tip = `<span class="tip">${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
       <span class="tl">➕ ${fixedLabel}: <b>${fixed}</b></span>
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
-  return `<div class="frow">${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
-    <span class="fb" title="${fixedLabel}">➕<b>${fixed}</b></span><span class="info-i">i${tip}</span></div>`;
+  // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
+  return `<div class="frow"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
+    <span class="fb" title="${fixedLabel}">➕<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
 function monsterHtml(m, horror, text) {

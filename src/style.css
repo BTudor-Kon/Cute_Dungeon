@@ -489,3 +489,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .side.mon .info-i .tip { left: -125px; transform: none; }
 .side.hero .info-i .tip { left: auto; right: -10px; transform: none; }
 .info-i .tip { width: 250px; }
+
+/* (i) mic, sus în dreapta parantezei; detaliile apar sub rând, nu peste poză. */
+.frow { gap: 8px; }
+.frow .par { font-size: 20px; font-weight: 300; opacity: .6; margin: 0 -4px; }
+.frow .info-i { width: 15px; height: 15px; font-size: 10px; align-self: flex-start; margin: -6px 0 0 -4px; }
+.side.mon .info-i .tip, .side.hero .info-i .tip { bottom: auto; top: 30px; }
