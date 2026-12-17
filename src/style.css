@@ -447,3 +447,19 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Lupta: poza monstrului întreagă (portret, nedecupată), aceeași înălțime ca poza personajului. */
 #modal-box .arena .side .monster-img, #modal-box .arena .side .hero-img-fight { height: 200px; width: auto; max-height: none; object-fit: contain; }
+
+/* Fereastra de luptă mai aerisită, cu iconițe. */
+#modal-box .arena.fight-a, #modal-box .arena.fight-b { gap: 34px; margin: 14px 0 6px; }
+#modal-box .arena .pic { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.fstat { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; font-size: 15px; }
+.fight-b .fstat { flex-direction: column; gap: 5px; }
+.fstat .fz { font-weight: bold; }
+.fstat .dl { display: inline-flex; align-items: center; gap: 4px; }
+.fstat .dl b { font-size: 16px; }
+.fstat .dl small { font-size: 11px; opacity: .5; letter-spacing: 1px; }
+.ic-die { width: 20px; height: 20px; }
+.frows { display: flex; flex-direction: column; gap: 8px; margin: 22px auto 4px; width: max-content; }
+.frows > div { display: flex; align-items: center; gap: 12px; }
+.frows .who { width: 70px; text-align: right; font-weight: bold; opacity: .7; }
+#modal-box .ftie { margin: 18px 0 4px; font-size: 14px; opacity: .75; }
+#modal-box .ftext { margin: 6px 0; }
