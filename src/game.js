@@ -1104,11 +1104,11 @@ const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
 // Cartea provizorie (până vine grafica): simbolul elementului, dmg mare, costul de mana în colț.
 // size: 'mini' (panou) sau 'big' (luptă). vs = elementul monstrului, ca să arate ×2 / ×½.
-function spellCardHtml(c, size, vs = null, extra = '') {
+function spellCardHtml(c, size, vs = null, extra = '', css = '') {
   const E = ELEMENTS[c.el];
   const m = vs ? elementMult(c.el, vs) : 1;
   const badge = m === 2 ? '<span class="sc-x up">×2</span>' : m === 0.5 ? '<span class="sc-x down">×½</span>' : '';
-  return `<div class="scard ${size}" style="--ec:${E.color}" title="${spellLabel(c)}" ${extra}>
+  return `<div class="scard ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}>
     <span class="sc-mana">${c.cost}</span><span class="sc-zone">${'•'.repeat(c.zone)}</span>
     <span class="sc-el">${E.icon}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
 }
@@ -1139,7 +1139,10 @@ function fight(m, bk = null) {
   const E = ELEMENTS[m.el];
   const bonus = dmgBonus(P);
   const F = { played: [], done: false };
-  const img = `assets/monsters/${m.boss ? m.key : m.key + '_horror'}.webp`;
+  // Poza horror la calitate mare (assets/monsters/hd, din originalele lui Tudor).
+  const img = `assets/monsters/hd/${m.boss ? m.key : m.key + '_horror'}.webp`;
+  // Lupta pe tot ecranul, ca la Slay the Spire: monstrul sus la mijloc, cărțile jucate dedesubt cu Attack în dreapta,
+  // mâna jos, ieșită pe jumătate din ecran (hover o ridică).
   $('modal-box').classList.add('wide');
   $('modal-box').innerHTML = `<div class="sfight">
     <h2>${ZONE_ICON[m.zone]} Zone ${m.zone}</h2>
@@ -1148,10 +1151,10 @@ function fight(m, bk = null) {
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsSvg()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
     <div class="sf-goal">Deal more than <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
-    <div class="sf-play"></div>
+    <div class="sf-mid"><div class="sf-play"></div><div class="buttons sf-btns"></div></div>
     <div class="sf-info"></div>
-    <div class="sf-hand"></div>
-    <div class="result"></div></div><div class="buttons"></div>`;
+    <div class="result"></div>
+    <div class="sf-hand"></div></div>`;
   const playEl = document.querySelector('#modal-box .sf-play'), handEl = document.querySelector('#modal-box .sf-hand');
   const infoEl = document.querySelector('#modal-box .sf-info');
   const manaUsed = () => F.played.reduce((a, i) => a + P.spells[i].cost, 0);
@@ -1171,14 +1174,15 @@ function fight(m, bk = null) {
     infoEl.innerHTML = `<span><i class="mdot"></i> Mana used <b>${manaUsed()}/${m.mana}</b></span>`
       + `<span>Cards <b>${F.played.length}/${MAX_CAST}</b></span>`
       + `<span class="${bonus ? '' : 'inv'}">${swordsSvg()} Bonus <b>+${bonus}</b></span>`;
-    // Mâna: toate vrăjile tale; cele jucate lasă un loc gol, cele prea scumpe sunt estompate.
-    const n = P.spells.length;
-    const over = Math.max(0, n * 104 - 8 - 840);
-    const ov = n > 1 ? Math.ceil(over / (n - 1)) : 0;
-    handEl.innerHTML = n ? P.spells.map((c, i) => (F.played.includes(i)
-      ? `<div class="scard big gone" style="margin-left:${i && ov ? -ov - 8 : 0}px"></div>`
-      : spellCardHtml(c, `big ${canPlay(i) ? 'can' : 'off'}`, m.el, `data-h="${i}" draggable="true" style="margin-left:${i && ov ? -ov - 8 : 0}px"`))).join('')
-      : '<div class="sf-empty">You have no spells.</div>';
+    // Mâna în evantai, jos pe ecran. Cărțile jucate pleacă din mână.
+    const left = P.spells.map((c, i) => i).filter((i) => !F.played.includes(i));
+    const n = left.length;
+    const step = Math.min(122, n > 1 ? 760 / (n - 1) : 0);
+    handEl.innerHTML = n ? left.map((i, k) => {
+      const off = k - (n - 1) / 2;
+      const st = `--x:${off * step}px;--r:${off * 4}deg;--y:${Math.abs(off) ** 2 * 5}px;z-index:${k + 1}`;
+      return spellCardHtml(P.spells[i], `big hc ${canPlay(i) ? 'can' : 'off'}`, m.el, `data-h="${i}" draggable="true"`, st);
+    }).join('') : (P.spells.length ? '' : '<div class="sf-empty">You have no spells.</div>');
     handEl.querySelectorAll('[data-h]').forEach((e) => {
       e.onclick = () => play(+e.dataset.h);
       e.ondragstart = (ev) => ev.dataTransfer.setData('text/plain', 'h' + e.dataset.h);

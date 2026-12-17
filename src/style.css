@@ -520,51 +520,57 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .frow .info-i { width: 8px; height: 8px; font-size: 6.7px; line-height: 9px; padding: 0; margin: -4px 0 0 0; text-indent: .2px; }
 .ic-sw { width: 22px; height: 22px; flex: none; vertical-align: middle; } .frow .sep { display: inline-block; font: 400 13px/1 Arial, sans-serif; color: rgba(60,40,20,.4); margin: 0 5px 0 2px; vertical-align: middle; }
 
-/* ===== Lupta cu vrăji (17 Dec): monstrul la mijloc, cărțile jucate, mâna jos. Totul cu mărime fixă. ===== */
-#modal-box.wide { width: 920px; }
-#modal-box .sfight { height: 720px; display: flex; flex-direction: column; align-items: center; overflow: visible; }
+/* ===== Lupta cu vrăji (17 Dec): pe tot ecranul, ca la Slay the Spire. Monstrul sus la mijloc, cărțile jucate
+   dedesubt (Attack în dreapta lor), mâna jos în evantai, pe jumătate în afara ecranului. Totul cu mărime fixă. ===== */
+#modal-box.wide { width: 100vw; height: 100vh; max-width: none; max-height: none; border: none; border-radius: 0; padding: 0; overflow: clip;
+  background: radial-gradient(ellipse at 50% 30%, rgba(60, 30, 20, .55), rgba(10, 6, 4, .92) 75%); color: #fff4dc; box-shadow: none; }
+#modal-box .sfight { position: relative; height: 100vh; display: flex; flex-direction: column; align-items: center; overflow: clip; padding-top: 14px; box-sizing: border-box; }
 #modal-box .sfight > * { flex: none; }
-#modal-box .sfight h2 { height: 32px; margin: 0 0 4px; }
-.sf-mon { position: relative; height: 200px; width: 200px; display: flex; justify-content: center; }
-#modal-box .sf-mon .monster-img { height: 200px; width: 200px; object-fit: contain; box-shadow: 0 0 22px var(--ec), 0 0 6px #a00; }
-.sf-el { position: absolute; right: -14px; bottom: -10px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--ec); background: #fff4dc !important; display: flex; align-items: center; justify-content: center; font-size: 21px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-.sf-name { height: 26px; line-height: 26px; margin-top: 10px; font-weight: bold; font-size: 18px; width: 600px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modal-box .sfight h2 { height: 32px; margin: 0 0 6px; color: #ffd36b; text-shadow: 0 2px 4px #000; }
+.sf-mon { position: relative; height: 400px; width: 302px; }
+#modal-box .sf-mon .monster-img { height: 400px; width: 302px; object-fit: cover; border-radius: 14px; border: 3px solid var(--ec); box-shadow: 0 0 36px var(--ec), 0 0 10px #a00; background: #2b2118; box-sizing: border-box; }
+.sf-el { position: absolute; right: -18px; bottom: -14px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--ec); background: #fff4dc; display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.sf-name { height: 28px; line-height: 28px; margin-top: 10px; font-weight: bold; font-size: 20px; width: 600px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 4px #000; }
 .sf-stats { height: 30px; display: flex; gap: 30px; align-items: center; font-size: 17px; }
 .sf-stats > span { display: inline-flex; align-items: center; gap: 6px; }
-.sf-stats b { font-size: 21px; }
+.sf-stats b { font-size: 22px; color: #ffd36b; }
 .mdot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #2f6fd6 60%, #173c80); border: 1px solid #10306a; vertical-align: middle; }
-.sf-goal { height: 22px; font-size: 14px; opacity: .8; width: 700px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sf-play { height: 142px; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border-radius: 12px; background: rgba(120, 80, 30, .1); width: 860px; box-sizing: border-box; }
-.sf-op { width: 14px; text-align: center; font-size: 20px; font-weight: bold; color: #6b4a22; }
-.sf-op.dim { opacity: .25; }
-.sf-total { width: 74px; text-align: center; font-size: 34px; font-weight: bold; color: #6b4a22; }
-.sf-total.ok { color: #1f7a2e; } .sf-total.no { color: #a11; }
-.sf-info { height: 26px; display: flex; gap: 26px; align-items: center; font-size: 14px; margin-top: 4px; }
+.sf-goal { height: 22px; font-size: 14px; opacity: .85; width: 700px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-mid { position: relative; width: 900px; height: 166px; margin-top: 8px; }
+.sf-play { height: 166px; width: 900px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border-radius: 14px; background: rgba(255, 230, 180, .08); border: 1px solid rgba(255, 220, 160, .18); box-sizing: border-box; }
+#modal-box .sf-btns { position: absolute; left: 920px; top: 0; height: 166px; width: 260px; margin: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; }
+#modal-box .sf-btns button { font-size: 20px; padding: 12px 26px; }
+.sf-op { width: 14px; text-align: center; font-size: 22px; font-weight: bold; color: #ffd36b; }
+.sf-op.dim { opacity: .2; }
+.sf-total { width: 74px; text-align: center; font-size: 38px; font-weight: bold; color: #fff4dc; }
+.sf-total.ok { color: #6be07a; } .sf-total.no { color: #ff6a5a; }
+.sf-info { height: 26px; display: flex; gap: 26px; align-items: center; font-size: 14px; margin-top: 6px; }
 .sf-info > span { display: inline-flex; align-items: center; gap: 5px; }
 .sf-info .inv { visibility: hidden; }
 .sf-info .ic-sw { width: 16px; height: 16px; }
-.sf-hand { height: 160px; width: 860px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; box-sizing: border-box; }
-.sf-hand { gap: 8px; }
-.sf-empty { align-self: center; opacity: .6; }
-#modal-box .sfight .result { height: 34px; margin-top: 6px; font-size: 19px; width: 860px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modal-box .sfight .result { height: 32px; min-height: 0; margin-top: 2px; font-size: 20px; width: 900px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 4px #000; }
+#modal-box .sfight .result.win { color: #6be07a; } #modal-box .sfight .result.lose { color: #ff6a5a; }
+/* Mâna: evantai jos, cărțile ies pe jumătate din ecran; hover o ridică întreagă. */
+.sf-hand { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; }
+.sf-hand .scard.hc { position: absolute; left: 50%; bottom: -40px; margin-left: -55px; transform: translateX(var(--x)) translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 120%; transition: transform .15s, box-shadow .15s; }
+.sf-hand .scard.hc.can { cursor: pointer; }
+.sf-hand .scard.hc:hover { transform: translateX(var(--x)) translateY(-70px) scale(1.18); z-index: 50 !important; box-shadow: 0 12px 28px rgba(0,0,0,.6); }
+.sf-hand .scard.hc.off { filter: grayscale(.8) brightness(.8); }
+.sf-empty { position: absolute; bottom: 30px; width: 100%; text-align: center; opacity: .6; }
 
 /* Cartea de vrajă provizorie: simbolul elementului, dmg mare, costul de mana în colț. */
 .scard { position: relative; box-sizing: border-box; border-radius: 9px; border: 3px solid var(--ec); background: linear-gradient(#fffaf0, #f1e2c2); color: #3a2210; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; }
-.scard.big { width: 96px; height: 130px; box-shadow: 0 3px 0 rgba(60,35,10,.35); transition: transform .15s; }
-.scard.big .sc-el { font-size: 34px; line-height: 1; }
-.scard.big .sc-dmg { font-size: 30px; font-weight: 900; line-height: 1.1; color: var(--ec); text-shadow: 0 1px 0 #fff; }
+.scard.big { width: 110px; height: 150px; box-shadow: 0 3px 0 rgba(60,35,10,.35); transition: transform .15s; }
+.scard.big .sc-el { font-size: 40px; line-height: 1; }
+.scard.big .sc-dmg { font-size: 36px; font-weight: 900; line-height: 1.1; color: var(--ec); text-shadow: 0 1px 0 #fff; }
 .scard.big .sc-name { font-size: 12px; font-weight: 700; opacity: .75; }
 .scard .sc-mana { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #2f6fd6 60%, #173c80); color: #fff; font: bold 13px/22px sans-serif; text-align: center; }
 .scard .sc-zone { position: absolute; right: 6px; top: 2px; font-size: 14px; letter-spacing: -1px; color: var(--ec); opacity: .7; }
 .scard .sc-x { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 8px; font: bold 12px/18px sans-serif; color: #fff; }
 .scard .sc-x.up { background: #2e9b3e; } .scard .sc-x.down { background: #b23a2a; }
-.sf-hand .scard.can { cursor: pointer; }
-.sf-hand .scard.can:hover { transform: translateY(-18px) scale(1.14); z-index: 5; box-shadow: 0 10px 20px rgba(0,0,0,.35); }
-.sf-hand .scard.off { filter: grayscale(.8); opacity: .5; }
-.sf-hand .scard.gone { border: 2px dashed rgba(120, 80, 30, .3); background: none; box-shadow: none; }
 .sf-play .scard[data-p] { cursor: pointer; }
 .sf-play .scard[data-p]:hover { transform: translateY(-4px); }
-.scard.big.ph { border: 2px dashed rgba(120, 80, 30, .3); background: none; box-shadow: none; }
+.scard.big.ph { border: 2px dashed rgba(255, 220, 160, .3); background: none; box-shadow: none; }
 /* În panou: cărți mici */
 .scard.mini { width: 38px; height: 54px; border-width: 2px; border-radius: 5px; }
 .scard.mini .sc-el { font-size: 15px; line-height: 1; margin-top: 6px; }
