@@ -723,3 +723,19 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-cost.inv { visibility: hidden; }
 #stuck-box .st-bolt { width: 13px; height: 13px; }
 #stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
+/* Consola de admin (~): mărime fixă, nimic nu sare */
+#admin-box { position: fixed; left: 14px; top: 64px; z-index: 9999; width: 300px; height: 296px; box-sizing: border-box; padding: 10px;
+  background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
+#admin-box.hidden { display: none; }
+#admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
+#admin-box .ad-h span { font-size: 11px; opacity: .6; color: #fff4dc; }
+#admin-box .ad-b { flex: none; height: 54px; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; cursor: pointer;
+  background: rgba(255, 230, 180, .08); border: 2px solid rgba(255, 220, 160, .25); border-radius: 9px; color: #fff4dc; }
+#admin-box .ad-b:hover { background: rgba(255, 230, 180, .16); }
+#admin-box .ad-b.on { border-color: #6fbf6f; background: rgba(111, 191, 111, .16); }
+#admin-box .ad-ic { flex: none; width: 28px; font-size: 22px; text-align: center; }
+#admin-box .ad-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+#admin-box .ad-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#admin-box .ad-t i { font-style: normal; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#admin-box .ad-on { flex: none; width: 26px; font-size: 11px; font-weight: bold; color: #9fe39f; text-align: right; }
+#admin-box .clear { border-color: rgba(229, 83, 43, .5); }

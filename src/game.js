@@ -629,12 +629,14 @@ function skipPending() {
 
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
+// Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
+const ADM = { tele: false, easy: false, die20: false };
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
     if (cell.owner !== P.idx || k === P.heroPos) continue;
     const [r, c] = parse(k);
-    if (DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && isFree(r + dr, c + dc))) out.push(k);
+    if (ADM.tele || DIRS.some(([dr, dc], d) => cell.roads[d] && inBounds(r + dr, c + dc) && isFree(r + dr, c + dc))) out.push(k);
   }
   return out;
 }
@@ -711,9 +713,10 @@ function drawWalkPath(P, path) {
 
 function retraceTo(k) {
   const P = cp();
-  if (P.movesLeft <= 0 || !retraceTargets(P).includes(k)) return;
+  if ((P.movesLeft <= 0 && !ADM.tele) || !retraceTargets(P).includes(k)) return;
   P.heroPos = k;
   P.retrace = false;
+  if (ADM.tele) { ADM.tele = false; log('[admin] Teleported to an old tile (free).'); render(); return; }
   log('You went back to an old tile.');
   afterMove();
 }
@@ -872,6 +875,7 @@ function openChest(zone) {
 // ---------- Zaruri ----------
 function playerDice(P) {
   const list = P.cls.dice.map((f) => ({ faces: f, kind: 'class' }));
+  if (ADM.die20) list.unshift({ faces: [20, 20, 20, 20, 20, 20], kind: 'pet' });
   P.pets.forEach(() => list.push({ faces: PET_DIE, kind: 'pet' }));
   for (let i = 0; i < count(P, 'die'); i++) list.push({ faces: PET_DIE, kind: 'pet' });
   return list;
@@ -1230,6 +1234,7 @@ function loseSpells(P) {
 // Vrăjile nu se consumă: după luptă se întorc în mână. bk = locul bossului pe hartă (doar la boss).
 function fight(m, bk = null) {
   const P = cp();
+  if (ADM.easy) m = { ...m, mana: 0 };
   const isBoss = bk !== null;
   if (!m.el) m.el = pick(ZONE_ELEMENTS[m.zone]);
   const E = ELEMENTS[m.el];
@@ -1875,6 +1880,7 @@ function stuckCards(bb, cards) {
     bb.appendChild(b);
   }
 }
+const SHOW_OLD_TILE = false; // cartonașul „Old tile” e ascuns (prea puternic); codul rămâne, teleportul e în consola de admin (~)
 function renderStuck(P) {
   const box = $('stuck-box');
   const active = canPlace(P);
@@ -1899,7 +1905,7 @@ function renderStuck(P) {
     { icon: ST_IC.drop, name: 'Drop tile', cost: free ? 0 : 1, off: !free && P.movesLeft < 1, fn: discardSelected,
       tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
     { icon: ST_IC.start, name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
-    { icon: ST_IC.old, name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } },
+    ...(SHOW_OLD_TILE ? [{ icon: ST_IC.old, name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } }] : []),
     { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate }]);
 }
 
@@ -1955,6 +1961,46 @@ function setButtons(buttons) {
 function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
+// ---------- Consola de admin (tasta ~) ----------
+function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
+function adminClear() {
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false;
+  if (S) { S.players.forEach((P) => { P.spells = P.spells.filter((c) => !c.admin); }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
+}
+function adminRender() {
+  const box = $('admin-box');
+  if (!box || box.classList.contains('hidden')) return;
+  const row = (id, ic, name, sub, on) => `<button class="ad-b${on ? ' on' : ''}" data-a="${id}"><span class="ad-ic">${ic}</span><span class="ad-t"><b>${name}</b><i>${sub}</i></span><span class="ad-on">${on ? 'ON' : ''}</span></button>`;
+  box.innerHTML = `<div class="ad-h"><b>Admin / test</b><span>~ to close</span></div>
+    ${row('tele', '🌀', 'Old tile Teleport', 'Click, then pick any of your tiles (free)', ADM.tele)}
+    ${row('easy', '⚔️', 'Easy fights', 'Monster mana 0 + a 20 dmg spell of every element', ADM.easy)}
+    ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
+    <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
+  box.querySelectorAll('.ad-b').forEach((b) => {
+    b.onclick = () => {
+      const a = b.dataset.a;
+      if (!S || S.over) return;
+      const P = cp();
+      if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
+      if (a === 'easy') {
+        ADM.easy = !ADM.easy;
+        S.players.forEach((Q) => { Q.spells = Q.spells.filter((c) => !c.admin); if (ADM.easy) Q.spells.push(...adminSpells()); });
+      }
+      if (a === 'die') ADM.die20 = !ADM.die20;
+      if (a === 'clear') adminClear();
+      render(); adminRender();
+    };
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '`' && e.key !== '~' && e.code !== 'Backquote') return;
+  if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  e.preventDefault();
+  let box = $('admin-box');
+  if (!box) { box = document.createElement('div'); box.id = 'admin-box'; box.className = 'hidden'; document.body.appendChild(box); }
+  box.classList.toggle('hidden');
+  adminRender();
+});
 document.addEventListener('keydown', (e) => {
   if (!S || S.over || !$('modal').classList.contains('hidden')) return;
   if (e.key === 'r' || e.key === 'R') rotateSelected();
@@ -2019,5 +2065,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, gainSpell, gainPet, render, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
