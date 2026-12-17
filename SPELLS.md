@@ -38,11 +38,14 @@ Pentru fiecare element al zonei:
 
 | Cost mana | Zona 1 (dmg × copii) | Zona 2 | Zona 3 |
 |---|---|---|---|
-| 0 | 1 × 4 | 1 × 2 | 2 × 1 |
-| 1 | 2 × 3 | 3 × 2 | 3 × 1 |
-| 2 | 3 × 2 | 4 × 1 | 5 × 1 |
+| 0 | 1 × 4 | 1 × 3 | 2 × 2 |
+| 1 | 2 × 3 | 3 × 3 | 3 × 3 |
+| 2 | 3 × 2 | 4 × 1 | 5 × 2 |
 | 3 | 5 × 1 | 6 × 1 | 7 × 1 |
-| **Total** | 30 cărți (3 × 10) | 30 (5 × 6) | 28 (7 × 4) |
+| **Pe element** | 10 | 8 | 8 |
+| **Total** | 30 cărți (3 × 10) | 40 (5 × 8) | 56 (7 × 8) |
+
+Minim 8 cărți din fiecare element în fiecare zonă = 2 pe jucător la 4 jucători.
 
 ## Monștri (Putere / Mana) și șansa de câștig
 
@@ -66,36 +69,36 @@ Mâna presupusă: zona 1 = 3 vrăji din zona 1; zona 2 = 2 din zona 1 + 3 din zo
 
 | Zona 2 | P | M | Șansă |
 |---|---|---|---|
-| Frog | 5 | 2 | 82% (38%) |
-| Dog | 6 | 2 | 68% (22%) |
-| Fox | 7 | 3 | 85% (28%) |
-| Lizard | 7 | 2 | 48% (10%) |
-| Harpy | 8 | 3 | 71% (21%) |
-| Spider | 8 | 4 | 87% (27%) |
-| Gryphon | 9 | 4 | 74% (17%) |
-| Skeleton | 9 | 3 | 56% (14%) |
-| Pegasus | 10 | 4 | 61% (14%) |
-| Troll | 11 | 4 | 51% (8%) |
-| **Media** | | | **68%** |
+| Frog | 5 | 2 | 84% (41%) |
+| Dog | 6 | 2 | 70% (21%) |
+| Fox | 7 | 3 | 84% (30%) |
+| Lizard | 7 | 2 | 54% (11%) |
+| Harpy | 8 | 3 | 69% (20%) |
+| Spider | 8 | 4 | 85% (28%) |
+| Gryphon | 9 | 4 | 73% (20%) |
+| Skeleton | 9 | 3 | 57% (17%) |
+| Pegasus | 10 | 4 | 60% (13%) |
+| Troll | 11 | 4 | 50% (9%) |
+| **Media** | | | **69%** |
 
 | Zona 3 | P | M | Șansă |
 |---|---|---|---|
-| Bird | 8 | 3 | 71% (53%) |
-| Imp | 9 | 3 | 57% (39%) |
-| Moth | 9 | 4 | 81% (55%) |
-| Medusa | 10 | 4 | 69% (47%) |
-| Skull | 10 | 3 | 46% (32%) |
-| Golem | 11 | 4 | 55% (33%) |
-| Siren | 11 | 5 | 70% (46%) |
-| Minotaur | 12 | 4 | 44% (29%) |
-| Vampire | 12 | 5 | 60% (39%) |
-| Dragon | 13 | 5 | 48% (30%) |
-| **Media** | | | **60%** |
+| Bird | 8 | 3 | 73% (50%) |
+| Imp | 9 | 3 | 59% (43%) |
+| Moth | 9 | 4 | 79% (56%) |
+| Medusa | 10 | 4 | 68% (45%) |
+| Skull | 10 | 3 | 47% (30%) |
+| Golem | 11 | 4 | 55% (37%) |
+| Siren | 11 | 5 | 69% (41%) |
+| Minotaur | 12 | 4 | 42% (28%) |
+| Vampire | 12 | 5 | 56% (34%) |
+| Dragon | 13 | 5 | 44% (28%) |
+| **Media** | | | **59%** |
 
 | Bossi | P | M | Șansă |
 |---|---|---|---|
-| Druid, Fairy | 14 | 5 | 39% |
-| Nosferatu, Warrior | 15 | 5 | 32% |
-| Werewolf, Witch | 16 | 5 | 24% |
+| Druid, Fairy | 14 | 5 | 36% |
+| Nosferatu, Warrior | 15 | 5 | 29% |
+| Werewolf, Witch | 16 | 5 | 20% |
 
 Ca la zaruri: zona 1 mai ușoară, zonele 2 și 3 mai grele. Calculul e în `tools/spells_odds.py`.

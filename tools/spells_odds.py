@@ -11,8 +11,8 @@ def mult(a,d):
     return 1
 # (cost,dmg,copies per element)
 DECK={1:[(0,1,4),(1,2,3),(2,3,2),(3,5,1)],
-      2:[(0,1,2),(1,3,2),(2,4,1),(3,6,1)],
-      3:[(0,2,1),(1,3,1),(2,5,1),(3,7,1)]}
+      2:[(0,1,3),(1,3,3),(2,4,1),(3,6,1)],
+      3:[(0,2,2),(1,3,3),(2,5,2),(3,7,1)]}
 ELS={1:E1,2:E2,3:E3}
 def deck(z): return [(e,c,d) for e in ELS[z] for c,d,n in DECK[z] for _ in range(n)]
 DK={z:deck(z) for z in (1,2,3)}

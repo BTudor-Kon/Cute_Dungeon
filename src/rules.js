@@ -88,11 +88,11 @@ export function elementMult(a, d) {
   return 1;
 }
 // Pachetele de vrăji, câte unul pe zonă. Pentru FIECARE element al zonei: [cost mana, dmg, câte copii].
-// Zona 1: 30 cărți (3 elemente x 10), zona 2: 30 (5 x 6), zona 3: 28 (7 x 4).
+// Minim 8 cărți pe element (2 pe jucător la 4 jucători). Zona 1: 30 (3 x 10), zona 2: 40 (5 x 8), zona 3: 56 (7 x 8).
 export const SPELL_DECKS = {
   1: [[0, 1, 4], [1, 2, 3], [2, 3, 2], [3, 5, 1]],
-  2: [[0, 1, 2], [1, 3, 2], [2, 4, 1], [3, 6, 1]],
-  3: [[0, 2, 1], [1, 3, 1], [2, 5, 1], [3, 7, 1]],
+  2: [[0, 1, 3], [1, 3, 3], [2, 4, 1], [3, 6, 1]],
+  3: [[0, 2, 2], [1, 3, 3], [2, 5, 2], [3, 7, 1]],
 };
 export const START_SPELLS = 3; // vrăji trase din pachetul zonei 1 la începutul jocului
 export const MAX_CAST = 6; // cel mult 6 cărți jucate într-o luptă
