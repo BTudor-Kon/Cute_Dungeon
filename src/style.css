@@ -669,3 +669,31 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-line { height: 68px; padding: 6px 10px; align-content: center; }
 /* Titlul „Element chart” deasupra coloanei cu elemente (centrat peste Grass) */
 .ec-wrap { height: 470px; } .ec-grid h3 { margin: 0; height: 26px; line-height: 26px; } .ec-now { padding-top: 22px; }
+/* Mâna plină: alegi ce arunci, ca în galeria telefonului */
+.drop-box { height: 560px; display: flex; flex-direction: column; align-items: center; }
+.drop-box > * { flex: none; }
+.drop-box h2 { margin: 2px 0 4px; height: 32px; }
+.drop-box .info { margin: 0 0 10px; height: 20px; }
+.drop-new { display: flex; align-items: center; gap: 14px; width: 300px; height: 156px; padding: 0 18px; box-sizing: border-box; border-radius: 12px; background: rgba(46,155,62,.12); border: 1px dashed #2e9b3e; }
+.drop-new .dn-l { font-weight: bold; color: #1f7a2e; width: 90px; text-align: right; }
+.drop-lab { margin: 12px 0 6px; height: 20px; font-size: 14px; }
+.drop-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-content: flex-start; width: 680px; height: 268px; padding-top: 6px; box-sizing: border-box; overflow: hidden; }
+.drop-grid.spell { gap: 8px; }
+.drop-grid .scard.big { width: 86px; height: 122px; }
+.drop-grid .scard.big .sc-el { font-size: 30px; } .drop-grid .scard.big .sc-dmg { font-size: 28px; }
+.pick { position: relative; cursor: pointer; border-radius: 12px; transition: transform .12s; }
+.pick:hover { transform: translateY(-3px); }
+.pick .tick { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.25); box-shadow: 0 1px 4px rgba(0,0,0,.5); box-sizing: border-box; }
+.pick.on .tick { background: #2f7fd6; border-color: #fff; }
+.pick.on .tick::after { content: '✓'; position: absolute; inset: 0; color: #fff; font: bold 14px/20px sans-serif; text-align: center; }
+.pick.on > :first-child { outline: 3px solid #2f7fd6; outline-offset: 2px; filter: brightness(.8); }
+.pick .scard .sc-zone { display: none; }
+.pcard { width: 120px; height: 160px; border-radius: 10px; overflow: hidden; background: #2b2118; border: 3px solid #b98a3a; box-sizing: border-box; display: flex; flex-direction: column; }
+.pcard img { width: 100%; height: 128px; object-fit: cover; display: block; }
+.pcard span { height: 26px; line-height: 26px; color: #fff4dc; font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop-new .pcard { height: 140px; } .drop-new .pcard img { height: 108px; }
+.drop-new .scard.big { width: 96px; height: 130px; }
+#modal-box .buttons .main-take { background: #2e7d3a; border-color: #bfe8c6; }
+#modal-box .buttons .main-take:disabled { opacity: .45; cursor: not-allowed; }
+#modal-box.dropw { width: 760px; height: 640px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
+#modal-box.dropw .buttons { margin-top: auto; height: 52px; }

@@ -775,6 +775,29 @@ function heal(where) {
 }
 
 // Alegi ce lași în urmă când nu mai ai loc (bonusuri sau monștri).
+// Mâna plină (vrăji sau monștri): textul sus, cartea nouă, apoi cărțile tale. Le selectezi ca pozele în galeria
+// telefonului (cerc sus în dreapta), câte vrei, apoi Discard & take. Fereastra are mărime fixă.
+const petCardHtml = (p) => `<div class="pcard"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.name}</span></div>`;
+function askDrop(title, kind, olds, newHtml, done) {
+  const word = kind === 'spell' ? 'spell' : 'monster';
+  showModal(`<div class="drop-box"><h2>${title}</h2>
+    <p class="info">No more room for the new ${word}. Choose what to drop.</p>
+    <div class="drop-new"><span class="dn-l">New ${word}</span>${newHtml}</div>
+    <div class="drop-lab">Your ${word}s · <b class="drop-n">0 selected</b></div>
+    <div class="drop-grid ${kind}">${olds.map((h, i) => `<div class="pick" data-i="${i}">${h}<span class="tick"></span></div>`).join('')}</div></div>`, []);
+  $('modal-box').classList.add('dropw');
+  const sel = new Set();
+  const go = (v) => { hideModal(); done(v); };
+  setButtons([['Don\'t take the new one', () => go(null)], ['Discard & take', () => sel.size && go([...sel].sort((a, b) => a - b))]]);
+  const btn = document.querySelectorAll('#modal-box .buttons button')[1];
+  btn.classList.add('main-take');
+  const upd = () => { btn.disabled = !sel.size; document.querySelector('#modal-box .drop-n').textContent = `${sel.size} selected`; };
+  document.querySelectorAll('#modal-box .pick').forEach((e) => {
+    e.onclick = () => { const i = +e.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); e.classList.toggle('on', sel.has(i)); upd(); };
+  });
+  upd();
+}
+
 function askKeep(title, olds, newLabel, done) {
   const btns = olds.map((o, i) => [`Drop: ${o}`, () => { hideModal(); done(i); }]);
   btns.push(['Don\'t take the new one', () => { hideModal(); done(-1); }]);
@@ -817,8 +840,8 @@ function gainPet(m, next) {
   const P = cp();
   const put = () => P.pets.push({ key: m.key, name: m.name });
   if (P.pets.length < P.petCap) { put(); return next(); }
-  askKeep('Monsters full', P.pets.map((p) => p.name), m.name, (i) => {
-    if (i >= 0) { log(`${P.pets[i].name} left, ${m.name} stays with you.`); P.pets.splice(i, 1); put(); }
+  askDrop('Monsters full', 'monster', P.pets.map(petCardHtml), petCardHtml(m), (sel) => {
+    if (sel) { log(`${sel.map((i) => P.pets[i].name).join(', ')} left, ${m.name} stays with you.`); P.pets = P.pets.filter((_, i) => !sel.includes(i)); put(); }
     else log(`You let ${m.name} go.`);
     next();
   });
@@ -1177,8 +1200,9 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
 
 function gainSpell(P, c, next) {
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
-  askKeep('Spells full', P.spells.map(spellLabel), spellLabel(c), (i) => {
-    if (i >= 0) { P.spells.splice(i, 1); P.spells.push(c); } else log('You left the new spell.');
+  askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
+    if (sel) { log(`You dropped ${sel.length} spell${sel.length > 1 ? 's' : ''} and took ${spellLabel(c)}.`); P.spells = P.spells.filter((_, i) => !sel.includes(i)); P.spells.push(c); }
+    else log('You left the new spell.');
     next();
   });
 }
@@ -1854,7 +1878,7 @@ function log(text) {
 
 // ---------- Fereastra modală ----------
 function showModal(html, buttons, wrap = false) {
-  $('modal-box').classList.remove('wide');
+  $('modal-box').classList.remove('wide', 'dropw');
   $('modal-box').innerHTML = html + `<div class="buttons${wrap ? ' wrap' : ''}"></div>`;
   setButtons(buttons);
   $('modal').classList.remove('hidden');
@@ -1869,7 +1893,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
+function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 document.addEventListener('keydown', (e) => {
@@ -1936,5 +1960,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, gainSpell, gainPet, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
