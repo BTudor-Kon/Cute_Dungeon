@@ -70,7 +70,7 @@ const BONUS = {
   spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 zone 1, +2 zone 2, +3 zone 3)' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
   revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
-  reroll: { icon: '🔄', name: 'Taming reroll', text: 'when taming fails, roll all dice again (2 times, then the card is used up)' },
+  reroll: { icon: '🎲', svg: '<svg class="ic-reroll" viewBox="0 0 32 32" width="1.15em" height="1.15em"><defs><mask id="rr-cut"><rect width="32" height="32" fill="#fff"/><rect x="6.4" y="6.4" width="19.2" height="19.2" rx="4.4" fill="#000" transform="rotate(-12 16 16)"/></mask></defs><g mask="url(#rr-cut)" fill="#5ab0ff"><path d="M3.6 13.5 A12.6 12.6 0 0 1 25.6 6.6" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M28.6 2.6 L27.9 10.6 L20.6 8.2 Z"/><path d="M28.4 18.5 A12.6 12.6 0 0 1 6.4 25.4" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M3.4 29.4 L4.1 21.4 L11.4 23.8 Z"/></g><g transform="rotate(-12 16 16)"><rect x="8.2" y="8.2" width="15.6" height="15.6" rx="3.4" fill="#fff" stroke="#3a2a1a" stroke-width="1.3"/><g fill="#3a2a1a"><circle cx="11.9" cy="11.9" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="20.1" cy="20.1" r="1.6"/></g></g></svg>', name: 'Taming reroll', text: 'when taming fails, roll all dice again (2 times, then the card is used up)' },
   shield: { icon: '🛡️', name: 'Shield', text: 'the next fight you lose costs no life (used once)' },
 };
 const RARITY = {
@@ -775,6 +775,29 @@ function heal(where) {
 }
 
 // Alegi ce lași în urmă când nu mai ai loc (bonusuri sau monștri).
+// Mâna plină (vrăji sau monștri): textul sus, cartea nouă, apoi cărțile tale. Le selectezi ca pozele în galeria
+// telefonului (cerc sus în dreapta), câte vrei, apoi Discard & take. Fereastra are mărime fixă.
+const petCardHtml = (p) => `<div class="pcard"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.name}</span></div>`;
+function askDrop(title, kind, olds, newHtml, done) {
+  const word = kind === 'spell' ? 'spell' : 'monster';
+  showModal(`<div class="drop-box"><h2>${title}</h2>
+    <p class="info">No more room for the new ${word}. Choose what to drop.</p>
+    <div class="drop-new"><span class="dn-l">New ${word}</span>${newHtml}</div>
+    <div class="drop-lab">Your ${word}s · <b class="drop-n">0 selected</b></div>
+    <div class="drop-grid ${kind}">${olds.map((h, i) => `<div class="pick" data-i="${i}">${h}<span class="tick"></span></div>`).join('')}</div></div>`, []);
+  $('modal-box').classList.add('dropw');
+  const sel = new Set();
+  const go = (v) => { hideModal(); done(v); };
+  setButtons([['Don\'t take the new one', () => go(null)], ['Discard & take', () => sel.size && go([...sel].sort((a, b) => a - b))]]);
+  const btn = document.querySelectorAll('#modal-box .buttons button')[1];
+  btn.classList.add('main-take');
+  const upd = () => { btn.disabled = !sel.size; document.querySelector('#modal-box .drop-n').textContent = `${sel.size} selected`; };
+  document.querySelectorAll('#modal-box .pick').forEach((e) => {
+    e.onclick = () => { const i = +e.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); e.classList.toggle('on', sel.has(i)); upd(); };
+  });
+  upd();
+}
+
 function askKeep(title, olds, newLabel, done) {
   const btns = olds.map((o, i) => [`Drop: ${o}`, () => { hideModal(); done(i); }]);
   btns.push(['Don\'t take the new one', () => { hideModal(); done(-1); }]);
@@ -817,8 +840,8 @@ function gainPet(m, next) {
   const P = cp();
   const put = () => P.pets.push({ key: m.key, name: m.name });
   if (P.pets.length < P.petCap) { put(); return next(); }
-  askKeep('Monsters full', P.pets.map((p) => p.name), m.name, (i) => {
-    if (i >= 0) { log(`${P.pets[i].name} left, ${m.name} stays with you.`); P.pets.splice(i, 1); put(); }
+  askDrop('Monsters full', 'monster', P.pets.map(petCardHtml), petCardHtml(m), (sel) => {
+    if (sel) { log(`${sel.map((i) => P.pets[i].name).join(', ')} left, ${m.name} stays with you.`); P.pets = P.pets.filter((_, i) => !sel.includes(i)); put(); }
     else log(`You let ${m.name} go.`);
     next();
   });
@@ -840,7 +863,7 @@ function openChest(zone) {
   const b = { type: entry.type, rar: entry.r };
   if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
   if (entry.type === 'reroll') b.uses = 2;
-  open('Chest!', `<b>${bonusLabel(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
+  open('Chest!', `<b>${BONUS[b.type].svg || BONUS[b.type].icon} ${bonusName(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
 // ---------- Zaruri ----------
@@ -1177,8 +1200,9 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
 
 function gainSpell(P, c, next) {
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
-  askKeep('Spells full', P.spells.map(spellLabel), spellLabel(c), (i) => {
-    if (i >= 0) { P.spells.splice(i, 1); P.spells.push(c); } else log('You left the new spell.');
+  askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
+    if (sel) { log(`You dropped ${sel.length} spell${sel.length > 1 ? 's' : ''} and took ${spellLabel(c)}.`); P.spells = P.spells.filter((_, i) => !sel.includes(i)); P.spells.push(c); }
+    else log('You left the new spell.');
     next();
   });
 }
@@ -1748,7 +1772,7 @@ function renderPanel() {
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
     items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
-    `<span class="si">${BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
+    `<span class="si">${BONUS[b.type].svg || BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
   document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
     `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
@@ -1854,7 +1878,7 @@ function log(text) {
 
 // ---------- Fereastra modală ----------
 function showModal(html, buttons, wrap = false) {
-  $('modal-box').classList.remove('wide');
+  $('modal-box').classList.remove('wide', 'dropw');
   $('modal-box').innerHTML = html + `<div class="buttons${wrap ? ' wrap' : ''}"></div>`;
   setButtons(buttons);
   $('modal').classList.remove('hidden');
@@ -1869,7 +1893,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
+function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 document.addEventListener('keydown', (e) => {
@@ -1936,5 +1960,5 @@ renderSelect();
 window.__cd = {
   get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, gainSpell, gainPet, render, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
