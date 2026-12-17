@@ -995,7 +995,7 @@ function bonusText(zone) {
 // zarurile clasei au culoarea jucătorului.
 const dieSvg = (fill, pip) => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;
 // Iconița pentru dmg fix / bonus: două săbii încrucișate (sabia din spate mai închisă, contur deschis între ele).
-const swordsSvg = () => { const sw = (rot, col) => `<g transform="rotate(${rot} 16 16)" fill="${col}" stroke="#fff3dc" stroke-width="2" stroke-linejoin="round" paint-order="stroke"><path d="M16 0.5 L18.5 4 V19 H13.5 V4 Z"/><rect x="10.5" y="19" width="11" height="1.8" rx="0.8"/><rect x="14.9" y="20.8" width="2.2" height="6.5"/><circle cx="16" cy="28.4" r="1.7"/></g>`; return `<svg class="ic-sw" viewBox="-8 -8 48 48" overflow="visible">${sw(-40, '#5b3fa6')}${sw(40, '#7a5cc0')}</svg>`; };
+const swordsSvg = () => { const sw = (rot, col) => `<g transform="rotate(${rot} 16 16)" fill="${col}" stroke="#fff3dc" stroke-linejoin="round" paint-order="stroke"><path stroke-width="2" d="M16 0.5 L18.5 4 V19 H13.5 V4 Z"/><rect stroke-width="2" x="10.5" y="19" width="11" height="1.8" rx="0.8"/><rect stroke-width="0.7" x="14.9" y="20.8" width="2.2" height="6.5"/><circle stroke-width="0.7" cx="16" cy="28.4" r="1.7"/></g>`; return `<svg class="ic-sw" viewBox="-1 -2 34 36" overflow="visible">${sw(-40, '#5b3fa6')}${sw(40, '#7a5cc0')}</svg>`; };
 const ZONE_ICON = { 1: '🌲', 2: '⛰️', 3: '💎' };
 // groups: [{ n, faces, fill, pip, label }]. Rândul: zarurile + numărul fix + (i) cu fețele, minim, maxim și media.
 function diceRow(groups, fixed, fixedLabel) {
@@ -1007,7 +1007,7 @@ function diceRow(groups, fixed, fixedLabel) {
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
   // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
   return `<div class="frow"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
-    <span class="fb" title="${fixedLabel}">${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
+    <span class="fb" title="${fixedLabel}"><i class="sep"></i>${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
 // Zarurile unui jucător pentru rândul din fereastra de luptă: ale clasei în culoarea lui, cele de la monștri albe.
