@@ -577,3 +577,13 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .scard.mini .sc-dmg { font-size: 14px; font-weight: 900; line-height: 1.1; color: var(--ec); }
 .scard.mini .sc-name, .scard.mini .sc-zone { display: none; }
 .scard.mini .sc-mana { width: 13px; height: 13px; font-size: 9px; line-height: 13px; left: 1px; top: 1px; }
+/* Frunza de la Grass și cercul cu elemente din dreapta monstrului */
+.ic-leaf { width: 1em; height: 1em; vertical-align: -0.1em; }
+.sf-wheel { position: absolute; left: calc(50% + 200px); top: 60px; width: 260px; height: 360px; text-align: center; }
+.sf-wheel .w-t { height: 22px; font-size: 14px; font-weight: bold; color: #ffd36b; letter-spacing: .5px; }
+.sf-wheel svg { display: block; }
+.sf-wheel .w-ar { stroke: #ffd36b; stroke-width: 2.2; opacity: .85; }
+.sf-wheel .w-n circle { fill: #fff4dc; stroke: var(--ec); stroke-width: 3; }
+.sf-wheel .w-n.mon circle { stroke-width: 5; filter: drop-shadow(0 0 6px var(--ec)); }
+.sf-wheel .w-ic { width: 28px; height: 28px; font-size: 20px; line-height: 28px; text-align: center; }
+.sf-wheel .w-l { height: 20px; font-size: 12px; opacity: .8; }

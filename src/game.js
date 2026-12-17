@@ -1088,6 +1088,36 @@ function tame(m) {
   });
 }
 
+// Iconița elementului în joc. Grass = o singură frunză (desen), restul emoji.
+const LEAF = '<svg class="ic-leaf" viewBox="0 0 24 24"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const elIcon = (el) => (el === 'grass' ? LEAF : ELEMENTS[el].icon);
+
+// Cercul cu elemente din dreapta monstrului: săgeata arată cine face 2x dmg cui.
+// Zona 1: 3 elemente, zona 2: 5, zona 3: aceleași 5 + Light și Dark separat, jos. Elementul monstrului e încercuit.
+const WHEEL_ORDER = { 1: ['fire', 'grass', 'water'], 2: ['fire', 'grass', 'water', 'rock', 'air'] };
+function elementWheel(zone, monEl) {
+  const ring = WHEEL_ORDER[Math.min(zone, 2)];
+  const W = 260, cx = 130, cy = 118, R = 82, r = 23;
+  const pos = {};
+  ring.forEach((el, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / ring.length; pos[el] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  if (zone >= 3) { pos.light = [cx - 52, 268]; pos.dark = [cx + 52, 268]; }
+  const arrow = (a, b) => {
+    if (!pos[a] || !pos[b]) return '';
+    const [x1, y1] = pos[a], [x2, y2] = pos[b];
+    const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    return `<line x1="${x1 + ux * (r + 3)}" y1="${y1 + uy * (r + 3)}" x2="${x2 - ux * (r + 7)}" y2="${y2 - uy * (r + 7)}" class="w-ar" marker-end="url(#wa)"/>`;
+  };
+  const pairs = [['fire', 'grass'], ['grass', 'water'], ['water', 'fire'], ['fire', 'air'], ['water', 'rock'], ['light', 'dark'], ['dark', 'light']];
+  const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
+      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic">${elIcon(el)}</div></foreignObject></g>`).join('');
+  // Light ⇄ Dark: două săgeți paralele, ca să se vadă amândouă direcțiile.
+  const ld = zone >= 3 ? `<line x1="${cx - 26}" y1="262" x2="${cx + 22}" y2="262" class="w-ar" marker-end="url(#wa)"/><line x1="${cx + 26}" y1="274" x2="${cx - 22}" y2="274" class="w-ar" marker-end="url(#wa)"/>` : '';
+  return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
+    <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs><marker id="wa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ffd36b"/></marker></defs>
+    ${pairs.slice(0, 5).map(([a, b]) => arrow(a, b)).join('')}${ld}${nodes}</svg>
+    <div class="w-l"><b>→</b> 2× damage · the other way ½</div></div>`;
+}
+
 // ---------- Vrăji (17 Dec) ----------
 // O vrajă = { el, cost, dmg, zone }. Trei pachete (zona 1 / 2 / 3); când un pachet se termină, se amestecă din nou.
 function drawSpell(zone) {
@@ -1110,7 +1140,7 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
   const badge = m === 2 ? '<span class="sc-x up">×2</span>' : m === 0.5 ? '<span class="sc-x down">×½</span>' : '';
   return `<div class="scard ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}>
     <span class="sc-mana">${c.cost}</span><span class="sc-zone">${'•'.repeat(c.zone)}</span>
-    <span class="sc-el">${E.icon}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
+    <span class="sc-el">${elIcon(c.el)}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
 }
 
 function gainSpell(P, c, next) {
@@ -1147,7 +1177,7 @@ function fight(m, bk = null) {
   $('modal-box').innerHTML = `<div class="sfight">
     <h2>${ZONE_ICON[m.zone]} Zone ${m.zone}</h2>
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
-      <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${E.icon}</span></div>
+      <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsSvg()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
     <div class="sf-goal">Deal more than <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
