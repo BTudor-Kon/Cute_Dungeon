@@ -762,3 +762,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #help-slot #stuck-box .st-n { height: 22px; font-size: 11.5px; }
 #help-slot #stuck-box .st-cost { height: 16px; font-size: 11px; }
 #help-slot { height: 129px; }
+#help-slot #stuck-box .st-t { display: flex; align-items: center; justify-content: center; text-align: center; -webkit-line-clamp: unset; color: #fff; }
