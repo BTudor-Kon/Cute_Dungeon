@@ -2,7 +2,7 @@ import random, itertools, sys
 E1=['fire','grass','water']; E2=E1+['air','rock']; E3=E2+['light','dark']
 # multiplicator atacator->apărător
 def mult(a,d):
-    strong={('fire','grass'),('grass','water'),('water','fire'),('fire','air'),('water','rock'),('light','dark'),('dark','light')}
+    strong={('fire','grass'),('grass','water'),('water','fire'),('fire','air'),('water','rock'),('rock','fire'),('air','grass'),('light','dark'),('dark','light')}
     weak={('fire','water'),('grass','fire'),('water','grass'),('grass','air'),('fire','rock')}
     if (a,d) in strong: return 2
     if (a,d) in weak: return .5

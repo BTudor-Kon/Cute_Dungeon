@@ -78,7 +78,7 @@ export const ZONE_ELEMENTS = {
   3: ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'],
 };
 // Cât dmg face o vrajă de elementul `a` unui monstru de elementul `d`: 2 = slăbiciune, 0.5 = rezistență, 1 = neutru.
-const STRONG = new Set(['fire>grass', 'grass>water', 'water>fire', 'fire>air', 'water>rock', 'light>dark', 'dark>light']);
+const STRONG = new Set(['fire>grass', 'grass>water', 'water>fire', 'fire>air', 'water>rock', 'rock>fire', 'air>grass', 'light>dark', 'dark>light']);
 const RESIST = new Set(['fire>water', 'grass>fire', 'water>grass', 'grass>air', 'fire>rock']);
 export function elementMult(a, d) {
   if (STRONG.has(`${a}>${d}`)) return 2;
