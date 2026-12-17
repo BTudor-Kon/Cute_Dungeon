@@ -297,7 +297,7 @@ function startGame(picks, modeId, startKind = 'middle') {
     players: picks.map((p, i) => {
       const cls = CLASSES[p.classKey];
       return {
-        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender, name: ((p.name || '').trim() || p.name).slice(0, 12),
+        idx: i, classKey: p.classKey, cls, ch: p.ch, gender: p.gender, name: ((p.name || '').trim() || p.ch.label).slice(0, 12),
         color: COLORS[i], side: mode.free ? sides[i] : null,
         img: `assets/characters/${p.ch[p.gender]}`,
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
@@ -994,6 +994,8 @@ function bonusText(zone) {
 // Iconițe mici pentru fereastra de luptă. Zarul monstrului și zarurile de la monștri îmblânziți sunt albe,
 // zarurile clasei au culoarea jucătorului.
 const dieSvg = (fill, pip) => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;
+// Iconița pentru dmg fix / bonus: două săbii încrucișate (sabia din spate mai închisă, contur deschis între ele).
+const swordsSvg = () => { const sw = (rot, col) => `<g transform="rotate(${rot} 16 16)" fill="${col}" stroke="#fff3dc" stroke-linejoin="round" paint-order="stroke"><path stroke-width="2" d="M16 0.5 L18.5 4 V19 H13.5 V4 Z"/><rect stroke-width="2" x="10.5" y="19" width="11" height="1.8" rx="0.8"/><rect stroke-width="0.7" x="14.9" y="20.8" width="2.2" height="6.5"/><circle stroke-width="0.7" cx="16" cy="28.4" r="1.7"/></g>`; return `<svg class="ic-sw" viewBox="-1 -2 34 36" overflow="visible">${sw(-40, '#5b3fa6')}${sw(40, '#7a5cc0')}</svg>`; };
 const ZONE_ICON = { 1: '🌲', 2: '⛰️', 3: '💎' };
 // groups: [{ n, faces, fill, pip, label }]. Rândul: zarurile + numărul fix + (i) cu fețele, minim, maxim și media.
 function diceRow(groups, fixed, fixedLabel) {
@@ -1001,11 +1003,11 @@ function diceRow(groups, fixed, fixedLabel) {
   const min = total((f) => Math.min(...f)), max = total((f) => Math.max(...f));
   const avg = total((f) => f.reduce((x, y) => x + y, 0) / f.length);
   const tip = `<span class="tip"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
-      <span class="tl">➕ ${fixedLabel}: <b>${fixed}</b></span>
+      <span class="tl">${swordsSvg()} ${fixedLabel}: <b>${fixed}</b></span>
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
   // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
   return `<div class="frow"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
-    <span class="fb" title="${fixedLabel}">➕<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
+    <span class="fb" title="${fixedLabel}"><span class="sep">+</span>${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
 // Zarurile unui jucător pentru rândul din fereastra de luptă: ale clasei în culoarea lui, cele de la monștri albe.
