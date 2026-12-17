@@ -791,3 +791,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #help-slot #stuck-box .st-t { height: 20px; }
 #help-slot #stuck-box .st-b { flex: none; height: 101px; align-items: center; }
 #help-slot #stuck-box .st-b { margin-top: -4px; height: 105px; }
+.ztab.lock { opacity: .4; cursor: not-allowed; }
+/* Tab-urile de zonă sunt acum în toate modurile: strâng puțin spațiile ca panoul să încapă fără scroll */
+#panel { padding: 12px 14px 8px; }
+#panel h3 { margin: 9px 0 5px; }
+#zone-tabs { margin-bottom: 6px; }
+.ztab { padding: 3px 4px; }
+#turn-info { margin-top: 6px; padding: 6px 8px; }
+#help-slot { margin-top: 12px; }
