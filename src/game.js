@@ -882,15 +882,16 @@ function comeInPeace() {
 }
 
 function pvpHtml(A, D, zone) {
-  const n = (X) => Math.min(playerDice(X).length, MAX_PLAYER_DICE);
-  return `<h2>Player ${A.idx + 1} vs Player ${D.idx + 1}</h2>
-    <div class="arena">
-      <div class="side mon"><img class="hero-img-fight" src="${D.img}" style="border-color:${D.color}"><div class="sd sd-m"></div></div>
+  // Același stil și aceeași mărime fixă ca lupta cu monștri: defenderul în stânga, atacatorul în dreapta.
+  const stat = (X) => `<div class="fstat"><span class="fz">P${X.idx + 1} · ${X.ch.label}</span>${diceRow(playerGroups(X), playerBonusIn(X, zone), 'bonus')}</div>`;
+  const img = (X) => `<img class="hero-img-fight" src="${X.img}" style="border-color:${X.color}">`;
+  return `<div class="fight"><h2>${ZONE_ICON[zone]} Zone ${zone}</h2>
+    <div class="arena fight-b">
+      <div class="side mon"><div class="pic">${img(D)}${stat(D)}</div><div class="sd sd-m"></div></div>
       <div class="vs">VS</div>
-      <div class="side hero"><div class="sd sd-p"></div><img class="hero-img-fight" src="${A.img}" style="border-color:${A.color}"></div>
+      <div class="side hero"><div class="sd sd-p"></div><div class="pic">${img(A)}${stat(A)}</div></div>
     </div>
-    <p class="info">Zone ${zone} · ${D.ch.label} has ${diceWord(n(D))}, you have ${diceWord(n(A))}. On a tie the defender wins.<br>
-    The loser loses 1 life.</p><div class="rolls"></div><div class="result"></div>`;
+    <p class="ftie">⚖️ On a tie the defender wins.</p><p class="ftext">Player ${A.idx + 1} attacks Player ${D.idx + 1}. The loser loses 1 life.</p><div class="rolls"></div><div class="result"></div></div>`;
 }
 
 function pvpFight() {
@@ -984,16 +985,22 @@ function diceRow(groups, fixed, fixedLabel) {
     <span class="fb" title="${fixedLabel}">➕<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
+// Zarurile unui jucător pentru rândul din fereastra de luptă: ale clasei în culoarea lui, cele de la monștri albe.
+function playerGroups(X) {
+  const all = playerDice(X).slice(0, MAX_PLAYER_DICE);
+  const own = all.filter((d) => d.kind === 'class'), pet = all.filter((d) => d.kind !== 'class');
+  const groups = [];
+  const byFaces = (list) => { const g = new Map(); list.forEach((d) => { const k = d.faces.join(''); g.set(k, { faces: d.faces, n: (g.get(k)?.n || 0) + 1 }); }); return [...g.values()]; };
+  byFaces(own).forEach((g) => groups.push({ ...g, fill: X.color, pip: '#fff', label: 'your dice' }));
+  byFaces(pet).forEach((g) => groups.push({ ...g, fill: '#fff', pip: '#3a2210', label: 'from monsters' }));
+  return groups;
+}
+const playerBonusIn = (X, zone) => Math.max(0, playerDice(X).length - MAX_PLAYER_DICE) * ZONES[zone - 1].playerBonus + dmgBonus(X);
+
 function monsterHtml(m, horror, text) {
   const P = cp();
-  const all = playerDice(P).slice(0, MAX_PLAYER_DICE);
-  const own = all.filter((d) => d.kind === 'class'), pet = all.filter((d) => d.kind !== 'class');
-  const pGroups = [];
-  const byFaces = (list) => { const g = new Map(); list.forEach((d) => { const k = d.faces.join(''); g.set(k, { faces: d.faces, n: (g.get(k)?.n || 0) + 1 }); }); return [...g.values()]; };
-  byFaces(own).forEach((g) => pGroups.push({ ...g, fill: P.color, pip: '#fff', label: 'your dice' }));
-  byFaces(pet).forEach((g) => pGroups.push({ ...g, fill: '#fff', pip: '#3a2210', label: 'from monsters' }));
-  const extra = Math.max(0, playerDice(P).length - MAX_PLAYER_DICE);
-  const pBonus = extra * ZONES[m.zone - 1].playerBonus + dmgBonus(P);
+  const pGroups = playerGroups(P);
+  const pBonus = playerBonusIn(P, m.zone);
   const monStat = `<div class="fstat"><span class="fz">${m.name}${horror ? ' (angry)' : ''}</span>
       ${diceRow([{ n: m.dice, faces: MONSTER_DIE, fill: '#fff', pip: '#3a2210', label: 'monster dice' }], m.fixed, 'fixed')}</div>`;
   const heroStat = `<div class="fstat"><span class="fz">${P.ch.label}</span>

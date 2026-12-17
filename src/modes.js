@@ -116,26 +116,37 @@ function casualModes(N) {
   const M = (N - 1) / 2, W = Math.round(2 * N / 13), size = N === GRID_N ? '13 x 13 map (65 cm)' : `${N} x ${N} map`;
   const DZ = diamondZones(N);
   const b3 = Math.round(N * 5 / 13), b2 = Math.round(N * 9 / 13); // Band: rândurile de sus = Peșteră, apoi Munte
+  // Pachetele de tiles: pe 13 x 13 rămân 60 / 40 / 30 (130). Pe hărți mai mari: cam 70% din pătrățelele fiecărei zone, rotunjit la 5.
+  const decksFor = (zoneAt) => {
+    if (N === GRID_N) return undefined;
+    const c = { 1: 0, 2: 0, 3: 0 };
+    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) c[zoneAt(r, q)]++;
+    const r5 = (x) => Math.round((0.7 * x) / 5) * 5;
+    return { 1: r5(c[1]), 2: r5(c[2]), 3: r5(c[3]) };
+  };
+  const zRings = (r, c) => { const k = Math.max(Math.abs(r - M), Math.abs(c - M)); return k > M - W ? 1 : k > M - 2 * W ? 2 : 3; };
+  const zDiamond = (r, c) => DZ[r][c];
+  const zBand = (r) => (r < b3 ? 3 : r < b2 ? 2 : 1);
   return {
     rings: {
       id: 'rings', name: 'Square', short: 'Square', casual: true,
       desc: `${size}, the zones are squares inside each other: the edge, then the middle, then the center with the Dragon. Start from the middle of each side.`,
       N, free: false,
-      zoneAt: (r, c) => { const k = Math.max(Math.abs(r - M), Math.abs(c - M)); return k > M - W ? 1 : k > M - 2 * W ? 2 : 3; },
+      zoneAt: zRings, decks: decksFor(zRings),
       starts: midStarts(N), bossAt: { r: M, c: M },
     },
     diamond: {
       id: 'diamond', name: 'Diamond', short: 'Diamond', casual: true,
       desc: `${size}, start from the corners. The zones grow as a diamond toward the center, and the center (zone 3) is bigger. The Dragon is in the middle.`,
       N, free: false,
-      zoneAt: (r, c) => DZ[r][c],
+      zoneAt: zDiamond, decks: decksFor(zDiamond),
       starts: cornerStarts(N), bossAt: { r: M, c: M },
     },
     band: {
       id: 'band', name: 'Band', short: 'Band', casual: true,
       desc: `${size} in 3 horizontal bands: the Forest at the bottom, the Mountain in the middle and the Cave at the top, with the Dragon at the top center. Everyone starts on the bottom row.`,
       N, free: false,
-      zoneAt: (r) => (r < b3 ? 3 : r < b2 ? 2 : 1),
+      zoneAt: zBand, decks: decksFor(zBand),
       bossAt: { r: 0, c: M },
       startsFor: (n) => BAND_COLS[n].map((c) => ({ r: N - 1, c: Math.round(c * (N - 1) / 12), tile: '2.4', rot: 0 })),
     },
