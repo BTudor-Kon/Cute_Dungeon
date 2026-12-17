@@ -1831,6 +1831,31 @@ function renderPanel() {
 // Când ești blocat: opțiunile apar ca 4 cartonașe fixe (icon, nume, cost în energie). Cele care nu merg acum rămân
 // pe loc, estompate, ca nimic să nu sară. Primul drop de tile pe tură e gratis, următoarele costă 1 energie.
 const BOLT = '<svg class="st-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+// Iconițe medievale pentru cartonașe: cerneală maro + auriu + roșu de ceară.
+const INK = '#4a2c14', GOLD = '#d9a441', WAX = '#a8322a';
+const ST_IC = {
+  // tile de pergament rupt în două
+  drop: `<svg viewBox="0 0 32 32"><path d="M5 6 L15 5 L13 11 L16 15 L13 21 L15 27 L5 27 Z" fill="#f1dfb4" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M18 6.5 L27 5.5 L27 27.5 L18 27 L20 21 L17 15.5 L20 11 Z" fill="#f1dfb4" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" transform="rotate(8 22 16)"/>
+    <path d="M7.5 10 H12 M7.5 14 H11 M7.5 18 H11.5" stroke="${INK}" stroke-width="1" opacity=".55"/></svg>`,
+  // turn de castel cu steag
+  start: `<svg viewBox="0 0 32 32"><path d="M16 2 V9" stroke="${INK}" stroke-width="1.6"/><path d="M16 2.5 L24 4.5 L16 7 Z" fill="${WAX}" stroke="${INK}" stroke-width="1"/>
+    <path d="M8 29 V13 H10.5 V10 H13 V13 H15 V10 H17 V13 H19 V10 H21.5 V13 H24 V29 Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M13.5 29 V23 A2.5 2.5 0 0 1 18.5 23 V29" fill="${INK}"/><rect x="11" y="16" width="2" height="3" fill="${INK}"/><rect x="19" y="16" width="2" height="3" fill="${INK}"/></svg>`,
+  // urme de pași pe drum înapoi
+  old: `<svg viewBox="0 0 32 32"><path d="M3 29 C9 25 10 18 15 15 S25 9 29 3" fill="none" stroke="${GOLD}" stroke-width="2.2" stroke-dasharray="2.6 2.6" stroke-linecap="round"/>
+    <g fill="${INK}"><path d="M6 22 C4 17 6 12 9.5 12 C12.5 12 12.5 16 11 19 C10 21 10 23 9 24.5 C8 26 6.6 25 6 22 Z"/><ellipse cx="9.8" cy="27.4" rx="2" ry="1.6"/>
+    <path d="M17 13.5 C16 9 18.5 4.5 22 5 C25 5.5 24.5 9.5 22.5 12 C21.2 13.6 20.8 15.6 19.6 16.8 C18.4 18 17.3 16 17 13.5 Z"/><ellipse cx="20.6" cy="20" rx="2" ry="1.6" transform="rotate(20 20.6 20)"/></g>
+    <path d="M23 27 H30 M23 27 L26 24 M23 27 L26 30" stroke="${WAX}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  // roză a vânturilor cu săgeată de rotire
+  rotate: `<svg viewBox="0 0 32 32"><path d="M27 16 A11 11 0 1 1 22.5 7.1" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M25.8 2.8 L24.6 9.6 L18.6 6.6 Z" fill="${INK}"/>
+    <path d="M16 8.5 L18 14 L23.5 16 L18 18 L16 23.5 L14 18 L8.5 16 L14 14 Z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="16" r="1.4" fill="${WAX}"/></svg>`,
+  // sigiliu de ceară cu bifă
+  done: `<svg viewBox="0 0 32 32"><path d="M16 3 L19 5.5 L23 5 L24 9 L27.5 11 L26 15 L27.5 19 L24 21 L23 25 L19 24.5 L16 27 L13 24.5 L9 25 L8 21 L4.5 19 L6 15 L4.5 11 L8 9 L9 5 L13 5.5 Z" fill="${WAX}" stroke="#6b1a14" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M10.5 15.5 L14.5 19.5 L21.5 11" fill="none" stroke="#ffe7b0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  // două săbii încrucișate în X roșu
+  cancel: `<svg viewBox="0 0 32 32"><path d="M7 7 L25 25 M25 7 L7 25" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M7 7 L25 25 M25 7 L7 25" stroke="${WAX}" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+};
 function stuckCards(bb, cards) {
   bb.innerHTML = '';
   for (let i = 0; i < 4; i++) {
@@ -1853,9 +1878,9 @@ function renderStuck(P) {
     box.classList.remove('hidden');
     box.innerHTML = '<div class="st-t">Rotate the tile you stand on, then press Done.</div><div class="st-b"></div>';
     stuckCards(box.querySelector('.st-b'), [
-      { icon: '⟳', name: 'Rotate', fn: rotateHere },
-      { icon: '✔', name: 'Done', cost: 1, fn: () => finishRotate(true) },
-      { icon: '✖', name: 'Cancel', fn: () => finishRotate(false) }]);
+      { icon: ST_IC.rotate, name: 'Rotate', fn: rotateHere },
+      { icon: ST_IC.done, name: 'Done', cost: 1, fn: () => finishRotate(true) },
+      { icon: ST_IC.cancel, name: 'Cancel', fn: () => finishRotate(false) }]);
     return;
   }
   const stuck = active && (S.testStuck || !anyMovePossible(P));
@@ -1863,15 +1888,15 @@ function renderStuck(P) {
   box.classList.remove('hidden');
   box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
-  if (P.retrace) { stuckCards(bb, [{ icon: '✖', name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
+  if (P.retrace) { stuckCards(bb, [{ icon: ST_IC.cancel, name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
   const free = !P.discardUsed;
   const noEnergy = P.movesLeft < 1;
   stuckCards(bb, [
-    { icon: '🗑️', name: 'Drop tile', cost: free ? 0 : 1, off: !free && P.movesLeft < 1, fn: discardSelected,
+    { icon: ST_IC.drop, name: 'Drop tile', cost: free ? 0 : 1, off: !free && P.movesLeft < 1, fn: discardSelected,
       tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
-    { icon: '🏠', name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
-    { icon: '↩️', name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } },
-    { icon: '⟳', name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate }]);
+    { icon: ST_IC.start, name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
+    { icon: ST_IC.old, name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } },
+    { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate }]);
 }
 
 function rotateSelected() {

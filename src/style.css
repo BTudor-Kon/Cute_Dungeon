@@ -722,3 +722,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-cost { height: 18px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 9px; background: #2e5a1f; color: #e7ffd9; font-weight: bold; font-size: 11.5px; }
 #stuck-box .st-cost.inv { visibility: hidden; }
 #stuck-box .st-bolt { width: 13px; height: 13px; }
+#stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
