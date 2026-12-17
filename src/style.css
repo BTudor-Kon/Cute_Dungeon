@@ -667,3 +667,5 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-now .ec-name { margin-bottom: 14px; }
 .ec-line { height: 70px; padding: 6px 10px 10px; gap: 6px 4px; }
 .ec-line { height: 68px; padding: 6px 10px; align-content: center; }
+/* Titlul „Element chart” deasupra coloanei cu elemente (centrat peste Grass) */
+.ec-wrap { height: 470px; } .ec-grid h3 { margin: 0; height: 26px; line-height: 26px; } .ec-now { padding-top: 22px; }

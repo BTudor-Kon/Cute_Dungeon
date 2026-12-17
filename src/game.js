@@ -1143,10 +1143,10 @@ function elementChart(zone, monEl, unlocked = zone) {
     const strong = `<div class="ec-row">${row(open.filter((x) => elementMult(d, x) === 2))}</div><div class="ec-tag up">Strong vs</div>`;
     return `<div class="ec-cell ${d === monEl ? 'mon' : ''}">${weak}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${strong}</div>`;
   };
-  return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button><h3>Element chart</h3>
+  return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button>
     <div class="ec-wrap"><div class="ec-now">${ic(monEl, 'huge')}<div class="ec-name">${ELEMENTS[monEl].name} monster</div>
       ${line('2× damage', 'ok', by(monEl, 2))}${line('Normal', 'eq', by(monEl, 1))}${line('½ damage', 'no', by(monEl, 0.5))}</div>
-    <div class="ec-grid"><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> ${names(open.filter((a) => elementMult(a, 'fire') === 2))} · <b class="g">strong vs</b> ${names(open.filter((x) => elementMult('fire', x) === 2))} (2× damage)</div>
+    <div class="ec-grid"><h3>Element chart</h3><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> ${names(open.filter((a) => elementMult(a, 'fire') === 2))} · <b class="g">strong vs</b> ${names(open.filter((x) => elementMult('fire', x) === 2))} (2× damage)</div>
       <div class="ec-r">${ZONE_ELEMENTS[1].map(cell).join('')}</div><div class="ec-r">${['air', 'rock', 'light', 'dark'].map(cell).join('')}</div></div></div></div>`;
 }
 
