@@ -427,3 +427,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .mode-sep { width: 2px; height: 126px; align-self: center; margin-top: 22px; background: #ffd36b; border-radius: 2px; box-shadow: 0 0 5px rgba(255, 211, 107, .5); }
 .start-row { justify-content: center; margin-top: 19.8px; }
 .start-row + #mode-desc { margin-top: 18.6px; }
+
+/* Textul de sub hărți: 50% mai mare, poziție fixă. Rândul Start e mereu rezervat, iar textul are înălțime fixă (max 3 rânduri), ca butonul Start să stea pe loc. */
+.start-row.ghost { visibility: hidden; }
+#mode-desc { font-size: 21px; line-height: 1.35; min-height: calc(3 * 1.35em); }
