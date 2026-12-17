@@ -507,6 +507,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .info-i .tip .c.tr { right: -6px; top: -6px; background-image: var(--c-tr); }
 .info-i .tip .c.bl { left: -6px; bottom: -6px; background-image: var(--c-bl); }
 .info-i .tip .c.br { right: -6px; bottom: -6px; background-image: var(--c-br); }
-html[data-corner="a"] { --c-tl: url(../assets/ui/corner-a-tl.svg); --c-tr: url(../assets/ui/corner-a-tr.svg); --c-bl: url(../assets/ui/corner-a-bl.svg); --c-br: url(../assets/ui/corner-a-br.svg); }
-html[data-corner="b"] { --c-tl: url(../assets/ui/corner-b-tl.svg); --c-tr: url(../assets/ui/corner-b-tr.svg); --c-bl: url(../assets/ui/corner-b-bl.svg); --c-br: url(../assets/ui/corner-b-br.svg); }
-html[data-corner="c"] { --c-tl: url(../assets/ui/corner-c-tl.svg); --c-tr: url(../assets/ui/corner-c-tr.svg); --c-bl: url(../assets/ui/corner-c-bl.svg); --c-br: url(../assets/ui/corner-c-br.svg); }
+:root { --c-tl: url(../assets/ui/corner-b-tl.svg); --c-tr: url(../assets/ui/corner-b-tr.svg); --c-bl: url(../assets/ui/corner-b-bl.svg); --c-br: url(../assets/ui/corner-b-br.svg); }
