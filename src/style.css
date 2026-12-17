@@ -473,3 +473,38 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box .fight .ftext { height: 2.6em; line-height: 1.3; overflow: hidden; flex: none; }
 #modal-box .fight .rolls { height: 100px; min-height: 0; overflow: hidden; flex: none; }
 #modal-box .fight .result { height: 64px; min-height: 0; overflow: hidden; flex: none; }
+
+/* Lupta v3: numele sub poză, apoi zarurile + numărul fix pe un rând, și (i) cu detalii la hover. */
+#modal-box .fight .fstat { height: 56px; overflow: visible; gap: 6px; }
+#modal-box .fight .fz { font-size: 16px; }
+.frow { display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; height: 24px; }
+.frow .fb b { margin-left: 2px; }
+.info-i { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #b98a3a; color: #fff; font: bold 12px/1 Georgia, serif; font-style: italic; cursor: help; }
+.info-i .tip { display: none; position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 20; width: 230px; padding: 10px 12px; border-radius: 10px; background: #3a2210; color: #fff4dc; font: 13px/1.4 sans-serif; font-style: normal; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.5); white-space: normal; flex-direction: column; gap: 5px; }
+.info-i:hover .tip { display: flex; }
+.info-i .tl { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.info-i .tl code { font-size: 12px; opacity: .85; }
+.info-i .tl.tot { border-top: 1px solid rgba(255,244,220,.25); padding-top: 5px; }
+/* Fereastra (i) se deschide spre interior, ca să nu fie tăiată de marginea ferestrei de luptă. */
+.side.mon .info-i .tip { left: -125px; transform: none; }
+.side.hero .info-i .tip { left: auto; right: -10px; transform: none; }
+.info-i .tip { width: 250px; }
+
+/* (i) mic, sus în dreapta parantezei; detaliile apar sub rând, nu peste poză. */
+.frow { gap: 8px; }
+.frow .par { font-size: 20px; font-weight: 300; opacity: .6; margin: 0 -4px; }
+.frow .info-i { width: 15px; height: 15px; font-size: 10px; align-self: flex-start; margin: -6px 0 0 -4px; }
+.side.mon .info-i .tip, .side.hero .info-i .tip { bottom: auto; top: 44px; }
+/* Detaliile (i): maro deschis spre galben, puțin transparent. (i): literă mai mare, cerc mai mic, galben mai aprins. */
+.info-i .tip { background: rgba(214, 170, 92, .9); color: #2e1a08; border: 1px solid rgba(120, 80, 20, .5); }
+.info-i .tip .tl.tot { border-top-color: rgba(60, 35, 10, .3); }
+.info-i .tip code { opacity: 1; }
+.frow .info-i { width: 13px; height: 13px; font-size: 13px; background: #f5b51f; color: #3a2210; margin: -7px 0 0 -4px; }
+/* Detaliile (i): colțuri drepte, galben nesaturat luminos, opac. Ornamente mici maro închis pe colțurile de AFARĂ ale casetei. */
+.info-i .tip { border-radius: 0; border: none; background: #f1dca4; color: #2e1a08; padding: 12px 16px; width: 290px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.info-i .tip .c { position: absolute; width: 30px; height: 30px; background-size: 30px 30px; pointer-events: none; }
+.info-i .tip .c.tl { left: -6px; top: -6px; background-image: var(--c-tl); }
+.info-i .tip .c.tr { right: -6px; top: -6px; background-image: var(--c-tr); }
+.info-i .tip .c.bl { left: -6px; bottom: -6px; background-image: var(--c-bl); }
+.info-i .tip .c.br { right: -6px; bottom: -6px; background-image: var(--c-br); }
+:root { --c-tl: url(../assets/ui/corner-b-tl.svg); --c-tr: url(../assets/ui/corner-b-tr.svg); --c-bl: url(../assets/ui/corner-b-bl.svg); --c-br: url(../assets/ui/corner-b-br.svg); }
