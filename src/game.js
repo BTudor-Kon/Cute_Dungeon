@@ -1514,7 +1514,11 @@ function fight(m, bk = null) {
     const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
     document.querySelector('#modal-box .sf-btns button')?.setAttribute('disabled', '');
     draw();
-    attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {}).then(() => { draw(); finish(); });
+    const willLose = total() <= m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
+    attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {})
+      // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave / Try again.
+      .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {}) : null)
+      .then(() => { draw(); finish(); });
   };
   const finish = () => {
     const t = total();
@@ -1541,7 +1545,6 @@ function fight(m, bk = null) {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
       if (sh >= 0) removeBonus(P, sh); else P.lives--;
-      if (!HEADLESS) loseFx(sh >= 0);
       P.lastFoe = m.name;
       fightLog(false, sh >= 0);
       res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
