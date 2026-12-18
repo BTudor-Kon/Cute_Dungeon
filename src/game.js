@@ -1396,12 +1396,17 @@ const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
 // Cartea provizorie (până vine grafica): simbolul elementului, dmg mare, costul de mana în colț.
 // size: 'mini' (panou) sau 'big' (luptă). vs = elementul monstrului, ca să arate ×2 / ×½.
+// Cu cât costă mai multă mana, cu atât poza e mai gri (0-1 mana: culori pline, 5 mana: aproape gri).
+function spellGrey(cost) {
+  const sat = [1, 1, .85, .65, .45, .25][Math.min(5, cost)], br = [1, 1, .98, .95, .92, .88][Math.min(5, cost)];
+  return sat < 1 ? `filter:saturate(${sat}) brightness(${br})` : '';
+}
 function spellCardHtml(c, size, vs = null, extra = '', css = '') {
   const E = ELEMENTS[c.el];
   const m = vs ? elementMult(c.el, vs) : 1;
   const badge = m === 2 ? '<span class="sc-x up">×2</span>' : m === 0.5 ? '<span class="sc-x down">×½</span>' : '';
   const img = spellImg(c);
-  if (img) return `<div class="scard img ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}><img src="assets/spells/${img}.webp" alt="" draggable="false">${badge}</div>`;
+  if (img) return `<div class="scard img ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}><img src="assets/spells/${img}.webp" alt="" draggable="false" style="${spellGrey(c.cost)}">${badge}</div>`;
   return `<div class="scard ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}>
     <span class="sc-mana">${c.cost}</span><span class="sc-zone">${'•'.repeat(c.zone)}</span>
     <span class="sc-el">${elIcon(c.el)}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
@@ -2242,14 +2247,22 @@ function adminRender() {
 // ---------- Bots (consola ~) ----------
 // Fereastra Bots: alegi harta, jucătorii, botul și câte partide; boții joacă într-un iframe ascuns
 // (tools/sim/browser.mjs, încărcat doar când apeși Run) și aici apar cifrele. Mărime fixă, nimic nu sare.
-const BOTS = { open: false, map: 'rings', size: 'physical', players: 1, bot: 'smart', games: 50, running: false, stop: false, done: 0, text: '' };
+const BOTS = { open: false, map: 'rings', size: 'physical', start: 'middle', players: 1, bot: 'smart', games: 50, running: false, stop: false, done: 0, text: '' };
 const BOT_OPTS = [
   ['map', 'Map', [['rings', 'Square'], ['diamond', 'Diamond'], ['band', 'Band'], ['random', 'Random'], ['free', 'Free for all']]],
-  ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]],
+  ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]], // Square/Diamond/Band
+  ['start', 'Start', [['middle', 'Middle'], ['corner', 'Corner'], ['random', 'Random']]], // doar Random map
   ['players', 'Players', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]],
   ['bot', 'Bot', [['simple', 'Simple'], ['smart', 'Smart']]],
   ['games', 'Games', [[20, '20'], [50, '50'], [100, '100'], [200, '200']]],
 ];
+// Rândul 2 are loc fix: Size (Square/Diamond/Band), Start (Random), sau gol invizibil (Free for all).
+function botsSizeRow(dis) {
+  const k = BOTS.map === 'random' ? 'start' : BOTS.map === 'free' ? null : 'size';
+  if (!k) return '<div class="bb-row" style="visibility:hidden"><span class="bb-l">Size</span></div>';
+  const [, label, opts] = BOT_OPTS.find((o) => o[0] === k);
+  return `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`;
+}
 function botsRender() {
   let box = $('bots-box');
   if (!box) { box = document.createElement('div'); box.id = 'bots-box'; document.body.appendChild(box); }
@@ -2258,7 +2271,9 @@ function botsRender() {
   const dis = BOTS.running ? ' disabled' : '';
   const pct = BOTS.games ? Math.round((100 * BOTS.done) / BOTS.games) : 0;
   box.innerHTML = `<div class="bb-h"><b>🤖 Bots</b><span>balance test, your game is not touched</span><button class="bb-x" title="Close">✕</button></div>
-    ${BOT_OPTS.map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
+    ${BOT_OPTS.map(([k, label, opts]) => k === 'size' || k === 'start' ? null : [k, label, opts]).filter(Boolean).slice(0, 1).map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
+    ${botsSizeRow(dis)}
+    ${BOT_OPTS.filter(([k]) => !['map', 'size', 'start'].includes(k)).map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
     <div class="bb-run"><button class="bb-go${BOTS.running ? ' stop' : ''}">${BOTS.running ? '■ Stop' : '▶ Run'}</button>
       <div class="bb-bar"><i style="width:${pct}%"></i><span>${BOTS.running || BOTS.done ? `Game ${BOTS.done} / ${BOTS.games}` : 'Not started'}</span></div></div>
     <pre class="bb-out">${BOTS.text ? BOTS.text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) : 'Press Run. The numbers show up here.'}</pre>`;
