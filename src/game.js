@@ -2110,7 +2110,16 @@ function stuckCards(bb, cards) {
     bb.appendChild(b);
   }
 }
-const SHOW_OLD_TILE = false; // cartonașul „Old tile” e ascuns (prea puternic); codul rămâne, teleportul e în consola de admin (~)
+// „Old tile” (mergi pe o placă veche de-a ta) apare doar când ești blocat de tot: nu mai există niciun loc liber
+// lângă placa pe care stai, niciun loc liber pe drumurile la care poți ajunge mergând și nici lângă start.
+// Locul cartonașului e rezervat mereu (invizibil), ca nimic să nu se mute.
+const hasRoomAt = (k) => {
+  const c = S.board.get(k);
+  if (!c) return false;
+  const [r, q] = parse(k);
+  return DIRS.some(([dr, dc], d) => c.roads[d] && inBounds(r + dr, q + dc) && isFree(r + dr, q + dc));
+};
+const fullyStuck = (P) => !P.forced && !hasRoomAt(P.heroPos) && !hasRoomAt(P.startPos) && ![...walkTargets(P).keys()].some(hasRoomAt);
 function renderStuck(P) {
   const box = $('stuck-box');
   const active = canPlace(P);
@@ -2135,8 +2144,8 @@ function renderStuck(P) {
     { icon: ST_IC.drop, name: 'Drop tile', cost: free ? 0 : 1, off: !free && P.movesLeft < 1, fn: discardSelected,
       tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
     { icon: ST_IC.start, name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
-    ...(SHOW_OLD_TILE ? [{ icon: ST_IC.old, name: 'Old tile', cost: 1, off: P.forced || noEnergy || !retraceTargets(P).length, fn: () => { P.retrace = true; render(); } }] : []),
-    { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate }]);
+    { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate },
+    fullyStuck(P) ? { icon: ST_IC.old, name: 'Old tile', cost: 1, off: noEnergy || !retraceTargets(P).length, tip: 'You are completely stuck: go back to one of your old tiles that still has room', fn: () => { P.retrace = true; render(); } } : null]);
 }
 
 function rotateSelected() {
@@ -2373,7 +2382,7 @@ addEventListener('pagehide', () => {
 
 // Pentru teste din consolă.
 window.__cd = {
-  get state() { return S; }, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
+  get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

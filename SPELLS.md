@@ -61,14 +61,14 @@ Mâna presupusă: zona 1 = 3 vrăji din zona 1; zona 2 = 2 din zona 1 + 3 din zo
 |---|---|---|---|
 | Ember | 2 | 1 | 65% |
 | Fairy | 2 | 1 | 67% |
-| Goat | 3 | 2 | 75% |
-| Elk | 4 | 3 | 75% |
+| Goat | 4 | 2 | 56% |
+| Elk | 5 | 3 | 56% |
 | Dryad | 4 | 2 | 55% |
 | Frogy | 4 | 2 | 55% |
-| Mushroom | 4 | 2 | 54% |
-| Bear | 5 | 3 | 56% |
-| Thief | 5 | 3 | 57% |
-| Wolf | 6 | 3 | 43% |
+| Mushroom | 5 | 2 | 36% |
+| Bear | 6 | 3 | 43% |
+| Thief | 6 | 3 | 43% |
+| Wolf | 7 | 3 | 29% |
 | **Media** | | | **60%** |
 
 | Zona 2 | P | M | Șansă |

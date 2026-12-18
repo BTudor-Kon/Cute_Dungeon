@@ -30,7 +30,7 @@ export function summarize(games, o) {
   out.push(`Boss beaten (game over) in ${pct(finished.length, n)} of games (max ${o.maxTurns} turns). Average turns when beaten: ${avg(finished.map((g) => g.turns)).toFixed(1)}`);
   const stuck = games.reduce((a, g) => a + g.players.reduce((x, p) => x + (p.stuck || 0), 0), 0);
   const stuckGames = games.filter((g) => g.players.some((p) => p.stuck)).length;
-  out.push(`Completely stuck (a person would have no button to press; the bot used the hidden Old tile move): ${stuck} times, in ${pct(stuckGames, n)} of games`);
+  out.push(`Completely stuck (the Old tile card shows up; the bot used it): ${stuck} times, in ${pct(stuckGames, n)} of games`);
   const errs = games.filter((g) => g.err).length;
   if (errs) out.push(`Errors in ${errs} games`);
   out.push('\nBy class (share of players with a boss trophy, lives lost, times knocked out, zone reached):');

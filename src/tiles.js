@@ -61,8 +61,8 @@ export function rotate(roads, r) {
 // Șansele de câștig (calculate, nu jucate) sunt în SPELLS.md.
 const mk = (list) => list.map(([key, name, power, mana]) => ({ key, name, power, mana }));
 export const MONSTERS = {
-  1: mk([['bear', 'Bear', 5, 3], ['capra', 'Goat', 3, 2], ['driad', 'Dryad', 4, 2], ['elk', 'Elk', 4, 3], ['ember', 'Ember', 2, 1],
-    ['fairy', 'Fairy', 2, 1], ['frogy', 'Frogy', 4, 2], ['mush', 'Mushroom', 4, 2], ['thief', 'Thief', 5, 3], ['wolf', 'Wolf', 6, 3]]),
+  1: mk([['bear', 'Bear', 6, 3], ['capra', 'Goat', 4, 2], ['driad', 'Dryad', 4, 2], ['elk', 'Elk', 5, 3], ['ember', 'Ember', 2, 1],
+    ['fairy', 'Fairy', 2, 1], ['frogy', 'Frogy', 4, 2], ['mush', 'Mushroom', 5, 2], ['thief', 'Thief', 6, 3], ['wolf', 'Wolf', 7, 3]]),
   2: mk([['dog', 'Dog', 7, 3], ['fox', 'Fox', 7, 3], ['frog', 'Frog', 8, 3], ['gryph', 'Gryphon', 11, 5], ['harpy', 'Harpy', 9, 4],
     ['lizard', 'Lizard', 9, 3], ['pegasus', 'Pegasus', 11, 5], ['skelet', 'Skeleton', 11, 4], ['spider', 'Spider', 11, 5], ['troll', 'Troll', 13, 5]]),
   3: mk([['bird', 'Bird', 10, 4], ['dragon', 'Dragon', 14, 6], ['golem', 'Golem', 13, 5], ['imp', 'Imp', 10, 4], ['medusa', 'Medusa', 12, 6],
