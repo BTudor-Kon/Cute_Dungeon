@@ -33,6 +33,8 @@ Free for all nu e încă suportat (tura 0 cu săgeți).
 
 ## Cum funcționează
 
+- `run.mjs` împarte partidele în grupuri de 8 și le joacă în procese separate (`worker.mjs`), 3 în paralel (`--workers`), apoi adună cifrele.
+
 - `harness.mjs` pornește pagina în jsdom, setează `__CD_HEADLESS` (jocul sare peste desenat),
   rulează animațiile pe loc și înlocuiește `Math.random` cu un generator cu sămânță:
   aceeași sămânță = exact aceeași partidă.

@@ -2,59 +2,32 @@
 // Exemplu: node tools/sim/run.mjs --map diamond --players 2 --games 200 --bot smart
 // Opțiuni: --map rings|diamond|band|random  --size physical|digital  --start middle|corner|random (doar Random)
 //          --players 1-4  --games N  --bot simple|smart  --classes ABC (ce clase iau jucătorii, pe rând)
-//          --seed N  --maxTurns N  --json fișier.json
-import { loadGame, reseed } from './harness.mjs';
-import { makeBot } from './bots.mjs';
+//          --seed N  --maxTurns N  --json fișier.json  --workers N
+//          --workers N (câte procese în paralel, implicit 3)
+import { fork } from 'child_process';
 import fs from 'fs';
-import crypto from 'crypto';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((a) => { const [k, ...v] = a.trim().split(/\s+/); return [k, v.join(' ') || true]; }));
+const argv = process.argv.slice(2);
+const args = Object.fromEntries(argv.join(' ').split('--').filter(Boolean).map((a) => { const [k, ...v] = a.trim().split(/\s+/); return [k, v.join(' ') || true]; }));
 const MAP = args.map || 'rings', SIZE = args.size || 'physical', START = args.start || 'middle';
 const NP = +(args.players || 1), GAMES = +(args.games || 50), BOT = args.bot || 'smart';
-const SEED = +(args.seed || 1), MAX_TURNS = +(args.maxTurns || 200);
-const CLASS_CYCLE = (args.classes || 'ABC').split('');
+const MAX_TURNS = +(args.maxTurns || 200), WORKERS = +(args.workers || 3), CHUNK = 8;
 if (MAP === 'free') { console.error('Free for all is not supported by the bots yet (turn 0 arrows).'); process.exit(1); }
 
-const G = await loadGame({ headless: !args.draw });
-const { cd, CLASSES, events } = G;
-const bot = makeBot(BOT);
-
-const games = [];
+const WORKER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'worker.mjs');
 const t0 = Date.now();
-for (let g = 0; g < GAMES; g++) {
-  reseed(SEED * 100003 + g);
-  events.length = 0;
-  if (G.modalOpen()) G.$('#modal').classList.add('hidden');
-  // Clasele se rotesc de la o partidă la alta, ca fiecare clasă să joace la fel de des.
-  const picks = Array.from({ length: NP }, (_, i) => {
-    const ck = CLASS_CYCLE[(g + i) % CLASS_CYCLE.length];
-    const ch = CLASSES[ck].characters[(g + i) % 2];
-    return { classKey: ck, ch, gender: 'female', name: ch.label };
-  });
-  cd.SEL.size = SIZE;
-  cd.startGame(picks, MAP, START);
-  G.drain();
-  let steps = 0, err = null;
-  try {
-    while (steps++ < 200000) {
-      G.drain();
-      const S = cd.state;
-      if (S.over && !G.modalOpen()) break;
-      if (S.turn > MAX_TURNS) break;
-      if (!bot.act(G)) break;
-    }
-    G.drain();
-  } catch (e) { err = e.message; }
-  const S = cd.state;
-  games.push({
-    seed: SEED * 100003 + g, won: !!S.over, turns: S.turn, steps, err,
-    players: S.players.map((P) => ({ cls: P.classKey, trophies: P.trophies, lives: P.lives, zone: P.zoneReached, spells: P.spells.length, pets: P.pets.length,
-      bonuses: P.bonuses.map((b) => b.type), st: P.st ? { ...P.st, tameZ: undefined } : {} })),
-    events: events.slice(),
-    hash: crypto.createHash('md5').update(JSON.stringify(events.map(({ duration_s, think_avg_s, think_max_s, ...e }) => e))).digest('hex').slice(0, 10),
-  });
-  if (err) console.error(`game ${g}: ${err}`);
-}
+const chunks = [];
+for (let a = 0; a < GAMES; a += CHUNK) chunks.push([a, Math.min(GAMES, a + CHUNK)]);
+const results = [];
+const runChunk = ([a, b]) => new Promise((res, rej) => {
+  const p = fork(WORKER, [...argv, '--from', String(a), '--to', String(b)], { execArgv: ['--expose-gc', '--max-old-space-size=1500'] });
+  p.on('message', (m) => { results[a] = m; });
+  p.on('exit', (code) => (results[a] ? res() : rej(new Error(`worker ${a}-${b} exited with ${code}`))));
+});
+await Promise.all(Array.from({ length: WORKERS }, async () => { while (chunks.length) await runChunk(chunks.shift()); }));
+const games = results.filter(Boolean).flat();
 const secs = (Date.now() - t0) / 1000;
 
 // ---------- Cifrele ----------
