@@ -10,7 +10,7 @@ Coloane fixe: Time, Version, Session (id partidă), Event, `visit` (id vizită �
 
 | Eveniment | Detalii |
 |---|---|
-| game_start | mod, mărime, start, nr. jucători, clase, personaje, vrăjile de start |
+| game_start | mod, mărime, start, nr. jucători, clase, personaje, vrăjile de start, mărimea ecranului, click-urile din meniu |
 | tame | jucător, clasă, personaj, zonă, monstru, zaruri monstru/jucător, totaluri, reușit, încercarea (1 = din prima) |
 | spell_gain | vraja primită, câte ai, dacă mâna era plină |
 | spell_fight | monstru/boss, element, Power, Mana, vrăjile jucate, dmg, câștigat, încercarea, scut |
@@ -20,6 +20,6 @@ Coloane fixe: Time, Version, Session (id partidă), Event, `visit` (id vizită �
 | zone_change | ai trecut în altă zonă |
 | pvp / pvp_peace | atac (cu totaluri, cine a câștigat) sau „Come in peace" |
 | knocked_out / revive | cine te-a doborât, vrăji pierdute |
-| game_end | win / quit / left, ture, durata în secunde, bossi |
+| game_end | win / quit / left, ture, durata în secunde, bossi, de câte ori s-a încheiat tura automat (cronometru), nr. de click-uri și lista butoanelor apăsate (pe context: menu / board / fight / popup) |
 | player_end | rezumat pe jucător: vrăji ținute și folosite pe element + favorit, % îmblânzire pe zonă și din prima, lupte câștigate din prima, PvP vs pace, plăci puse, cutii, bossi, vieți pierdute, ture până la boss |
 | visit_end | cât a stat în pagină, câte partide a început/terminat |

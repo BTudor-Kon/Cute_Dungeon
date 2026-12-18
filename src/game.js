@@ -55,6 +55,29 @@ const T = (ev, d) => {
   if (S && S.cheated) return;
   track(ev, d);
 };
+// Pe ce apasă jucătorii (UX): numărăm click-urile pe butoane, pe context (meniu / tablă / fereastră / luptă).
+let UI = {}, MENU_UI = {};
+function uiContext() {
+  if (!$('select-screen').classList.contains('hidden')) return 'menu';
+  if (!$('modal').classList.contains('hidden')) return document.querySelector('#modal-box .sfight') ? 'fight' : 'popup';
+  return 'board';
+}
+addEventListener('click', (e) => {
+  const el = e.target.closest && e.target.closest('button, .scard.hc, .zt, #zone-tabs *, .deck, .tile-card, #hand > *');
+  if (!el) return;
+  let label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\(\d+\)/g, '').replace(/\s+/g, ' ').trim();
+  if (el.matches('.scard.hc')) label = 'Spell card (hand)';
+  else if (el.closest('#hand')) label = 'Tile in hand';
+  else if (el.closest('#zone-tabs')) label = 'Zone tab';
+  else if (el.closest('.deck')) label = 'Deck';
+  if (!label) label = el.id || el.className || 'button';
+  label = label.slice(0, 26);
+  const ctx = uiContext();
+  const bag = ctx === 'menu' ? MENU_UI : UI;
+  bag[`${ctx}: ${label}`] = (bag[`${ctx}: ${label}`] || 0) + 1;
+}, true);
+const topClicks = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} x${v}`).join(' | ');
+
 const stOf = (P) => P.st || (P.st = {
   tiles: 0, chests: 0, skips: 0, tameAtt: 0, tameWin: 0, tameFirst: 0, tameZ: { 1: [0, 0], 2: [0, 0], 3: [0, 0] },
   fights: 0, fightWins: 0, fightFirst: 0, cards: 0, casts: {}, pvpAtt: 0, pvpWon: 0, pvpDef: 0, pvpPeace: 0,
@@ -70,7 +93,7 @@ function endReport(result) {
   if (!S || S.reported) return;
   S.reported = true;
   GAMES_END++;
-  T('game_end', { result, mode: S.mode.name, size: SEL.size, players: S.n, turns: S.turn, duration_s: Math.round((Date.now() - S.t0) / 1000), bosses: S.bossesDefeated, bosses_needed: S.bossNeed });
+  T('game_end', { result, mode: S.mode.name, size: SEL.size, players: S.n, turns: S.turn, duration_s: Math.round((Date.now() - S.t0) / 1000), bosses: S.bossesDefeated, bosses_needed: S.bossNeed, auto_end_turns: S.autoEnds || 0, clicks: Object.values(UI).reduce((a, b) => a + b, 0), button_clicks: topClicks(UI) });
   S.players.forEach((P) => {
     const k = stOf(P), kept = tally(P.spells.map((c) => c.el));
     T('player_end', {
@@ -374,8 +397,10 @@ function startGame(picks, modeId, startKind = 'middle') {
   S.spellDecks = {};
   S.players.forEach((P) => { for (let i = 0; i < START_SPELLS; i++) P.spells.push(drawSpell(1)); });
   S.t0 = Date.now(); GAMES++; newGameId();
+  const menuClicks = topClicks(MENU_UI); MENU_UI = {}; UI = {};
   T('game_start', {
     mode: mode.name, size: mode.free ? '' : SEL.size, start: startKind, players: n, classes: picks.map((x) => x.classKey), chars: picks.map((x) => x.ch.label),
+    screen: `${innerWidth}x${innerHeight}`, menu_clicks: menuClicks,
     start_spells: S.players.map((P) => `P${P.idx + 1}: ${P.spells.map(sl).join(' | ')}`),
   });
   $('select-screen').classList.add('hidden');
@@ -1479,7 +1504,7 @@ function startEndTimer() {
   S.timer = { left: END_TURN_SECONDS };
   S.timer.id = setInterval(() => {
     S.timer.left--;
-    if (S.timer.left <= 0) endTurnNow(); else renderSteps();
+    if (S.timer.left <= 0) { S.autoEnds = (S.autoEnds || 0) + 1; endTurnNow(); } else renderSteps();
   }, 1000);
 }
 
