@@ -1206,11 +1206,15 @@ function drawSpell(zone) {
   let d = S.spellDecks[zone];
   if (!d || !d.length) {
     d = [];
-    for (const el of ZONE_ELEMENTS[zone]) for (const [cost, dmg, n] of SPELL_DECKS[zone]) for (let i = 0; i < n; i++) d.push({ el, cost, dmg, zone });
+    for (const el of ZONE_ELEMENTS[zone]) for (const [cost, dmg, n] of SPELL_DECKS[zone]) for (let i = 0; i < n; i++) d.push({ el, cost, dmg, zone, pic: spellPic(cost, dmg, i + zone) });
     S.spellDecks[zone] = shuffle(d);
   }
   return { ...d.pop() };
 }
+// Poza cărții (assets/spells/<element>_<n>.webp) după (mana, dmg); Dark are două poze pentru 1 mana / 2 dmg.
+const SPELL_PICS = { '0,1': ['0', '1'], '1,2': ['2'], '1,3': ['3'], '2,3': ['4'], '2,4': ['5'], '3,4': ['6'], '3,5': ['7'], '4,6': ['8', '9'], '5,8': ['10'] };
+function spellPic(cost, dmg, k) { const l = SPELL_PICS[`${cost},${dmg}`]; return l ? l[k % l.length] : null; }
+const spellImg = (c) => (c.pic ? (c.el === 'dark' && c.pic === '2' ? `dark_2${'ab'[c.zone % 2]}` : `${c.el}_${c.pic}`) : null);
 const spellLabel = (c) => `${ELEMENTS[c.el].icon} ${ELEMENTS[c.el].name} ${c.dmg} dmg, ${c.cost} mana`;
 const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
@@ -1220,6 +1224,8 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
   const E = ELEMENTS[c.el];
   const m = vs ? elementMult(c.el, vs) : 1;
   const badge = m === 2 ? '<span class="sc-x up">×2</span>' : m === 0.5 ? '<span class="sc-x down">×½</span>' : '';
+  const img = spellImg(c);
+  if (img) return `<div class="scard img ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}><img src="assets/spells/${img}.webp" alt="" draggable="false">${badge}</div>`;
   return `<div class="scard ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}>
     <span class="sc-mana">${c.cost}</span><span class="sc-zone">${'•'.repeat(c.zone)}</span>
     <span class="sc-el">${elIcon(c.el)}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
