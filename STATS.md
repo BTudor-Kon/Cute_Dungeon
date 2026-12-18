@@ -21,5 +21,6 @@ Coloane fixe: Time, Version, Session (id partidă), Event, `visit` (id vizită �
 | pvp / pvp_peace | atac (cu totaluri, cine a câștigat) sau „Come in peace" |
 | knocked_out / revive | cine te-a doborât, vrăji pierdute |
 | game_end | win / quit / left, ture, durata în secunde, bossi, de câte ori s-a încheiat tura automat (cronometru), nr. de click-uri și lista butoanelor apăsate (pe context: menu / board / fight / popup) |
-| player_end | rezumat pe jucător: vrăji ținute și folosite pe element + favorit, % îmblânzire pe zonă și din prima, lupte câștigate din prima, PvP vs pace, plăci puse, cutii, bossi, vieți pierdute, ture până la boss |
+| player_end | rezumat pe jucător: vrăji ținute și folosite pe element + favorit, % îmblânzire pe zonă și din prima, lupte câștigate din prima, PvP vs pace, plăci puse, cutii, bossi, vieți pierdute, ture până la boss, cât gândește înainte de prima acțiune dintr-o tură (medie și maxim) |
+| drop | când mâna e plină: ce a luat și ce a aruncat (vrăji, bonusuri sau monștri) |
 | visit_end | cât a stat în pagină, câte partide a început/terminat |

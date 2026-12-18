@@ -63,6 +63,11 @@ function uiContext() {
   return 'board';
 }
 addEventListener('click', (e) => {
+  if (S && !S.over && !S.setup && S.turnT && !S.turnActed && !$('game-screen').classList.contains('hidden')) {
+    S.turnActed = true;
+    const k = stOf(cp()), sec = (Date.now() - S.turnT) / 1000;
+    k.thinkN = (k.thinkN || 0) + 1; k.thinkSum = (k.thinkSum || 0) + sec; k.thinkMax = Math.max(k.thinkMax || 0, sec);
+  }
   const el = e.target.closest && e.target.closest('button, .scard.hc, .zt, #zone-tabs *, .deck, .tile-card, #hand > *');
   if (!el) return;
   let label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\(\d+\)/g, '').replace(/\s+/g, ' ').trim();
@@ -107,6 +112,7 @@ function endReport(result) {
       fights: k.fights, fight_wins: k.fightWins, fight_first_try_wins: k.fightFirst,
       pvp_attacks: k.pvpAtt, pvp_won: k.pvpWon, pvp_defended: k.pvpDef, pvp_peace: k.pvpPeace,
       lives_lost: k.lifeLost, deaths: k.deaths, trophies: P.trophies,
+      think_avg_s: k.thinkN ? k.thinkSum / k.thinkN : '', think_max_s: k.thinkMax || '', turns_played: k.thinkN || 0,
     });
   });
 }
@@ -926,6 +932,7 @@ function gainBonus(b, next) {
   const put = () => { P.bonuses.push(b); applyGain(P, b); log(`Bonus: ${bonusLabel(b)}.`); };
   if (P.bonuses.length < P.bonusCap) { put(); return next(); }
   askKeep('Bonuses full', P.bonuses.map(bonusLabel), bonusLabel(b), (i) => {
+    T('drop', { ...who(P), kind: 'bonus', took_new: i >= 0, new_item: bonusName(b), dropped: i >= 0 ? bonusName(P.bonuses[i]) : '' });
     if (i >= 0) { removeBonus(P, i); put(); } else log('You left the new bonus.');
     next();
   });
@@ -936,6 +943,7 @@ function gainPet(m, next) {
   const put = () => P.pets.push({ key: m.key, name: m.name });
   if (P.pets.length < P.petCap) { put(); return next(); }
   askDrop('Monsters full', 'monster', P.pets.map(petCardHtml), petCardHtml(m), (sel) => {
+    T('drop', { ...who(P), kind: 'monster', took_new: !!sel, new_item: m.name, dropped: sel ? sel.map((i) => P.pets[i].name) : [] });
     if (sel) { log(`${sel.map((i) => P.pets[i].name).join(', ')} left, ${m.name} stays with you.`); P.pets = P.pets.filter((_, i) => !sel.includes(i)); put(); }
     else log(`You let ${m.name} go.`);
     next();
@@ -1325,6 +1333,7 @@ function gainSpell(P, c, next) {
   T('spell_gain', { ...who(P), spell: sl(c), spell_el: c.el, have: P.spells.length, cap: spellCap(P), full: P.spells.length >= spellCap(P) });
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
   askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
+    T('drop', { ...who(P), kind: 'spell', took_new: !!sel, new_item: sl(c), dropped: sel ? sel.map((i) => sl(P.spells[i])) : [] });
     if (sel) { log(`You dropped ${sel.length} spell${sel.length > 1 ? 's' : ''} and took ${spellLabel(c)}.`); P.spells = P.spells.filter((_, i) => !sel.includes(i)); P.spells.push(c); }
     else log('You left the new spell.');
     next();
@@ -1532,6 +1541,7 @@ function afterMove() {
 // Începutul turei: în loc de fereastră mare, un cerc cu personajul și o săgeată deasupra plăcii pe care stă (3 secunde).
 function showTurnModal() {
   const P = cp();
+  S.turnT = Date.now(); S.turnActed = false;
   S.cue = { p: P.idx, t: Date.now() };
   const mine = S.cue;
   setTimeout(() => { if (S && S.cue === mine) { S.cue = null; renderBoard(); } }, 1500);
@@ -1554,6 +1564,7 @@ function nextPlayer() {
     break;
   }
   if (S.n > 1 && S.cur !== prev) showTurnModal();
+  else { S.turnT = Date.now(); S.turnActed = false; }
 }
 
 function knockedOut() {
