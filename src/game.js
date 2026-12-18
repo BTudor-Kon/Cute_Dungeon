@@ -1524,7 +1524,7 @@ function fight(m, bk = null) {
     draw();
     const willLose = total() <= m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
     attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {})
-      // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave / Try again.
+      // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave.
       .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {}) : null)
       .then(() => { draw(); finish(); });
   };
@@ -1562,9 +1562,9 @@ function fight(m, bk = null) {
       log((used.length ? `You cast ${used.length} spell${used.length > 1 ? 's' : ''}, ${fmt(t)} dmg. ` : '')
         + (sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`));
       if (P.lives <= 0) setButtons([['Continue', () => { hideModal(); knockedOut(); }]]);
+      // Fără Try again (18 Dec): îți vezi damage-ul și poți aranja cărțile cum vrei, deci o reîncercare nu ar fi un risc.
       else setButtons([
         ['Leave ➜', () => { bump(P, 'leave'); T('choice', { ...who(P), kind: 'leave', monster: m.name, boss: isBoss }); hideModal(); render(); afterMove(); }],
-        ['↻ Try again', () => { bump(P, 'again'); T('choice', { ...who(P), kind: 'fight_again', monster: m.name, boss: isBoss }); fight(m, bk); }, 'small', 'Fight again (risk a life)'],
       ]);
     }
     render();
