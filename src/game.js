@@ -2291,8 +2291,10 @@ function wireHoverPop(rowId, build) {
     let h = $('hover-pop');
     if (!h) { h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h); }
     h.innerHTML = `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
-    const r = slot.getBoundingClientRect();
-    h.style.top = `${Math.max(8, Math.min(innerHeight - 460, r.top + r.height / 2 - 226))}px`;
+    // Un singur loc fix pentru ambele: la mijloc între rândul Tamed monsters și rândul Spells.
+    const a = $('pet-row').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
+    const mid = (a.top + a.height / 2 + c.top + c.height / 2) / 2;
+    h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
     h.classList.remove('hidden');
   });
   row.addEventListener('mouseleave', hideHoverPop);
