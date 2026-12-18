@@ -854,3 +854,17 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #bots-box .bb-bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
 #bots-box .bb-out { flex: 1; min-height: 0; margin: 0; padding: 8px; overflow: auto; background: rgba(0, 0, 0, .35); border-radius: 6px;
   font: 12px/1.45 Consolas, monospace; white-space: pre-wrap; color: #f3e6cc; }
+
+/* Mesajul de după îmblânzire: 2 rânduri în locul reservat (64px), nu schimbă mărimea ferestrei */
+#modal-box .result .res-l1 { font-size: 22px; line-height: 28px; height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modal-box .result .res-l2 { display: flex; align-items: center; justify-content: center; gap: 5px; height: 26px; font-size: 18px; line-height: 26px; white-space: nowrap; overflow: hidden; }
+#modal-box .result .res-l2 small { font-size: 13px; font-weight: normal; opacity: .85; }
+#modal-box .result .res-l2 .ic-die { flex: none; width: 20px; height: 20px; }
+/* Panou: rândurile Bonuses și Tamed monsters au înălțime fixă (gol sau plin, la fel), ca nimic să nu coboare când iei un monstru sau un bonus */
+#bonus-row .slot, #pet-row .slot { height: 80px; min-height: 0; overflow: hidden; }
+
+/* Cutia de ajutor (Drop tile / Back to start / Rotate): ea e mai înaltă ca textul să încapă pe 2 rânduri, cu 5px sus și jos */
+#help-slot { height: 128px; }
+#help-slot #stuck-box { padding: 5px 8px; }
+#help-slot #stuck-box .st-t { height: 32px; margin-bottom: 0; line-height: 15px; font-size: 12.5px; }
+#help-slot #stuck-box .st-b { flex: none; height: 86px; margin-top: 0; align-items: center; }
