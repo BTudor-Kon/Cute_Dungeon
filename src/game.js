@@ -2,7 +2,7 @@
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
-import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS, MAX_CAST } from './rules.js';
+import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
@@ -1295,7 +1295,7 @@ function tame(m) {
       const sp = drawSpell(m.zone);
       res.className = 'result win';
       res.innerHTML = `<div class="res-l1">Tamed! ${m.name} is your pet</div>`
-        + `<div class="res-l2">Gained +1 ${dieSvg('#fff', '#3a2210')} and a spell <small>(${ELEMENTS[sp.el].name}, ${sp.cost} mana, ${sp.dmg} dmg)</small></div>`;
+        + `<div class="res-l2">Gained: +1 ${dieSvg('#fff', '#3a2210')} <span class="tc-and">&amp;</span> 1x <span class="tc"><span class="tc-back"></span><span class="tc-big">${spellCardHtml(sp, 'zoom')}<b>${ELEMENTS[sp.el].name} spell</b><i>Mana ${sp.cost} · Damage ${sp.dmg}</i></span></span></div>`;
       log(`${m.name} was tamed (${p.total} to ${mo.total}). +1 die, +1 spell (${spellLabel(sp)}).`);
       setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => gainPet(m, () => { render(); afterMove(); })); }]]);
     } else {
@@ -1457,12 +1457,14 @@ function fight(m, bk = null) {
   const infoEl = document.querySelector('#modal-box .sf-info');
   const manaUsed = () => F.played.reduce((a, i) => a + P.spells[i].cost, 0);
   const total = () => F.played.reduce((a, i) => a + P.spells[i].dmg * elementMult(P.spells[i].el, m.el), 0) + bonus;
-  const canPlay = (i) => !F.done && !F.played.includes(i) && F.played.length < MAX_CAST && manaUsed() + P.spells[i].cost <= m.mana;
+  const castMax = Math.max(1, spellCap(P)); // câte cărți ai în mână (5/5, 6/6 ...)
+  playEl.style.setProperty('--cz', Math.min(1, (802 / castMax - 22) / 100).toFixed(3));
+  const canPlay = (i) => !F.done && !F.played.includes(i) && F.played.length < castMax && manaUsed() + P.spells[i].cost <= m.mana;
   const play = (i) => { if (canPlay(i)) { F.played.push(i); draw(); } };
   const unplay = (i) => { if (!F.done) { F.played = F.played.filter((x) => x !== i); draw(); } };
   const draw = () => {
     // Rândul de joc: 6 locuri fixe, cu + între ele și = dmg la final.
-    const slots = Array.from({ length: MAX_CAST }, (_, k) => {
+    const slots = Array.from({ length: castMax }, (_, k) => {
       const i = F.played[k];
       const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big', m.el, `data-p="${i}"`);
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
@@ -1470,7 +1472,7 @@ function fight(m, bk = null) {
     const t = total();
     playEl.innerHTML = `${slots}<span class="sf-op">=</span><span class="sf-total ${F.played.length ? (t > m.power ? 'ok' : 'no') : ''}">${fmt(t)}</span>`;
     infoEl.innerHTML = `<span><i class="mdot"></i> Mana used <b>${manaUsed()}/${m.mana}</b></span>`
-      + `<span>Cards <b>${F.played.length}/${MAX_CAST}</b></span>`
+      + `<span>Cards <b>${F.played.length}/${castMax}</b></span>`
       + `<span class="${bonus ? '' : 'inv'}">${swordsSvg()} Bonus <b>+${bonus}</b></span>`;
     // Mâna în evantai, jos pe ecran. Cărțile jucate pleacă din mână.
     const left = P.spells.map((c, i) => i).filter((i) => !F.played.includes(i));
@@ -2100,6 +2102,7 @@ function stuckCards(bb, cards) {
   bb.innerHTML = '';
   for (let i = 0; i < cards.length; i++) {
     const c = cards[i];
+    if (!c) continue; // lipsă = nu ocupă loc; cartonașele rămân centrate
     const b = document.createElement('button');
     b.className = 'st-card' + (c ? '' : ' blank') + (c && c.off ? ' off' : '');
     if (c) {
@@ -2120,7 +2123,7 @@ const hasRoomAt = (k) => {
   const [r, q] = parse(k);
   return DIRS.some(([dr, dc], d) => c.roads[d] && inBounds(r + dr, q + dc) && isFree(r + dr, q + dc));
 };
-const fullyStuck = (P) => !P.forced && !hasRoomAt(P.heroPos) && !hasRoomAt(P.startPos) && ![...walkTargets(P).keys()].some(hasRoomAt);
+const fullyStuck = (P) => S.testStuck === 'old' || !P.forced && !hasRoomAt(P.heroPos) && !hasRoomAt(P.startPos) && ![...walkTargets(P).keys()].some(hasRoomAt);
 function renderStuck(P) {
   const box = $('stuck-box');
   const active = canPlace(P);

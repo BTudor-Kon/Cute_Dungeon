@@ -868,3 +868,35 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #help-slot #stuck-box { padding: 5px 8px; }
 #help-slot #stuck-box .st-t { height: 32px; margin-bottom: 0; line-height: 15px; font-size: 12.5px; }
 #help-slot #stuck-box .st-b { flex: none; height: 86px; margin-top: 0; align-items: center; }
+
+/* Tamed: cartea de spell în loc de cuvântul „spell”; la hover apare mare, deasupra. */
+#modal-box .result .res-l2 { height: 30px; overflow: visible; }
+.tc { position: relative; display: inline-flex; align-items: center; height: 30px; }
+.tc .scard.mini { width: 22px; height: 33px; border-width: 1px; border-radius: 3px; }
+.tc .scard.img.mini { border: 0; }
+.tc .scard.mini .sc-el { font-size: 9px; margin-top: 3px; } .tc .scard.mini .sc-dmg { font-size: 9px; }
+.tc .scard.mini .sc-mana { width: 9px; height: 9px; font-size: 7px; line-height: 9px; }
+.tc-big { display: none; position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 80; width: 157px; height: 236px; padding: 6px; box-sizing: border-box; border-radius: 10px; background: rgba(30, 20, 12, .96); border: 2px solid #ffd36b; box-shadow: 0 6px 20px rgba(0,0,0,.65); pointer-events: none; }
+.tc:hover .tc-big { display: block; }
+.tc-big .scard { width: 141px; height: 220px; }
+.tc-big .scard .sc-el { font-size: 59px; } .tc-big .scard .sc-dmg { font-size: 53px; } .tc-big .scard .sc-name { font-size: 14px; }
+/* Stuck: cartonașele stau centrate (3 sau 4) */
+#help-slot #stuck-box .st-b { justify-content: center; gap: 6px; }
+#help-slot #stuck-box .st-card { width: 72px; }
+/* Mâna din lupta cu spell: cărțile se micșorează doar dacă sunt mai multe de 6 locuri */
+.sf-play .scard.big { zoom: var(--cz, 1); }
+/* Frunza din cerc, mai mare */
+.sf-wheel .w-ic .ic-leaf { width: 28px; height: 28px; }
+.side.hero .frow { transform: translateX(-14px); }
+#modal-box .fight .result { overflow: visible; }
+
+/* Tamed: carte generică (spate de carte); la hover apare spellul real + textul. */
+.tc-back { width: 22px; height: 33px; box-sizing: border-box; border-radius: 4px; border: 2px solid #c8923a; background: radial-gradient(circle at 50% 50%, #f5d27a 0 14%, transparent 15%), linear-gradient(135deg, #4a2c78, #2a1748); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.tc-big { height: 286px; text-align: center; }
+.tc-big b { display: block; margin-top: 5px; height: 16px; line-height: 16px; font-size: 13px; color: #ffd36b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-big i { display: block; height: 14px; line-height: 14px; font-size: 11px; font-style: normal; font-weight: normal; color: #d9c7a5; }
+.tc-big .scard { margin: 0 auto; }
+
+.tc-and { font-size: 22px; font-weight: bold; margin: 0 4px 0 2px; }
+.tc-back { transform: rotate(12deg); }
+.tc { margin-left: 4px; }
