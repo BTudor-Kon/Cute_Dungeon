@@ -3,6 +3,7 @@
 // smart  = alege cea mai bună combinație de vrăji (cu ×2 / ×½), păstrează vrăjile bune când e plin,
 //          sare peste monștri când are 1 viață, bea poțiunea, se luptă cu bossul doar când are șanse.
 import { elementMult, ZONE_ELEMENTS, MAX_CAST } from '../../src/rules.js';
+import { TILES, rotate } from '../../src/tiles.js';
 
 const parse = (k) => k.split(',').map(Number);
 
@@ -69,12 +70,18 @@ export function makeBot(kind = 'simple') {
         // Blocat: arunci o placă (gratis o dată), rotești placa ta, sau te întorci la start.
         if (!P.discardUsed) { P.selected = 0; cd.discardSelected(); return true; }
         const cell = S.board.get(P.heroPos);
+        // Rotirea plăcii tale doar dacă rămâne legată de drumul pe care ai venit (altfel te rupi de restul hărții).
         if (cell && cell.owner === P.idx && !cell.special) {
+          // Alege rotirea care deschide un loc de pus ȘI păstrează cât mai multe legături cu vecinii.
+          const [hr, hc] = parse(P.heroPos);
+          const links = () => [[-1, 0], [0, 1], [1, 0], [0, -1]].filter(([dr, dc], d) => { const b = S.board.get(`${hr + dr},${hc + dc}`); return cell.roads[d] && b && b.roads[(d + 2) % 4]; }).length;
           cd.startRotate();
-          let ok = false;
-          for (let i = 0; i < 3 && !ok; i++) { cd.rotateHere(); ok = cd.anyMovePossible(P); }
-          cd.finishRotate(ok);
-          if (ok) return true;
+          let bestRot = -1, bestLinks = -1;
+          for (let i = 1; i <= 3; i++) { cd.rotateHere(); if (cd.anyMovePossible(P) && links() > bestLinks) { bestLinks = links(); bestRot = i; } }
+          cd.rotateHere(); // înapoi la poziția inițială (4 rotiri)
+          for (let i = 0; i < bestRot; i++) cd.rotateHere();
+          cd.finishRotate(bestRot > 0);
+          if (bestRot > 0) return true;
         }
         if (P.heroPos !== P.startPos) { cd.backToStart(); return true; }
       }
@@ -89,7 +96,8 @@ export function makeBot(kind = 'simple') {
     },
 
     target(S) {
-      if (S.bossPos) return parse(S.bossPos);
+      // Bossul se atacă doar de pe placa de sub el (intrarea dinspre sud), deci acolo țintim.
+      if (S.bossPos) { const [r, c] = parse(S.bossPos); return [r + 1, c]; }
       return [S.N >> 1, S.N >> 1];
     },
 
@@ -99,6 +107,11 @@ export function makeBot(kind = 'simple') {
       const keep = P.heroPos;
       if (heroPos) P.heroPos = heroPos;
       const [br, bc] = this.target(S);
+      // Dacă ești rupt de rețeaua de drumuri care duce la boss, țintește cea mai apropiată placă din ea.
+      const live = S.bossPos && !S.board.get(S.bossPos).defeated;
+      const rd = live ? this.roadDist(S) : new Map();
+      const net = !rd.has(P.heroPos) && rd.size > 1 ? [...rd.keys()].map(parse) : null;
+      const distTo = (r, c) => (net ? Math.min(...net.map(([a, b]) => Math.abs(a - r) + Math.abs(b - c))) : Math.abs(r - br) + Math.abs(c - bc));
       let best = null;
       const hand = P.hands[P.handZone] || [];
       hand.forEach((h, hi) => {
@@ -107,7 +120,9 @@ export function makeBot(kind = 'simple') {
           h.rot = rot;
           for (const k of cd.validCells(h, P)) {
             const [r, c] = parse(k);
-            const d = Math.abs(r - br) + Math.abs(c - bc) + Math.random() * 0.5;
+            // Pe intrarea bossului pune doar o placă cu drum spre boss (altfel îl zidește).
+            if (r === br && c === bc && S.bossPos && !rotate(TILES.find((t) => t.id === h.id).roads, rot)[0]) continue;
+            const d = distTo(r, c) + Math.random() * 0.5;
             if (!best || d < best.d) best = { d, hi, rot, r, c };
           }
         }
@@ -117,18 +132,53 @@ export function makeBot(kind = 'simple') {
       return best;
     },
 
-    // Mersul: dacă de pe altă placă de-a ta poți pune mai aproape de boss, mergi acolo întâi.
+    // Distanța pe drumuri (prin plăcile legate) de la fiecare placă până la intrarea bossului.
+    roadDist(S) {
+      const [tr, tc] = this.target(S);
+      const start = `${tr},${tc}`;
+      const dist = new Map();
+      if (!S.board.has(start)) return dist;
+      dist.set(start, 0);
+      const D = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+      let front = [start];
+      while (front.length) {
+        const next = [];
+        for (const k of front) {
+          const a = S.board.get(k); const [r, c] = parse(k);
+          D.forEach(([dr, dc], d) => {
+            const nk = `${r + dr},${c + dc}`; const b = S.board.get(nk);
+            if (!a.roads[d] || !b || !b.roads[(d + 2) % 4] || dist.has(nk) || b.special === 'boss') return;
+            dist.set(nk, dist.get(k) + 1); next.push(nk);
+          });
+        }
+        front = next;
+      }
+      return dist;
+    },
+
+    // Mersul: dacă intrarea bossului e legată prin drumuri, mergi spre ea; altfel mergi pe placa
+    // de unde poți pune mai aproape de boss.
     walk(G, S, P) {
       const { cd } = G;
       if (P.walkDone || S.mode.free) return false;
       const targets = cd.walkTargets(P);
       if (!targets.size) return false;
+      const rd = S.bossPos && !S.board.get(S.bossPos).defeated ? this.roadDist(S) : new Map();
+      if (rd.has(P.heroPos) && (!smart || this.bossReady(P, S))) {
+        let bk = null, bd = rd.get(P.heroPos);
+        for (const k of targets.keys()) if (rd.has(k) && rd.get(k) < bd && !S.players.some((o) => o !== P && o.heroPos === k)) { bd = rd.get(k); bk = k; }
+        P.walkDone = true;
+        if (bk) { cd.walkTo(bk); return true; }
+        return false;
+      }
       const here = this.bestPlacement(G, S, P);
       let bestK = null, bestD = here ? here.d : Infinity;
       for (const k of targets.keys()) {
         const cell = S.board.get(k);
         if (cell.special === 'boss') continue;
         if (S.players.some((o) => o !== P && o.heroPos === k)) continue;
+        const [tr, tc] = this.target(S);
+        if (k === `${tr},${tc}`) { bestK = k; break; }
         const b = this.bestPlacement(G, S, P, k);
         if (b && b.d < bestD - 1) { bestD = b.d; bestK = k; }
       }
