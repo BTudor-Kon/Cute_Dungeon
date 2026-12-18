@@ -951,3 +951,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @keyframes cutL { to { transform: translate(-22px, 70px) rotate(-30deg); opacity: 0; } }
 @keyframes cutR { to { transform: translate(22px, 70px) rotate(30deg); opacity: 0; } }
 @keyframes heartTxt { 0% { opacity: 0; transform: translateY(10px); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+
+/* Token cu monstrul lăsat în urmă (te poți întoarce la el). Mărime proporțională cu placa, în colț, nu acoperă drumurile. */
+.cell .badge.foe { right: 3%; bottom: 3%; width: 38%; height: 38%; object-fit: cover; border-radius: 50%; border: 2px solid var(--ec, #e5532b); background: #2b2118; box-shadow: 0 0 6px var(--ec, #e5532b), 0 1px 3px #000; pointer-events: none; }
