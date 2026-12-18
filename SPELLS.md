@@ -106,3 +106,14 @@ Mâna presupusă: zona 1 = 3 vrăji din zona 1; zona 2 = 2 din zona 1 + 3 din zo
 | Werewolf, Witch | 17 | 6 | 16% |
 
 Ca la zaruri: zona 1 mai ușoară, zonele 2 și 3 mai grele. Calculul e în `tools/spells_odds.py`.
+
+## Grafica cărților (18 Dec)
+
+78 de cărți în `assets/spells/<element>_<n>.webp`, făcute din pozele userului (folderul Spells, cu numerele 0-10 = cât de puternică e vraja). Cadrul e cel de la Fire, curățat, titlul e rescris cu același font, cercul albastru = mana, cercul din culoarea elementului = dmg.
+
+| Poza | 0, 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| Mana | 0 | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 5 |
+| Dmg | 1 | 2 | 3 | 3 | 4 | 4 | 5 | 6 | 8 |
+
+Se potrivește cu pachetele de mai sus, deci echilibrul nu se schimbă. Pozele duble (0/1, 8/9) alternează între copii; Dark are `dark_2a` și `dark_2b`. Cărțile de admin (20 dmg) rămân cu aspectul provizoriu. Nume date de mine pentru cărțile fără titlu: Grass 9 „Thorn Flower Field”, Dark 5 „Ghost Ship”.
