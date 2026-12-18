@@ -291,3 +291,131 @@ export async function loseFx(img, color, shield) {
   await wait(300);
   dim.remove();
 }
+
+// ---------- Victorie: monstrul se stinge în particule de culoarea elementului lui (imaginea rămâne în loc și dispare lin) ----------
+export async function dissolveFx(monEl, el) {
+  if (!monEl) return;
+  ensure();
+  const r = monEl.getBoundingClientRect(), key = COLORS[el] ? el : 'fire';
+  monEl.style.transition = 'opacity 1.4s ease-in, filter 1.4s ease-in';
+  monEl.style.opacity = '0';
+  monEl.style.filter = 'brightness(1.8) blur(3px)';
+  const t0 = performance.now();
+  await new Promise((res) => {
+    const id = setInterval(() => {
+      const k = (performance.now() - t0) / 1300;
+      for (let i = 0; i < 7; i++) {
+        const x = r.left + rnd(0.05, 0.95) * r.width, y = r.top + rnd(0.05, 0.95) * r.height * (1 - k * 0.3);
+        add({ el: key, c: pickC(key), x, y, vx: rnd(-14, 14), vy: rnd(-70, -20), g: key === 'rock' ? 30 : -10, life: rnd(0.8, 1.5), size: rnd(1.5, 3.4) * (Math.random() < 0.2 ? 1.8 : 1), shrink: true, fade: 'in',
+          shape: key === 'grass' ? 'leaf' : key === 'rock' ? 'rock' : 'dot', rot: rnd(0, 6), vr: rnd(-3, 3), al: 0.6 });
+      }
+      kick();
+      if (k >= 1) { clearInterval(id); res(); }
+    }, 40);
+  });
+  await wait(250);
+}
+
+// ---------- Efecte pentru restul jocului (18 Dec): toate discrete, translucide, pe canvasul de deasupra ----------
+const smoke = (x, y, c, size, vy = -22) => add({ el: 'dark', c, x, y, shape: 'flash', size, life: rnd(1, 1.6), vx: rnd(-10, 10), vy, al: 0.3 });
+
+// Placă nouă: tile-ul „sare" puțin (o copie a lui, cu animație) și ridică praf fin.
+export function tilePopFx(cellEl) {
+  ensure();
+  const r = cellEl.getBoundingClientRect();
+  const src = cellEl.querySelector('img.tile');
+  if (src) {
+    const c = src.cloneNode(true), cs = getComputedStyle(src);
+    c.className = 'tile-pop';
+    c.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:9990;pointer-events:none;transform-origin:50% 60%;`;
+    c.style.setProperty('--rot', cs.transform === 'none' ? 'rotate(0deg)' : cs.transform);
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 650);
+  }
+  kick();
+}
+// Monstru nou pe placă: fum scurt, întunecat, care se ridică.
+export function fumeFx(cellEl) {
+  ensure();
+  const r = cellEl.getBoundingClientRect(), cx0 = r.left + r.width / 2, cy0 = r.top + r.height * 0.6;
+  for (let i = 0; i < 9; i++) smoke(cx0 + rnd(-r.width * 0.3, r.width * 0.3), cy0 + rnd(-6, 6), ['#3b2a4a', '#2a1d36', '#55406a'][i % 3], Math.max(14, r.width * 0.55), rnd(-30, -12));
+  for (let i = 0; i < 8; i++) add({ el: 'dark', c: '#c27de6', x: cx0 + rnd(-10, 10), y: cy0, vx: rnd(-25, 25), vy: rnd(-45, -15), life: rnd(0.7, 1.2), size: rnd(1, 2.2), shrink: true, al: 0.55 });
+  kick();
+}
+// Îmblânzire: la reușită, o rază blândă aurie și licurici care urcă; la eșec, monstrul se întunecă (fum violet, scuturare).
+export function tameFx(imgEl, won) {
+  if (!imgEl) return;
+  ensure();
+  const r = imgEl.getBoundingClientRect(), cx0 = r.left + r.width / 2, cy0 = r.top + r.height / 2;
+  if (won) {
+    add({ el: 'light', c: '#fff3a8', x: cx0, y: cy0, shape: 'flash', size: Math.max(r.width, r.height) * 0.7, life: 1.4, al: 0.3 });
+    add({ el: 'light', c: '#ffe27a', x: cx0, y: cy0, shape: 'ring', size: r.width * 0.25, life: 1.4, al: 0.4 });
+    for (let i = 0; i < 26; i++) add({ el: 'light', c: pickC('light'), x: r.left + rnd(0.1, 0.9) * r.width, y: r.top + rnd(0.5, 1) * r.height, vx: rnd(-8, 8), vy: rnd(-55, -20), life: rnd(1.1, 2), size: rnd(1.4, 3.4), shape: Math.random() < 0.3 ? 'glowdot' : 'dot', rot: rnd(0, 6), fade: 'in', shrink: true, al: 0.7 });
+    imgEl.style.transition = 'filter .6s'; imgEl.style.filter = 'brightness(1.25) saturate(1.15)';
+    setTimeout(() => { imgEl.style.filter = ''; }, 1400);
+  } else {
+    for (let i = 0; i < 10; i++) smoke(r.left + rnd(0.1, 0.9) * r.width, r.top + rnd(0.4, 0.95) * r.height, ['#3a1a2e', '#4a1f3a', '#2a1428'][i % 3], 26, rnd(-26, -10));
+    imgEl.style.transition = 'filter .4s'; imgEl.style.filter = 'brightness(.7) contrast(1.15) hue-rotate(-18deg)';
+    imgEl.classList.add('shaking-img'); setTimeout(() => imgEl.classList.remove('shaking-img'), 600);
+  }
+  kick();
+}
+// Cufăr: lumină în culoarea rarității; cu cât e mai rar, cu atât mai multe raze și particule.
+export function chestFx(imgEl, color, tier) {
+  if (!imgEl) return;
+  ensure();
+  const r = imgEl.getBoundingClientRect(), cx0 = r.left + r.width / 2, cy0 = r.top + r.height * 0.4;
+  const n = [8, 24, 44, 76][Math.min(3, tier)];
+  add({ el: 'light', c: color, x: cx0, y: cy0, shape: 'flash', size: [60, 120, 190, 280][tier], life: 1.5, al: 0.45 });
+  add({ el: 'light', c: color, x: cx0, y: cy0, shape: 'ring', size: 20 + tier * 12, life: 1.3, al: 0.45 });
+  if (tier >= 2) add({ el: 'light', c: color, x: cx0, y: cy0, shape: 'ring', size: 14 + tier * 8, life: 1.8, al: 0.35 });
+  if (tier >= 3) add({ el: 'light', c: '#ffffff', x: cx0, y: cy0, shape: 'flash', size: 120, life: 0.7, al: 0.5 });
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + rnd(-1.1, 1.1), sp = rnd(40, 120 + tier * 30);
+    add({ el: 'light', c: i % 3 ? color : '#ffffff', x: cx0, y: cy0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.9, 1.7), size: rnd(1.3, 3.2), shape: i % 4 === 0 ? 'star' : 'dot', rot: rnd(0, 6), g: 40, shrink: true, al: 0.7 });
+  }
+  kick();
+}
+// Boss: ecranul se întunecă, numele apare mare, apoi dispare lin. Se rezolvă când poate începe fereastra.
+export async function bossIntroFx(name) {
+  const d = document.createElement('div');
+  d.className = 'fx-boss';
+  d.innerHTML = `<div class="fb-s">A boss appears</div><div class="fb-n"></div>`;
+  d.querySelector('.fb-n').textContent = name;
+  document.body.appendChild(d);
+  await wait(1700);
+  d.classList.add('out');
+  await wait(350);
+  d.remove();
+}
+// Victorie la boss: artificii de mărimi și tipuri diferite (floare mare, salcie, inel, sclipici, scântei mici, fântână), translucide.
+export function fireworksFx() {
+  ensure();
+  const cols = [['#ffe27a', '#ffffff'], ['#ff8a6a', '#ffd0c0'], ['#7cc4ff', '#dff2ff'], ['#c27de6', '#ecd0ff'], ['#8fd05a', '#e0ffc0'], ['#ff7ab8', '#ffd6ea']];
+  const burst = (type, x, y, c, S) => {
+    add({ el: 'light', c: c[1], x, y, shape: 'flash', size: 40 + S * 50, life: 0.5, al: 0.3 });
+    if (type === 'peony') for (let i = 0; i < 30 + S * 30; i++) { const a = rnd(0, 6.283), sp = rnd(0.35, 1) * (70 + S * 110); add({ el: 'light', c: i % 2 ? c[0] : c[1], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 70, life: rnd(1, 1.7), size: rnd(1.3, 2.6) * (0.8 + S * 0.35), shrink: true, al: 0.95 });  }
+    else if (type === 'ring') { add({ el: 'light', c: c[0], x, y, shape: 'ring', size: 10 + S * 22, life: 1.1, al: 0.5 }); for (let i = 0; i < 26 + S * 14; i++) { const a = (i / (26 + S * 14)) * 6.283, sp = 80 + S * 70; add({ el: 'light', c: c[0], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 40, life: rnd(0.9, 1.3), size: 2 * (0.8 + S * 0.3), shrink: true, al: 0.9 }); } }
+    else if (type === 'willow') for (let i = 0; i < 24 + S * 20; i++) { const a = rnd(0, 6.283), sp = rnd(50, 90 + S * 70); add({ el: 'light', c: i % 3 ? '#ffd27a' : '#fff1c0', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, g: 150, life: rnd(1.6, 2.6), size: rnd(1.2, 2.2), shrink: true, al: 0.85 }); }
+    else if (type === 'glitter') for (let i = 0; i < 18 + S * 16; i++) { const a = rnd(0, 6.283), sp = rnd(30, 70 + S * 60); add({ el: 'light', c: c[1], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 30, life: rnd(1.2, 2), size: rnd(1.4, 2.8), shape: 'star', rot: rnd(0, 6), al: 0.95 }); }
+    else if (type === 'crackle') for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283), sp = rnd(60, 130 + S * 30); add({ el: 'light', c: c[1], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 60, life: rnd(0.3, 0.6), size: 1.8, shape: 'streak', al: 0.95 }); }
+    else if (type === 'fountain') for (let i = 0; i < 40; i++) setTimeout(() => { add({ el: 'light', c: i % 2 ? c[0] : c[1], x, y, vx: rnd(-35, 35), vy: rnd(-230, -150), g: 190, life: rnd(1.1, 1.6), size: rnd(1.4, 2.4), shrink: true, al: 0.9 }); kick(); }, i * 35);
+    kick();
+  };
+  const plan = [['peony', 3, 0], ['ring', 2, 150], ['crackle', 1, 300], ['willow', 3, 520], ['fountain', 1, 650], ['glitter', 2, 800], ['peony', 1, 980], ['ring', 3, 1150], ['peony', 2, 1350], ['willow', 2, 1500],
+    ['glitter', 3, 1700], ['crackle', 2, 1850], ['peony', 3, 2050], ['fountain', 2, 2150], ['ring', 1, 2300], ['peony', 2, 2500], ['willow', 3, 2650], ['crackle', 1, 2800], ['peony', 1, 2950], ['glitter', 2, 3100]];
+  plan.forEach(([type, S, t], i) => setTimeout(() => {
+    const x = rnd(0.1, 0.9) * innerWidth, y = type === 'fountain' ? innerHeight * 0.92 : rnd(0.1, 0.5) * innerHeight;
+    burst(type, x, y, cols[i % cols.length], S);
+  }, t));
+}
+
+// Recompensa apare din fum: câteva puffuri translucide în locul cărții (cartea face fade in).
+export function revealFx(el) {
+  if (!el) return;
+  ensure();
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 16; i++) add({ el: 'dark', c: ['#cfc6e0', '#9a8fb5', '#b8aed0'][i % 3], x: r.left + rnd(0.1, 0.9) * r.width, y: r.top + rnd(0.2, 0.95) * r.height, shape: 'flash', size: rnd(26, 48), life: rnd(1, 1.7), vx: rnd(-12, 12), vy: rnd(-26, -8), al: 0.22 });
+  for (let i = 0; i < 22; i++) add({ el: 'light', c: pickC('light'), x: r.left + rnd(0.05, 0.95) * r.width, y: r.top + rnd(0.1, 1) * r.height, vx: rnd(-10, 10), vy: rnd(-40, -10), life: rnd(1, 1.8), size: rnd(1.2, 2.6), shrink: true, fade: 'in', al: 0.6 });
+  kick();
+}

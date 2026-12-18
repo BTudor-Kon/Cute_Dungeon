@@ -5,7 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
-import { startCharge, stopCharge, attackFx, loseFx } from './fx.js';
+import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -720,6 +720,7 @@ function placeTile(r, c) {
   else { zone = zoneOf(r, c); art = artFor(h, zone); }
   const k = key(r, c);
   S.board.set(k, { id: art.id, rot: art.rot, roads, zone, special: art.special, owner: P.idx });
+  (S.fxCells = S.fxCells || []).push({ k, kind: 'place' });
     P.heroPos = k;
   P.forced = null;
   P.arrowDir = null;
@@ -751,6 +752,7 @@ function placeTile(r, c) {
     return;
   }
   P.pending = { k, zone, ...found };
+  if (found.type === 'monster') (S.fxCells = S.fxCells || []).push({ k, kind: 'fume' });
   log({ monster: 'A monster is on this tile!', chest: 'There is a chest on this tile!', heal: 'You found a place to rest!', boss: 'A boss is waiting!' }[found.type]);
   render();
 }
@@ -1036,13 +1038,15 @@ function openChest(zone) {
   let x = Math.random() * CHEST_TOTAL;
   const entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
   const R = RARITY[entry.r];
-  const chest = `<img src="assets/items/chest.png" style="width:110px;filter:drop-shadow(0 0 14px ${R.color})">`;
+  const tier = ['common', 'rare', 'epic', 'legendary'].indexOf(entry.r);
+  const chest = `<img class="chest-img" src="assets/items/chest.png" style="width:110px;--gl:${[10, 26, 42, 64][Math.max(0, tier)]}px;--gc:${R.color}">`;
   const badge = `<div class="rar" style="background:${R.color}">${R.name}</div>`;
   const open = (title, body, done) => {
     showModal(`<h2 style="color:${R.color === '#c5cbd3' ? '#3a2210' : R.color}">${title}</h2>${badge}${chest}<p class="info">${body}</p>`, [['Great!', done]]);
     const mb = $('modal-box');
     mb.style.borderColor = R.color;
-    mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
+    mb.style.boxShadow = `0 0 ${[30, 60, 90, 130][Math.max(0, tier)]}px ${R.color}, 0 14px 50px #000`;
+    if (!HEADLESS) chestFx(mb.querySelector('img'), R.color, Math.max(0, tier));
   };
   const b = { type: entry.type, rar: entry.r };
   stOf(P).chests++;
@@ -1294,6 +1298,7 @@ function tame(m) {
   animateRoll(m.zone, m, (p, mo) => {
     const res = document.querySelector('#modal-box .result');
     const k = stOf(P), won = p.total > mo.total;
+    if (!HEADLESS) tameFx(document.querySelector('#modal-box .side.mon .monster-img'), won);
     m.att = (m.att || 0) + 1;
     k.tameAtt++; k.tameZ[m.zone][0]++;
     if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
@@ -1517,6 +1522,7 @@ function fight(m, bk = null) {
   const cast = () => {
     if (F.done) return;
     F.done = true;
+    stopCharge();
     if (HEADLESS) { draw(); return finish(); }
     // Efecte (src/fx.js): fiecare carte lovește monstrul, apoi se arată rezultatul.
     const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
@@ -1525,7 +1531,8 @@ function fight(m, bk = null) {
     const willLose = total() <= m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
     attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {})
       // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave.
-      .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {}) : null)
+      .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {})
+        : dissolveFx(document.querySelector('#modal-box .sf-mon .monster-img'), m.el).catch(() => {}))
       .then(() => { draw(); finish(); });
   };
   const finish = () => {
@@ -1547,9 +1554,22 @@ function fight(m, bk = null) {
       if (isBoss) return bossBeaten(m, bk, res);
       if (S.board.get(P.heroPos)) S.board.get(P.heroPos).foe = null;
       const sp = drawSpell(m.zone);
-      res.textContent = `You won (${fmt(t)} to ${m.power})! New spell: ${spellLabel(sp)}.`;
+      res.textContent = `You won (${fmt(t)} to ${m.power})!`;
       log(`You defeated ${m.name} (${fmt(t)} dmg vs ${m.power}). +1 spell.`);
-      setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]);
+      if (HEADLESS) { setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]); }
+      else {
+        // Recompensa: o carte-spate care se întoarce în locul monstrului. Click = o adaugi în mână, Discard = o lași.
+        setButtons([]);
+        const mon = document.querySelector('#modal-box .sf-mon');
+        mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
+        mon.insertAdjacentHTML('beforeend', `<div class="rw"><div class="rw-t">Click to add to deck</div>
+          <div class="rw-card" title="${spellLabel(sp)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(sp, 'zoom')}</div></div></div>
+          <button class="rw-x" title="Throw this spell away">Discard</button></div>`);
+        const take = () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); };
+        revealFx(mon.querySelector('.rw-card'));
+        mon.querySelector('.rw-card').onclick = take;
+        mon.querySelector('.rw-x').onclick = () => { T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el }); log(`You discarded ${spellLabel(sp)}.`); hideModal(); render(); afterMove(); };
+      }
     } else {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
@@ -1595,15 +1615,19 @@ function bossFight(bk) {
   const m = { ...(cell ? cell.bossMon : pick(BOSSES)), zone: 3 };
   { const P = cp(), k = stOf(P); if (k.bossTurn == null) { k.bossTurn = S.turn; k.tilesAtBoss = k.tiles; } T('boss_reach', { ...who(P), boss: m.name, tiles: k.tiles }); }
   log('You reached a boss!');
-  showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'),
-    [['Fight the boss', () => fight(m, bk)]]);
+  const go = () => showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'), [['Fight the boss', () => fight(m, bk)]]);
+  if (HEADLESS || S.bossIntro) return go();
+  S.bossIntro = true;
+  bossIntroFx(m.name).catch(() => {}).then(() => { S.bossIntro = false; go(); });
 }
 
 function bossBeaten(m, bk, res) {
   const P = cp();
+  if (!HEADLESS) fireworksFx();
   S.board.get(bk).defeated = true;
   P.trophies++;
   S.bossesDefeated++;
+  (S.placings = S.placings || []).push(P.idx);
   log(`Boss defeated! (${S.bossesDefeated}/${S.bossNeed}). Trophy for Player ${P.idx + 1}.`);
   if (S.bossesDefeated >= S.bossNeed) {
     res.textContent = `You defeated the ${m.name}! The game is over.`;
@@ -1714,11 +1738,17 @@ function defeat() {
 
 function victory() {
   endReport('win');
-  const winners = S.players.filter((p) => p.trophies > 0);
-  const names = winners.map((p) => `Player ${p.idx + 1} (${p.name})`).join(' and ');
-  showModal(`<h2>${winners.length > 1 ? 'They won!' : (S.n > 1 ? 'Winner!' : 'You won!')}</h2>
-    <div style="display:flex;gap:12px;justify-content:center">${winners.map((p) => `<img src="${p.img}" style="width:130px;border-radius:12px;border:4px solid ${p.color}">`).join('')}</div>
-    <p class="info"><b>${names}</b><br>Bosses defeated: ${S.bossesDefeated}, in <b>${S.turn}</b> turns.</p>`,
+  // Clasament: locurile se dau în ordinea în care s-au învins bossii (locuri = bossNeed: 1 în modurile cu un singur Dragon, jucători - 1 în Free for all).
+  const order = [...new Set(S.placings && S.placings.length ? S.placings : S.players.filter((p) => p.trophies > 0).map((p) => p.idx))].map((i) => S.players[i]);
+  const ORD = ['first', 'second', 'third'];
+  if (S.n === 1) {
+    showModal(`<h2>You won!</h2><div class="vic-rows"><div class="vic-row" style="--pc:${order[0].color}"><img src="${order[0].img}"><span class="vic-t">Player 1: ${order[0].name}</span></div></div>
+      <p class="info vic-info">Boss defeated in <b>${S.turn}</b> turns.</p>`, [['New game', () => { hideModal(); backToSelect(); }]]);
+    return;
+  }
+  showModal(`<h2>${order.length > 1 ? 'They won!' : 'Winner!'}</h2>
+    <div class="vic-rows">${order.map((p, i) => `<div class="vic-row" style="--pc:${p.color}"><img src="${p.img}"><span class="vic-t"><b>Player ${p.idx + 1}: ${p.name}</b> has won ${ORD[i] || (i + 1) + 'th'} place</span></div>`).join('')}</div>
+    <p class="info vic-info">Bosses defeated: ${S.bossesDefeated}, in <b>${S.turn}</b> turns.</p>`,
     [['New game', () => { hideModal(); backToSelect(); }]]);
 }
 
@@ -1732,10 +1762,21 @@ function backToSelect() {
 }
 
 // ---------- Desenarea ----------
+// Efecte pe plăci (src/fx.js): sar/praf la o placă nouă, fum când apare un monstru. Se rulează după ce harta e desenată.
+function flushCellFx() {
+  if (!S || !S.fxCells || !S.fxCells.length) return;
+  const list = S.fxCells; S.fxCells = [];
+  list.forEach(({ k, kind }) => {
+    const el = document.querySelector(`#board .cell[data-k="${k}"]`);
+    if (!el) return;
+    if (kind === 'place') tilePopFx(el); else fumeFx(el);
+  });
+}
 function render() {
   if (HEADLESS) return;
   hideHoverPop();
   renderBoard();
+  flushCellFx();
   renderPanel();
   renderSteps();
   renderDecks();
@@ -1851,6 +1892,7 @@ function renderBoard() {
     for (let c = c0; c <= c1; c++) {
       const k = key(r, c), cell = document.createElement('div');
       cell.className = 'cell';
+      cell.dataset.k = k;
       const z = S.mode.free ? 0 : zoneOf(r, c);
       if (!S.mode.free) {
         if (zoneAt(r - 1, c) && zoneAt(r - 1, c) !== z) cell.style.borderTop = line;
@@ -2433,5 +2475,5 @@ addEventListener('pagehide', () => {
 window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
