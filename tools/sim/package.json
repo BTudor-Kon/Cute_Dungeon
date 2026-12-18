@@ -1,0 +1,7 @@
+{
+  "name": "cute-dungeon-sim",
+  "private": true,
+  "type": "module",
+  "description": "Headless balance bots for Cute Dungeon (not loaded by the game)",
+  "dependencies": { "jsdom": "^24.1.3" }
+}
