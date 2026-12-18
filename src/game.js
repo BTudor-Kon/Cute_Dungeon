@@ -5,7 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
-import { startCharge, stopCharge, attackFx, loseFx, dissolveFx } from './fx.js';
+import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -720,6 +720,7 @@ function placeTile(r, c) {
   else { zone = zoneOf(r, c); art = artFor(h, zone); }
   const k = key(r, c);
   S.board.set(k, { id: art.id, rot: art.rot, roads, zone, special: art.special, owner: P.idx });
+  (S.fxCells = S.fxCells || []).push({ k, kind: 'place' });
     P.heroPos = k;
   P.forced = null;
   P.arrowDir = null;
@@ -751,6 +752,7 @@ function placeTile(r, c) {
     return;
   }
   P.pending = { k, zone, ...found };
+  if (found.type === 'monster') (S.fxCells = S.fxCells || []).push({ k, kind: 'fume' });
   log({ monster: 'A monster is on this tile!', chest: 'There is a chest on this tile!', heal: 'You found a place to rest!', boss: 'A boss is waiting!' }[found.type]);
   render();
 }
@@ -1043,6 +1045,7 @@ function openChest(zone) {
     const mb = $('modal-box');
     mb.style.borderColor = R.color;
     mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
+    if (!HEADLESS) chestFx(mb.querySelector('img'), R.color, ['common', 'rare', 'epic', 'legendary'].indexOf(String(R.name).toLowerCase()));
   };
   const b = { type: entry.type, rar: entry.r };
   stOf(P).chests++;
@@ -1294,6 +1297,7 @@ function tame(m) {
   animateRoll(m.zone, m, (p, mo) => {
     const res = document.querySelector('#modal-box .result');
     const k = stOf(P), won = p.total > mo.total;
+    if (!HEADLESS) tameFx(document.querySelector('#modal-box .side.mon .monster-img'), won);
     m.att = (m.att || 0) + 1;
     k.tameAtt++; k.tameZ[m.zone][0]++;
     if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
@@ -1608,12 +1612,15 @@ function bossFight(bk) {
   const m = { ...(cell ? cell.bossMon : pick(BOSSES)), zone: 3 };
   { const P = cp(), k = stOf(P); if (k.bossTurn == null) { k.bossTurn = S.turn; k.tilesAtBoss = k.tiles; } T('boss_reach', { ...who(P), boss: m.name, tiles: k.tiles }); }
   log('You reached a boss!');
-  showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'),
-    [['Fight the boss', () => fight(m, bk)]]);
+  const go = () => showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'), [['Fight the boss', () => fight(m, bk)]]);
+  if (HEADLESS || S.bossIntro) return go();
+  S.bossIntro = true;
+  bossIntroFx(m.name).catch(() => {}).then(() => { S.bossIntro = false; go(); });
 }
 
 function bossBeaten(m, bk, res) {
   const P = cp();
+  if (!HEADLESS) fireworksFx();
   S.board.get(bk).defeated = true;
   P.trophies++;
   S.bossesDefeated++;
@@ -1745,10 +1752,21 @@ function backToSelect() {
 }
 
 // ---------- Desenarea ----------
+// Efecte pe plăci (src/fx.js): sar/praf la o placă nouă, fum când apare un monstru. Se rulează după ce harta e desenată.
+function flushCellFx() {
+  if (!S || !S.fxCells || !S.fxCells.length) return;
+  const list = S.fxCells; S.fxCells = [];
+  list.forEach(({ k, kind }) => {
+    const el = document.querySelector(`#board .cell[data-k="${k}"]`);
+    if (!el) return;
+    if (kind === 'place') tilePopFx(el); else fumeFx(el);
+  });
+}
 function render() {
   if (HEADLESS) return;
   hideHoverPop();
   renderBoard();
+  flushCellFx();
   renderPanel();
   renderSteps();
   renderDecks();
@@ -1864,6 +1882,7 @@ function renderBoard() {
     for (let c = c0; c <= c1; c++) {
       const k = key(r, c), cell = document.createElement('div');
       cell.className = 'cell';
+      cell.dataset.k = k;
       const z = S.mode.free ? 0 : zoneOf(r, c);
       if (!S.mode.free) {
         if (zoneAt(r - 1, c) && zoneAt(r - 1, c) !== z) cell.style.borderTop = line;

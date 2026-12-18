@@ -970,3 +970,16 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @keyframes rwIn { from { opacity: 0; } to { opacity: 1; } }
 .rw-x { height: 26px; padding: 0 14px; font: 600 12px Nunito, sans-serif; border-radius: 6px; border: 1px solid #8a6a3a; background: rgba(40, 24, 12, .85); color: #d9c7a5; cursor: pointer; margin-bottom: 0; }
 .rw-x:hover { color: #fff; border-color: #ffd36b; }
+
+/* Placă nouă: copia lui tile sare puțin (efect, dispare după 0.6 s). Boss: introducere pe ecran. Monstru nemulțumit: scuturare. */
+.tile-pop { animation: tilePop .6s ease-out forwards; }
+@keyframes tilePop { 0% { transform: var(--rot) scale(1.25); opacity: .9; } 45% { transform: var(--rot) scale(.94); opacity: 1; } 75% { transform: var(--rot) scale(1.04); } 100% { transform: var(--rot) scale(1); opacity: 0; } }
+.shaking-img { animation: imgShake .5s linear; }
+@keyframes imgShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.fx-boss { position: fixed; inset: 0; z-index: 9997; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(ellipse at center, rgba(20, 0, 10, .55) 20%, rgba(0, 0, 0, .88) 100%); animation: fbIn .5s ease-out both; }
+.fx-boss.out { animation: fbOut .35s ease-in forwards; }
+.fb-s { font: 700 16px Nunito, sans-serif; letter-spacing: 5px; text-transform: uppercase; color: #d9a0a0; opacity: .85; }
+.fb-n { font: 900 64px Nunito, sans-serif; color: #ffd9c8; text-shadow: 0 0 24px rgba(255, 60, 40, .8), 0 4px 10px #000; letter-spacing: 3px; animation: fbName 1.7s ease-out both; }
+@keyframes fbIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fbOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fbName { 0% { transform: scale(1.35); opacity: 0; letter-spacing: 14px; } 35% { transform: scale(1); opacity: 1; letter-spacing: 3px; } 100% { transform: scale(1.04); opacity: 1; } }
