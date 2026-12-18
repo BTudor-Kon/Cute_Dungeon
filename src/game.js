@@ -5,7 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
-import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx } from './fx.js';
+import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -1038,14 +1038,15 @@ function openChest(zone) {
   let x = Math.random() * CHEST_TOTAL;
   const entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
   const R = RARITY[entry.r];
-  const chest = `<img src="assets/items/chest.png" style="width:110px;filter:drop-shadow(0 0 14px ${R.color})">`;
+  const tier = ['common', 'rare', 'epic', 'legendary'].indexOf(entry.r);
+  const chest = `<img class="chest-img" src="assets/items/chest.png" style="width:110px;--gl:${[10, 26, 42, 64][Math.max(0, tier)]}px;--gc:${R.color}">`;
   const badge = `<div class="rar" style="background:${R.color}">${R.name}</div>`;
   const open = (title, body, done) => {
     showModal(`<h2 style="color:${R.color === '#c5cbd3' ? '#3a2210' : R.color}">${title}</h2>${badge}${chest}<p class="info">${body}</p>`, [['Great!', done]]);
     const mb = $('modal-box');
     mb.style.borderColor = R.color;
-    mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
-    if (!HEADLESS) chestFx(mb.querySelector('img'), R.color, ['common', 'rare', 'epic', 'legendary'].indexOf(String(R.name).toLowerCase()));
+    mb.style.boxShadow = `0 0 ${[30, 60, 90, 130][Math.max(0, tier)]}px ${R.color}, 0 14px 50px #000`;
+    if (!HEADLESS) chestFx(mb.querySelector('img'), R.color, Math.max(0, tier));
   };
   const b = { type: entry.type, rar: entry.r };
   stOf(P).chests++;
@@ -1564,6 +1565,7 @@ function fight(m, bk = null) {
           <div class="rw-card" title="${spellLabel(sp)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(sp, 'zoom')}</div></div></div>
           <button class="rw-x" title="Throw this spell away">Discard</button></div>`);
         const take = () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); };
+        revealFx(mon.querySelector('.rw-card'));
         mon.querySelector('.rw-card').onclick = take;
         mon.querySelector('.rw-x').onclick = () => { T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el }); log(`You discarded ${spellLabel(sp)}.`); hideModal(); render(); afterMove(); };
       }
