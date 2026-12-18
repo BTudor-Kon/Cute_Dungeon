@@ -2292,7 +2292,7 @@ function wireHoverPop(rowId, build) {
     if (!h) { h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h); }
     h.innerHTML = `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
     const r = slot.getBoundingClientRect();
-    h.style.top = `${Math.max(8, Math.min(innerHeight - 460, r.top + r.height / 2 - 226))}px`;
+    h.style.top = `${Math.max(8, Math.min(innerHeight - 280, r.top + r.height / 2 - 136))}px`;
     h.classList.remove('hidden');
   });
   row.addEventListener('mouseleave', hideHoverPop);
