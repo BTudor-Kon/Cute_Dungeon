@@ -724,7 +724,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-bolt { width: 13px; height: 13px; }
 #stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
 /* Consola de admin (~): mărime fixă, nimic nu sare */
-#admin-box { position: fixed; left: 14px; top: 64px; z-index: 9999; width: 300px; height: 296px; box-sizing: border-box; padding: 10px;
+#admin-box { position: fixed; left: 14px; top: 64px; z-index: 9999; width: 300px; height: 356px; box-sizing: border-box; padding: 10px;
   background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
 #admin-box.hidden { display: none; }
 #admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
@@ -830,3 +830,27 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 /* Lupta pierdută: Leave rămâne unde era Attack; Try again e mic, în dreapta lui. */
 #modal-box .sf-btns button.small { font-size: 12px; padding: 5px 10px; flex: none; white-space: nowrap; }
 #modal-box .sf-btns button { flex: none; white-space: nowrap; }
+
+/* Fereastra Bots (consola ~): mărime fixă; rezultatele se derulează înăuntru */
+#bots-box { position: fixed; left: 326px; top: 64px; z-index: 9999; width: 560px; height: 640px; box-sizing: border-box; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px; background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc;
+  font-family: Nunito, sans-serif; box-shadow: 0 10px 40px #000; }
+#bots-box.hidden { display: none; }
+#bots-box .bb-h { flex: none; height: 28px; display: flex; align-items: center; gap: 10px; }
+#bots-box .bb-h b { color: #ffd36b; font-size: 16px; }
+#bots-box .bb-h span { flex: 1; font-size: 11px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bots-box .bb-x { flex: none; width: 28px; height: 28px; border: none; background: none; color: #fff4dc; font-size: 16px; cursor: pointer; }
+#bots-box .bb-row { flex: none; height: 34px; display: flex; align-items: center; gap: 6px; }
+#bots-box .bb-l { flex: none; width: 70px; font-size: 13px; opacity: .8; }
+#bots-box .bb-o { flex: none; width: 104px; height: 30px; box-sizing: border-box; border: 1px solid rgba(255, 230, 180, .3); border-radius: 6px;
+  background: rgba(255, 230, 180, .06); color: #fff4dc; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bots-box .bb-o.on { border-color: #ffd36b; background: rgba(255, 211, 107, .22); color: #ffd36b; font-weight: bold; }
+#bots-box .bb-o:disabled { cursor: default; opacity: .5; }
+#bots-box .bb-run { flex: none; height: 40px; display: flex; align-items: center; gap: 10px; }
+#bots-box .bb-go { flex: none; width: 110px; height: 38px; border: none; border-radius: 8px; background: #3fb950; color: #10220f; font-weight: bold; font-size: 15px; cursor: pointer; }
+#bots-box .bb-go.stop { background: #e5532b; color: #fff; }
+#bots-box .bb-bar { flex: 1; height: 24px; position: relative; border-radius: 6px; background: rgba(255, 230, 180, .1); overflow: hidden; }
+#bots-box .bb-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(63, 185, 80, .5); }
+#bots-box .bb-bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+#bots-box .bb-out { flex: 1; min-height: 0; margin: 0; padding: 8px; overflow: auto; background: rgba(0, 0, 0, .35); border-radius: 6px;
+  font: 12px/1.45 Consolas, monospace; white-space: pre-wrap; color: #f3e6cc; }

@@ -198,7 +198,7 @@ export function makeBot(kind = 'simple') {
       const atk = b.find((x) => x.textContent.includes('Attack'));
       if (atk) {
         const mana = +$('#modal-box .sf-mana b').textContent;
-        const el = this.fightEl(S, P);
+        const el = this.fightEl(G);
         let pick;
         if (smart && el) {
           const bonus = P.bonuses.filter((x) => x.type === 'dmg').reduce((a, x) => a + x.val, 0);
@@ -252,8 +252,8 @@ export function makeBot(kind = 'simple') {
     },
 
     // Elementul monstrului din fereastra de luptă (din titlul iconiței).
-    fightEl(S, P) {
-      const t = document.querySelector('#modal-box .sf-el');
+    fightEl(G) {
+      const t = G.$('#modal-box .sf-el');
       return t ? t.title.toLowerCase() : null;
     },
     newBonusType(text) {

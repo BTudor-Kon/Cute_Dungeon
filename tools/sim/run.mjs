@@ -5,6 +5,7 @@
 //          --seed N  --maxTurns N  --json fișier.json  --workers N
 //          --workers N (câte procese în paralel, implicit 3)
 import { fork } from 'child_process';
+import { summarize } from './stats.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -30,47 +31,6 @@ await Promise.all(Array.from({ length: WORKERS }, async () => { while (chunks.le
 const games = results.filter(Boolean).flat();
 const secs = (Date.now() - t0) / 1000;
 
-// ---------- Cifrele ----------
-const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '-');
-const avg = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
-const inc = (o, k, win) => { const x = o[k] || (o[k] = [0, 0]); x[0]++; if (win) x[1]++; };
-const fightZ = {}, tameZ = {}, encZ = {}, mons = {}, bosses = {}, spellsPlayed = {}, bonusHeld = {};
-const cls = {};
-for (const gm of games) {
-  for (const e of gm.events) {
-    if (e.ev === 'spell_fight') {
-      if (e.boss) { inc(bosses, e.monster, e.win); continue; }
-      if (e.try === 1) { inc(fightZ, e.zone, e.win); inc(mons, `z${e.zone} ${e.monster}`, e.win); }
-      for (const sp of String(e.spells || '').split(', ').filter(Boolean)) inc(spellsPlayed, `z? ${sp}`.replace('z? ', ''), e.win);
-    }
-    if (e.ev === 'tame' && e.attempt === 1) inc(tameZ, e.zone, e.win);
-    if (e.ev === 'resolve' && e.what === 'monster') inc(encZ, e.zone, false);
-    if ((e.ev === 'tame' && e.win) || (e.ev === 'spell_fight' && e.win && !e.boss && e.try === 1)) { const x = encZ[e.zone] || (encZ[e.zone] = [0, 0]); x[1]++; }
-  }
-  gm.players.forEach((p) => {
-    const c = cls[p.cls] || (cls[p.cls] = { n: 0, trophies: 0, lost: [], deaths: [], zone: [] });
-    c.n++; c.trophies += p.trophies > 0 ? 1 : 0; c.lost.push(p.st.lifeLost || 0); c.deaths.push(p.st.deaths || 0); c.zone.push(p.zone);
-    new Set(p.bonuses).forEach((b) => inc(bonusHeld, b, p.trophies > 0));
-  });
-}
-const finished = games.filter((g) => g.won);
-const out = [];
-out.push(`Map ${MAP} (${SIZE}${MAP === 'random' ? ', start ' + START : ''}), ${NP} player${NP > 1 ? 's' : ''}, bot ${BOT}, ${GAMES} games, ${secs.toFixed(1)} s`);
-out.push(`Boss beaten (game over) in ${pct(finished.length, GAMES)} of games (max ${MAX_TURNS} turns). Average turns when beaten: ${avg(finished.map((g) => g.turns)).toFixed(1)}`);
-const errs = games.filter((g) => g.err).length;
-if (errs) out.push(`Errors in ${errs} games`);
-out.push('\nBy class (share of players with a boss trophy, lives lost, times knocked out, zone reached):');
-for (const [k, c] of Object.entries(cls).sort()) out.push(`  ${k}: trophy ${pct(c.trophies, c.n)}, lives lost ${avg(c.lost).toFixed(1)}, knocked out ${avg(c.deaths).toFixed(2)}, zone ${avg(c.zone).toFixed(2)}`);
-out.push('\nBy zone (first try): spell fight win | taming win | monster beaten per encounter');
-for (const z of [1, 2, 3]) out.push(`  Zone ${z}: fight ${pct((fightZ[z] || [0, 0])[1], (fightZ[z] || [0, 0])[0])} (${(fightZ[z] || [0])[0]} fights) | taming ${pct((tameZ[z] || [0, 0])[1], (tameZ[z] || [0, 0])[0])} | beaten ${pct((encZ[z] || [0, 0])[1], (encZ[z] || [0, 0])[0])}`);
-out.push('\nBosses (every try):');
-for (const [k, v] of Object.entries(bosses).sort()) out.push(`  ${k}: ${pct(v[1], v[0])} of ${v[0]}`);
-out.push('\nMonsters, spell fight win on first try (target 30-75%); * = outside the target:');
-for (const [k, v] of Object.entries(mons).sort()) { const p = v[1] / v[0]; out.push(`  ${p < 0.3 || p > 0.75 ? '*' : ' '} ${k}: ${pct(v[1], v[0])} of ${v[0]}`); }
-out.push('\nSpells: how often the fight was won when this card was played:');
-for (const [k, v] of Object.entries(spellsPlayed).sort((a, b) => b[1][0] - a[1][0]).slice(0, 40)) out.push(`  ${k}: won ${pct(v[1], v[0])} of ${v[0]}`);
-out.push('\nBonuses held at the end: share of those players with a boss trophy:');
-for (const [k, v] of Object.entries(bonusHeld).sort((a, b) => b[1][0] - a[1][0])) out.push(`  ${k}: ${pct(v[1], v[0])} of ${v[0]} players`);
-console.log(out.join('\n'));
+console.log(summarize(games, { map: MAP, size: SIZE, start: START, players: NP, bot: BOT, maxTurns: MAX_TURNS, secs }));
 if (args.hashes) console.log('\nGame fingerprints: ' + games.map((g) => g.hash).join(' '));
 if (args.json) fs.writeFileSync(args.json, JSON.stringify({ args, games: games.map(({ events: _, ...g }) => g) }, null, 1));
