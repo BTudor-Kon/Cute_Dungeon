@@ -1398,7 +1398,7 @@ const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 // size: 'mini' (panou) sau 'big' (luptă). vs = elementul monstrului, ca să arate ×2 / ×½.
 // Cu cât costă mai multă mana, cu atât poza e mai gri (0-1 mana: culori pline, 5 mana: aproape gri).
 function spellGrey(cost) {
-  const sat = [1, 1, .85, .68, .5, .32][Math.min(5, cost)], br = [1, 1, .98, .95, .92, .88][Math.min(5, cost)];
+  const sat = [1, 1, .85, .65, .45, .25][Math.min(5, cost)], br = [1, 1, .98, .95, .92, .88][Math.min(5, cost)];
   return sat < 1 ? `filter:saturate(${sat}) brightness(${br})` : '';
 }
 function spellCardHtml(c, size, vs = null, extra = '', css = '') {
