@@ -5,6 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
+import { startCharge, stopCharge, attackFx, loseFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -1471,7 +1472,7 @@ function fight(m, bk = null) {
     // Rândul de joc: 6 locuri fixe, cu + între ele și = dmg la final.
     const slots = Array.from({ length: castMax }, (_, k) => {
       const i = F.played[k];
-      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big', m.el, `data-p="${i}"`);
+      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big ready', m.el, `data-p="${i}" data-el="${P.spells[i].el}" data-cost="${P.spells[i].cost}"`);
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
     }).join('');
     const t = total();
@@ -1506,8 +1507,16 @@ function fight(m, bk = null) {
   drop(playEl, (d) => d[0] === 'h' && play(+d.slice(1)));
   drop(handEl, (d) => d[0] === 'p' && unplay(+d.slice(1)));
   const cast = () => {
+    if (F.done) return;
     F.done = true;
+    if (HEADLESS) { draw(); return finish(); }
+    // Efecte (src/fx.js): fiecare carte lovește monstrul, apoi se arată rezultatul.
+    const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
+    document.querySelector('#modal-box .sf-btns button')?.setAttribute('disabled', '');
     draw();
+    attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {}).then(() => { draw(); finish(); });
+  };
+  const finish = () => {
     const t = total();
     const res = document.querySelector('#modal-box .result');
     const used = F.played.map((i) => spellLabel(P.spells[i]));
@@ -1532,6 +1541,7 @@ function fight(m, bk = null) {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
       if (sh >= 0) removeBonus(P, sh); else P.lives--;
+      if (!HEADLESS) loseFx(sh >= 0);
       P.lastFoe = m.name;
       fightLog(false, sh >= 0);
       res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
@@ -1560,6 +1570,7 @@ function fight(m, bk = null) {
     };
   };
   draw();
+  if (!HEADLESS) startCharge();
   setButtons([['⚔️ Attack', cast]]);
   $('modal').classList.remove('hidden');
 }
@@ -2208,7 +2219,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
+function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 // ---------- Consola de admin (tasta ~) ----------
