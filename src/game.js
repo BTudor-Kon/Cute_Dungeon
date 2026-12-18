@@ -81,6 +81,58 @@ addEventListener('click', (e) => {
   const bag = ctx === 'menu' ? MENU_UI : UI;
   bag[`${ctx}: ${label}`] = (bag[`${ctx}: ${label}`] || 0) + 1;
 }, true);
+// Cât stă mouse-ul pe ceva (peste 0,8 s) și cât timp rămâne o fereastră deschisă (citit).
+let HOV = {}, READ = {}, hovEl = null, hovT = 0, hovLabel = '';
+function hoverLabelOf(el) {
+  if (el.closest('.info-i')) return 'Dice info (i)';
+  if (el.closest('.scard')) return 'Spell card';
+  if (el.closest('.ec-pop, .ec-back')) return 'Element chart';
+  if (el.closest('.sf-wheel, .wheel')) return 'Element wheel';
+  if (el.closest('.pcard')) return 'Monster card';
+  if (el.closest('#hand')) return 'Tile in hand';
+  if (el.closest('.deck')) return 'Deck';
+  if (el.closest('#bonus-row')) return 'Bonus slot';
+  if (el.closest('#pet-row')) return 'Monster slot';
+  if (el.closest('#spell-row')) return 'Spell slot';
+  if (el.closest('#dice-row')) return 'Dice (panel)';
+  if (el.closest('#hero')) return 'Hero card';
+  if (el.closest('#step-bar')) return 'Step bar';
+  if (el.closest('.monster-img, .sf-mon')) return 'Monster picture';
+  if (el.closest('.sf-stats, .sf-info')) return 'Fight numbers';
+  const t = el.closest('[title]');
+  return t ? t.getAttribute('title').replace(/\s+/g, ' ').slice(0, 24) : '';
+}
+const addStat = (bag, label, sec) => { const o = bag[label] || (bag[label] = { n: 0, sum: 0, max: 0 }); o.n++; o.sum += sec; o.max = Math.max(o.max, sec); };
+function endHover() {
+  if (hovLabel && !$('game-screen').classList.contains('hidden')) {
+    const sec = (Date.now() - hovT) / 1000;
+    if (sec >= 0.8) addStat(HOV, `${uiContext()}: ${hovLabel}`, Math.min(sec, 60));
+  }
+  hovLabel = ''; hovEl = null;
+}
+document.addEventListener('mouseover', (e) => {
+  const lab = hoverLabelOf(e.target);
+  if (lab === hovLabel) return;
+  endHover();
+  if (lab) { hovLabel = lab; hovT = Date.now(); }
+});
+document.addEventListener('mouseleave', endHover);
+let modalT = 0;
+function closeModalStat() {
+  if (!modalT) return;
+  const box = $('modal-box');
+  const h = box.querySelector('h2');
+  const lab = box.querySelector('.sfight') ? 'Spell fight' : box.querySelector('.fight, .mon-card, .monster-img') ? 'Monster popup (tame/PvP)' : h ? h.textContent.replace(/[^A-Za-z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 22) : 'Popup';
+  if (S && !$('game-screen').classList.contains('hidden')) addStat(READ, lab || 'Popup', Math.min((Date.now() - modalT) / 1000, 300));
+  modalT = 0;
+}
+const watchModal = () => new MutationObserver(() => {
+  if (!$('modal').classList.contains('hidden')) { if (!modalT) modalT = Date.now(); return; }
+  closeModalStat();
+}).observe($('modal'), { attributes: true, attributeFilter: ['class'] });
+
+const statText = (bag) => Object.entries(bag).sort((a, b) => b[1].sum - a[1].sum).slice(0, 15)
+  .map(([k, o]) => `${k} x${o.n} avg ${(o.sum / o.n).toFixed(1)}s max ${o.max.toFixed(0)}s`).join(' | ');
 const topClicks = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} x${v}`).join(' | ');
 
 const stOf = (P) => P.st || (P.st = {
@@ -97,8 +149,9 @@ const topKey = (o) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]);
 function endReport(result) {
   if (!S || S.reported) return;
   S.reported = true;
+  endHover(); closeModalStat();
   GAMES_END++;
-  T('game_end', { result, mode: S.mode.name, size: SEL.size, players: S.n, turns: S.turn, duration_s: Math.round((Date.now() - S.t0) / 1000), bosses: S.bossesDefeated, bosses_needed: S.bossNeed, auto_end_turns: S.autoEnds || 0, clicks: Object.values(UI).reduce((a, b) => a + b, 0), button_clicks: topClicks(UI) });
+  T('game_end', { result, mode: S.mode.name, size: SEL.size, players: S.n, turns: S.turn, duration_s: Math.round((Date.now() - S.t0) / 1000), bosses: S.bossesDefeated, bosses_needed: S.bossNeed, auto_end_turns: S.autoEnds || 0, clicks: Object.values(UI).reduce((a, b) => a + b, 0), button_clicks: topClicks(UI), hover: statText(HOV), reading: statText(READ) });
   S.players.forEach((P) => {
     const k = stOf(P), kept = tally(P.spells.map((c) => c.el));
     T('player_end', {
@@ -403,7 +456,7 @@ function startGame(picks, modeId, startKind = 'middle') {
   S.spellDecks = {};
   S.players.forEach((P) => { for (let i = 0; i < START_SPELLS; i++) P.spells.push(drawSpell(1)); });
   S.t0 = Date.now(); GAMES++; newGameId();
-  const menuClicks = topClicks(MENU_UI); MENU_UI = {}; UI = {};
+  const menuClicks = topClicks(MENU_UI); MENU_UI = {}; UI = {}; HOV = {}; READ = {};
   T('game_start', {
     mode: mode.name, size: mode.free ? '' : SEL.size, start: startKind, players: n, classes: picks.map((x) => x.classKey), chars: picks.map((x) => x.ch.label),
     screen: `${innerWidth}x${innerHeight}`, menu_clicks: menuClicks,
@@ -2202,6 +2255,7 @@ addEventListener('resize', () => { if (S && !$('game-screen').classList.contains
 
 renderSelect();
 mountNotice();
+watchModal();
 // Când jucătorul închide pagina: raportul partidei neterminate + durata vizitei, apoi trimitem tot.
 addEventListener('pagehide', () => {
   endReport('left');

@@ -22,5 +22,6 @@ Coloane fixe: Time, Version, Session (id partidă), Event, `visit` (id vizită �
 | knocked_out / revive | cine te-a doborât, vrăji pierdute |
 | game_end | win / quit / left, ture, durata în secunde, bossi, de câte ori s-a încheiat tura automat (cronometru), nr. de click-uri și lista butoanelor apăsate (pe context: menu / board / fight / popup) |
 | player_end | rezumat pe jucător: vrăji ținute și folosite pe element + favorit, % îmblânzire pe zonă și din prima, lupte câștigate din prima, PvP vs pace, plăci puse, cutii, bossi, vieți pierdute, ture până la boss, cât gândește înainte de prima acțiune dintr-o tură (medie și maxim) |
+| (în game_end) | `hover`: pe ce a ținut mouse-ul peste 0,8 s (cărți, panou, zaruri (i), pachete, roata de elemente etc.), cu număr, timp mediu și maxim; `reading`: cât timp a rămas deschisă fiecare fereastră (luptă, îmblânzire, cufăr, mesaje), adică cât a citit |
 | drop | când mâna e plină: ce a luat și ce a aruncat (vrăji, bonusuri sau monștri) |
 | visit_end | cât a stat în pagină, câte partide a început/terminat |
