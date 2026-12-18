@@ -1,0 +1,293 @@
+// Efecte vizuale pentru lupta cu vrăji (18 Dec): particule în sloturi ("gata de tras"), atacul fiecărui element
+// (foc, apă/tsunami, frunze, aer, pietre, lumină, întuneric) după costul cărții, și lovitura monstrului (slash + inimă spartă).
+// Totul se desenează pe un canvas deasupra ferestrei (position: fixed, pointer-events: none): nu schimbă nicio mărime sau poziție.
+const COLORS = {
+  fire: ['#ffdf6b', '#ff9a2e', '#e5532b', '#b8281a'],
+  water: ['#d8f1ff', '#7cc4ff', '#2f7fd6', '#1c4fa3'],
+  grass: ['#d9f58a', '#8fd05a', '#3f9a3a', '#256b2a'],
+  air: ['#ffffff', '#dff2f7', '#a9cfdb', '#8fb7c9'],
+  rock: ['#d6bf9c', '#a98a62', '#8a6d4d', '#5e4730'],
+  light: ['#ffffff', '#fff3a8', '#f5d34a', '#e8b81c'],
+  dark: ['#e6c3ff', '#c27de6', '#a45cc4', '#5a2a78'],
+};
+const GLOW = new Set(['fire', 'water', 'light', 'dark', 'air']);
+let cv = null, cx = null, parts = [], raf = 0, charging = false, lastT = 0, bolts = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pickC = (el) => { const c = COLORS[el]; return c[Math.floor(Math.random() * c.length)]; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function ensure() {
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.id = 'fx-canvas';
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';
+    document.body.appendChild(cv);
+    cx = cv.getContext('2d');
+  }
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+}
+function loop(t) {
+  raf = 0;
+  ensure();
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
+  if (charging && !document.querySelector('#modal-box .sf-play')) charging = false;
+  if (charging && !document.getElementById('modal').classList.contains('hidden') && !document.querySelector('#modal-box .sf-play.casting')) emitCharge(dt);
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts = parts.filter((p) => (p.t += dt) < p.life);
+  for (const p of parts) {
+    p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += (p.vr || 0) * dt;
+    const k = p.t / p.life;
+    let a = (p.fade === 'in' ? Math.min(1, k * 4) : 1) * (1 - k * k);
+    // Particulele care trec peste o carte sunt mai transparente (cartea rămâne lizibilă).
+    if (p.al) a *= p.al;
+    if (p.rects && p.rects.some((r) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom)) a *= 0.32;
+    cx.globalAlpha = Math.max(0, a);
+    cx.globalCompositeOperation = GLOW.has(p.el) ? 'lighter' : 'source-over';
+    cx.fillStyle = cx.strokeStyle = p.c;
+    const s = p.size * (p.shrink ? 1 - k * 0.7 : 1);
+    if (p.shape === 'glowdot') {
+      const R = p.size * (1.7 + 0.5 * Math.sin(p.t * 4 + p.rot)), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 2.2);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.25, p.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R * 2.2, 0, 6.3); cx.fill();
+    } else if (p.shape === 'bubble') {
+      cx.lineWidth = 1.2; cx.beginPath(); cx.arc(p.x, p.y, s, 0, 6.3); cx.stroke();
+      cx.globalAlpha *= 0.5; cx.beginPath(); cx.arc(p.x - s * 0.35, p.y - s * 0.35, Math.max(0.6, s * 0.25), 0, 6.3); cx.fill();
+    } else if (p.shape === 'star') {
+      const r = s * (0.6 + 0.4 * Math.sin(p.t * 14 + p.rot));
+      cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(p.x - r * 2, p.y); cx.lineTo(p.x + r * 2, p.y); cx.moveTo(p.x, p.y - r * 2); cx.lineTo(p.x, p.y + r * 2); cx.stroke();
+      cx.beginPath(); cx.arc(p.x, p.y, r * 0.6, 0, 6.3); cx.fill();
+    } else if (p.shape === 'ring') {
+      cx.lineWidth = Math.max(1, 5 * (1 - k)); cx.beginPath(); cx.arc(p.x, p.y, p.size * (0.3 + k * 4.5), 0, 6.3); cx.stroke();
+    } else if (p.shape === 'flash') {
+      const R = p.size * (0.6 + k * 0.8), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R, 0, 6.3); cx.fill();
+    } else if (p.shape === 'streak') {
+      cx.lineWidth = Math.max(1, s * 0.45); cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05); cx.stroke();
+    } else if (p.shape === 'leaf') {
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.beginPath(); cx.ellipse(0, 0, s * 1.5, s * 0.7, 0, 0, 6.3); cx.fill(); cx.restore();
+    } else if (p.shape === 'rock') {
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillRect(-s / 2, -s / 2, s, s * 0.8); cx.restore();
+    } else if (GLOW.has(p.el) && s > 3) {
+      const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, s * 1.8); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, s * 1.8, 0, 6.3); cx.fill();
+    } else { cx.beginPath(); cx.arc(p.x, p.y, s, 0, 6.3); cx.fill(); }
+  }
+  // Gheare de monstru: urme curbe, groase la început și ascuțite la capăt, care se trag rapid peste ecran și apoi se sting.
+  bolts = bolts.filter((b) => (b.t += dt) < b.life);
+  for (const b of bolts) {
+    const k = b.t / b.life, grow = Math.min(1, k * 5), a = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+    const N = 28, up = [], dn = [];
+    for (let i = 0; i <= N * grow; i++) {
+      const u = i / N, x = (1 - u) * (1 - u) * b.x1 + 2 * u * (1 - u) * b.cx + u * u * b.x2, y = (1 - u) * (1 - u) * b.y1 + 2 * u * (1 - u) * b.cy + u * u * b.y2;
+      const tx = 2 * (1 - u) * (b.cx - b.x1) + 2 * u * (b.x2 - b.cx), ty = 2 * (1 - u) * (b.cy - b.y1) + 2 * u * (b.y2 - b.cy), L = Math.hypot(tx, ty) || 1;
+      const hw = b.w * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.92 + 0.04)), 0.6) * (1 - u * 0.55) * 0.5;
+      up.push([x - (ty / L) * hw, y + (tx / L) * hw]); dn.push([x + (ty / L) * hw, y - (tx / L) * hw]);
+    }
+    if (up.length < 2) continue;
+    const path = () => { cx.beginPath(); up.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y))); for (let i = dn.length - 1; i >= 0; i--) cx.lineTo(dn[i][0], dn[i][1]); cx.closePath(); };
+    cx.globalAlpha = a; cx.globalCompositeOperation = 'source-over';
+    cx.shadowColor = '#ff2010'; cx.shadowBlur = 22; cx.fillStyle = '#c4160c'; path(); cx.fill();           // urma roșie, cu strălucire
+    cx.shadowBlur = 0; cx.globalCompositeOperation = 'lighter'; cx.fillStyle = 'rgba(255,200,170,.8)';      // miez luminos subțire
+    cx.save(); cx.translate(-b.w * 0.05, -b.w * 0.05); cx.scale(1, 1); path(); cx.restore(); cx.globalAlpha = a * 0.5; cx.fill();
+    cx.globalAlpha = a;
+  }
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  if (parts.length || bolts.length || charging) raf = requestAnimationFrame(loop); else cx.clearRect(0, 0, cv.width, cv.height);
+}
+const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
+const add = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', al: 0.62, ...o }); // al: atacurile sunt translucide, nu stridente
+
+// ---------- Particule în sloturile cărților jucate (strălucesc ca și cum sunt gata de tras) ----------
+// Nivelul cărții = numărul pozei (0-10): 1 = 0-3, 2 = 4-5, 3 = 6-9, 4 = 10. Totul discret, ca să nu fure atenția de la joc:
+// 1: doar o strălucire ușoară (CSS). 2: puncte mici + licurici mai mari, rar. 3: + o dâră de energie ca de cerneală care înconjoară
+// cartea încet. 4: + canalizare: energie care curge spre carte din toate părțile, și a doua dâră.
+const heads = new WeakMap();
+function perim(r, d) {
+  const w = r.width, h = r.height, per = 2 * (w + h);
+  d = ((d % per) + per) % per;
+  if (d < w) return [r.left + d, r.top, 0, -1];
+  if ((d -= w) < h) return [r.right, r.top + d, 1, 0];
+  if ((d -= h) < w) return [r.right - d, r.bottom, 0, 1];
+  d -= w; return [r.left, r.bottom - d, -1, 0];
+}
+function emitCharge(dt) {
+  const els = [...document.querySelectorAll('#modal-box .sf-play .scard[data-p]')];
+  const rects = els.map((e) => e.getBoundingClientRect());
+  const addC = (o) => parts.push({ t: 0, life: 1, size: 2, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', rects, al: 0.7, ...o });
+  const tick = (rate) => { const w = rate * dt; return Math.floor(w) + (Math.random() < w % 1 ? 1 : 0); };
+  els.forEach((e, idx) => {
+    const r = rects[idx], key = COLORS[e.dataset.el] ? e.dataset.el : 'fire', tier = +e.dataset.tier || 1;
+    if (tier < 2) return;
+    const per = 2 * (r.width + r.height);
+    const onEdge = () => { const [x, y, nx, ny] = perim(r, Math.random() * per); return { x, y, nx, ny }; };
+    // Puncte mici, rare (tier 2+).
+    for (let i = tick(5); i > 0; i--) {
+      const q = onEdge();
+      addC({ el: key, c: pickC(key), x: q.x, y: q.y, vx: q.nx * rnd(2, 10), vy: q.ny * rnd(2, 10) - rnd(6, 18), size: rnd(0.8, 1.7), life: rnd(1.6, 2.8), fade: 'in', shrink: true });
+    }
+    // Licurici: puncte mai mari, cu strălucire care pulsează, plutesc încet.
+    for (let i = tick(1.2); i > 0; i--) {
+      const q = onEdge();
+      addC({ el: key, c: COLORS[key][1], x: q.x + q.nx * rnd(2, 14), y: q.y + q.ny * rnd(2, 14), vx: rnd(-8, 8), vy: rnd(-14, -3), size: rnd(2.6, 4.2), life: rnd(2.2, 3.4), fade: 'in', shape: 'glowdot', rot: rnd(0, 6), al: 0.8 });
+    }
+    // Dâra de energie (tier 3+; tier 4 are două): un cap care înconjoară cartea încet și lasă o urmă subțire.
+    if (tier >= 3) {
+      let h = heads.get(e);
+      if (!h) { h = { d: Math.random() * per }; heads.set(e, h); }
+      h.d += dt * per / 5.5;
+      const heads_n = tier >= 4 ? 2 : 1;
+      for (let k = 0; k < heads_n; k++) {
+        const [x, y, nx, ny] = perim(r, h.d + (k * per) / 2), wob = Math.sin(h.d * 0.05 + k) * 4;
+        for (let i = tick(48); i > 0; i--) addC({ el: key, c: pickC(key), x: x + nx * (3 + wob) + rnd(-1, 1), y: y + ny * (3 + wob) + rnd(-1, 1), vx: nx * rnd(1, 7), vy: ny * rnd(1, 7) - 2, size: rnd(1, 2), life: rnd(0.9, 1.5), shrink: true, al: 0.55 });
+      }
+    }
+    // Canalizare (tier 4): particule care curg spre carte din toate părțile, ca energia strânsă în ea.
+    if (tier >= 4) {
+      const cxm = r.left + r.width / 2, cym = r.top + r.height / 2, R = Math.max(r.width, r.height) * 0.85;
+      for (let i = tick(14); i > 0; i--) {
+        const a = rnd(0, 6.283), x = cxm + Math.cos(a) * (R + rnd(0, 26)), y = cym + Math.sin(a) * (R + rnd(0, 26)), life = rnd(1.1, 1.7);
+        addC({ el: key, c: pickC(key), x, y, vx: (cxm - x) / life * 0.8, vy: (cym - y) / life * 0.8, size: rnd(1, 2.2), life, fade: 'in', shrink: true, al: 0.5 });
+      }
+    }
+  });
+}
+export function startCharge() { charging = true; kick(); }
+export function stopCharge() { charging = false; }
+
+// ---------- Atacul unei cărți: proiectil cu urmă spre monstru + impact cu undă de șoc, după element și cost (0-5) ----------
+function impact(el, x, y, lvl) {
+  const n = 11 + lvl * 8, big = 14 + lvl * 5;
+  add({ el, c: pickC(el), x, y, shape: 'flash', size: 44 + lvl * 16, life: 0.6, al: 0.4 });
+  add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.9, al: 0.45 });
+  if (lvl >= 2) add({ el, c: COLORS[el][1], x, y, shape: 'ring', size: big * 0.7, life: 0.75 });
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.283), sp = rnd(70, 200 + lvl * 55);
+    const o = { el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.5, 1.2 + lvl * 0.1), size: rnd(1.5, 4) * (Math.random() < 0.3 ? 2.2 : 1) + lvl * 0.8, shrink: true, rot: rnd(0, 6), vr: rnd(-7, 7) };
+    if (el === 'fire') add({ ...o, vy: o.vy - 120, g: -60, size: o.size * 1.2 });
+    else if (el === 'water') add({ ...o, vy: o.vy - 140, g: 520 });
+    else if (el === 'grass') add({ ...o, shape: 'leaf', g: 120 });
+    else if (el === 'air') add({ ...o, shape: 'streak', vx: o.vx * 2.4, vy: o.vy * 2.4, life: 0.3 });
+    else if (el === 'rock') add({ ...o, shape: 'rock', vy: o.vy - 160, g: 700 });
+    else if (el === 'light') add({ ...o, shape: i % 3 === 0 ? 'streak' : 'dot', vx: o.vx * 1.6, vy: o.vy * 1.6 });
+    else add({ ...o, vx: -o.vx * 0.9, vy: -o.vy * 0.9, life: 0.28 }), add({ ...o, life: 0.6 }); // întuneric: implozie apoi explozie
+  }
+}
+function trail(el, x, y, vx, vy, lvl) {
+  const base = { el, c: pickC(el), x: x + rnd(-4, 4), y: y + rnd(-4, 4), life: rnd(0.4, 0.85), size: rnd(1.5, 3 + lvl * 1.2) * (Math.random() < 0.25 ? 1.8 : 1), shrink: true, vx: -vx * 0.12 + rnd(-35, 35), vy: -vy * 0.12 + rnd(-35, 35) };
+  if (el === 'fire') add({ ...base, vy: base.vy - 50, size: base.size * 1.5 });
+  else if (el === 'water') add({ ...base, g: 260 });
+  else if (el === 'grass') add({ ...base, shape: 'leaf', vr: rnd(-9, 9) });
+  else if (el === 'air') add({ ...base, shape: 'streak', vx: vx * 0.4, vy: vy * 0.4, size: 3 + lvl });
+  else if (el === 'rock') add({ ...base, shape: 'rock', g: 380 });
+  else add({ ...base, life: rnd(0.3, 0.6) });
+}
+// Proiectilul: capul zboară de la carte spre monstru (accelerând), lasă urmă; la sosire se rezolvă.
+function projectile(el, from, to, lvl, ms) {
+  return new Promise((res) => {
+    const t0 = performance.now();
+    const spin = Math.random() * 6.28;
+    const sc = rnd(0.7, 1.45);                       // unele proiectile mai mici, altele mai mari
+    const arc = (Math.random() < 0.5 ? -1 : 1) * rnd(30, 90);
+    const dx0 = to.x - from.x, dy0 = to.y - from.y, dl = Math.hypot(dx0, dy0) || 1;
+    const id = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k) * 0.6 + k * k * 0.4;
+      const bend = Math.sin(Math.PI * e) * arc;
+      const x = from.x + dx0 * e - (dy0 / dl) * bend, y = from.y + dy0 * e + (dx0 / dl) * bend;
+      const vx = (to.x - from.x) / ms * 1000, vy = (to.y - from.y) / ms * 1000;
+      const head = (5 + lvl * 2) * sc;
+      add({ el, c: COLORS[el][0], x, y, shape: 'flash', size: head * 2.2, life: 0.09, al: 0.5 });          // miezul strălucitor
+      add({ el, c: COLORS[el][2], x, y, size: head, life: 0.12, shape: el === 'air' ? 'streak' : 'dot', vx: vx * 0.3, vy: vy * 0.3 });
+      for (let j = 0; j < 1 + Math.ceil(lvl / 2); j++) trail(el, x, y, vx, vy, lvl);
+      if (el === 'dark' || el === 'grass') { // spirală în jurul capului
+        const a = spin + k * 30, r = head * 1.8;
+        add({ el, c: pickC(el), x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, size: 2.5 + lvl * 0.5, life: 0.25, shape: el === 'grass' ? 'leaf' : 'dot', rot: a, vr: 6 });
+      }
+      kick();
+      if (k >= 1) { clearInterval(id); res(); }
+    }, 16);
+  });
+}
+// Lumina: un fascicul vertical din cer peste monstru (ca Holy Bolt).
+function beam(to, lvl) {
+  return new Promise((res) => {
+    let i = 0;
+    const id = setInterval(() => {
+      for (let j = 0; j < 14 + lvl * 4; j++) {
+        const y = rnd(0, to.y);
+        add({ el: 'light', c: pickC('light'), x: to.x + rnd(-10 - lvl * 3, 10 + lvl * 3), y, vx: rnd(-14, 14), vy: rnd(100, 300), size: rnd(2, 4 + lvl), life: rnd(0.2, 0.4), shrink: true });
+      }
+      add({ el: 'light', c: '#ffffff', x: to.x, y: to.y * 0.5, shape: 'flash', size: 40 + lvl * 8, life: 0.12 });
+      kick();
+      if (++i > 14) { clearInterval(id); res(); }
+    }, 16);
+  });
+}
+// Tsunami: cost mare la apă = un val lat care mătură monstrul de la stânga la dreapta.
+function wave(rect, lvl) {
+  const n = 40 + lvl * 8;
+  for (let i = 0; i < n; i++) add({ el: 'water', c: pickC('water'), x: rect.left - rnd(60, 260), y: rect.top + rnd(0.05, 1) * rect.height, vx: rnd(560, 980), vy: rnd(-90, 40), g: 80, life: rnd(0.55, 0.95), size: rnd(4, 9 + lvl), shrink: true });
+}
+function shake(box, lvl) {
+  if (!box) return;
+  box.style.setProperty('--shk', `${2 + lvl * 2}px`);
+  box.classList.remove('shaking'); void box.offsetWidth; box.classList.add('shaking');
+  setTimeout(() => box.classList.remove('shaking'), 380);
+}
+function hit(monEl) {
+  if (!monEl) return;
+  monEl.classList.remove('struck'); void monEl.offsetWidth; monEl.classList.add('struck');
+  setTimeout(() => monEl.classList.remove('struck'), 420);
+}
+// cards: [{ el, cost, rect }] în ordinea jucată. Se rezolvă după ultima lovitură.
+export async function attackFx(cards, monEl) {
+  ensure();
+  const mr = monEl.getBoundingClientRect();
+  const to = { x: mr.left + mr.width / 2, y: mr.top + mr.height * 0.5 };
+  const box = document.querySelector('#modal-box .sfight');
+  const playEl = document.querySelector('#modal-box .sf-play');
+  if (playEl) playEl.classList.add('casting');
+  await wait(350);
+  for (const c of cards) {
+    const lvl = Math.min(5, Math.max(0, c.cost));
+    const from = { x: c.rect.left + c.rect.width / 2, y: c.rect.top };
+    if (c.el === 'light') await beam(to, lvl);
+        else await projectile(c.el, from, to, lvl, 700 + lvl * 60);
+    if (c.el === 'water' && lvl >= 4) wave(mr, 3);
+    impact(c.el, to.x, to.y, lvl);
+    hit(monEl);
+    if (lvl >= 5) shake(box, 3); else if (lvl >= 3) shake(box, 1);
+    kick();
+    await wait(520 + lvl * 50);
+  }
+  if (playEl) playEl.classList.remove('casting');
+  await wait(180);
+}
+
+// ---------- Monstrul câștigă: personajul apare mare pe ecran, slash uriaș peste el, inima tăiată în două ----------
+export async function loseFx(img, color, shield) {
+  ensure();
+  const w = innerWidth, h = innerHeight;
+  const dim = document.createElement('div');
+  dim.className = 'fx-dim';
+  dim.innerHTML = `<div class="fx-hero${shield ? ' shield' : ''}" style="--pc:${color}"><img src="${img}" alt=""></div>
+    <div class="fx-heart${shield ? ' shield' : ''}">${shield ? '<span class="h">🛡️</span><b>Blocked!</b>'
+      : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
+  document.body.appendChild(dim);
+  const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
+  await wait(600); // personajul apare
+  if (!shield) {
+    // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
+    const cx0 = hero.left + hero.width / 2, cy0 = hero.top + hero.height / 2;
+    [-1, 0, 1].forEach((o) => {
+      const ox = o * 80, oy = o * 18;
+      bolts.push({ t: 0, life: 1.0, x1: cx0 + 200 + ox, y1: cy0 - 260 + oy, cx: cx0 + 50 + ox + 60, cy: cy0 + oy - 30, x2: cx0 - 200 + ox, y2: cy0 + 260 + oy, w: 38 - Math.abs(o) * 6 });
+    });
+    kick();
+    dim.classList.add('slashed');
+  }
+  shake(document.querySelector('#modal-box .sfight'), shield ? 1 : 3);
+  await wait(shield ? 800 : 1500);
+  dim.classList.add('out');
+  await wait(300);
+  dim.remove();
+}

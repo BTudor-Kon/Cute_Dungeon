@@ -5,6 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
+import { startCharge, stopCharge, attackFx, loseFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -1391,6 +1392,8 @@ function drawSpell(zone) {
 const SPELL_PICS = { '0,1': ['0', '1'], '1,2': ['2'], '1,3': ['3'], '2,3': ['4'], '2,4': ['5'], '3,4': ['6'], '3,5': ['7'], '4,6': ['8', '9'], '5,8': ['10'] };
 function spellPic(cost, dmg, k) { const l = SPELL_PICS[`${cost},${dmg}`]; return l ? l[k % l.length] : null; }
 const spellImg = (c) => (c.pic ? (c.el === 'dark' && c.pic === '2' ? `dark_2${'ab'[c.zone % 2]}` : `${c.el}_${c.pic}`) : null);
+// Nivelul efectelor = numărul pozei (0-10): 1 = 0-3, 2 = 4-5, 3 = 6-9, 4 = 10. Fără poză: după cost.
+const spellTier = (c) => { const n = c.pic ? parseInt(c.pic, 10) : [1, 1, 3, 6, 8, 10][Math.min(5, c.cost)]; return n >= 10 ? 4 : n >= 6 ? 3 : n >= 4 ? 2 : 1; };
 const spellLabel = (c) => `${ELEMENTS[c.el].icon} ${ELEMENTS[c.el].name} ${c.dmg} dmg, ${c.cost} mana`;
 const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
@@ -1471,7 +1474,7 @@ function fight(m, bk = null) {
     // Rândul de joc: 6 locuri fixe, cu + între ele și = dmg la final.
     const slots = Array.from({ length: castMax }, (_, k) => {
       const i = F.played[k];
-      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big', m.el, `data-p="${i}"`);
+      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big ready', m.el, `data-p="${i}" data-el="${P.spells[i].el}" data-cost="${P.spells[i].cost}" data-tier="${spellTier(P.spells[i])}"`);
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
     }).join('');
     const t = total();
@@ -1506,8 +1509,20 @@ function fight(m, bk = null) {
   drop(playEl, (d) => d[0] === 'h' && play(+d.slice(1)));
   drop(handEl, (d) => d[0] === 'p' && unplay(+d.slice(1)));
   const cast = () => {
+    if (F.done) return;
     F.done = true;
+    if (HEADLESS) { draw(); return finish(); }
+    // Efecte (src/fx.js): fiecare carte lovește monstrul, apoi se arată rezultatul.
+    const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
+    document.querySelector('#modal-box .sf-btns button')?.setAttribute('disabled', '');
     draw();
+    const willLose = total() <= m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
+    attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {})
+      // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave / Try again.
+      .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {}) : null)
+      .then(() => { draw(); finish(); });
+  };
+  const finish = () => {
     const t = total();
     const res = document.querySelector('#modal-box .result');
     const used = F.played.map((i) => spellLabel(P.spells[i]));
@@ -1560,6 +1575,7 @@ function fight(m, bk = null) {
     };
   };
   draw();
+  if (!HEADLESS) startCharge();
   setButtons([['⚔️ Attack', cast]]);
   $('modal').classList.remove('hidden');
 }
@@ -2208,7 +2224,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
+function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 // ---------- Consola de admin (tasta ~) ----------

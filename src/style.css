@@ -906,3 +906,48 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .frow .info-i { position: absolute; left: 100%; top: -3px; margin: 0 0 0 2px; }
 #modal-box .fight .arena { position: relative; z-index: 30; }
 #modal-box .fight .ftie, #modal-box .fight .ftext, #modal-box .fight .rolls, #modal-box .fight .result { position: relative; z-index: 1; }
+
+/* Efecte luptă (src/fx.js): totul doar cu transform/filtru/overlay fix, nimic nu schimbă mărimi. */
+/* Efecte luptă (src/fx.js): totul doar cu transform/filtru/overlay fix, nimic nu schimbă mărimi. */
+.sf-play .scard.ready[data-p] { animation: cardReady 2.4s ease-in-out infinite; }
+.sf-play .scard.ready[data-tier="3"] { animation-name: cardReady3; }
+.sf-play .scard.ready[data-tier="4"] { animation-name: cardReady4; animation-duration: 2s; position: relative; }
+@keyframes cardReady { 0%, 100% { filter: drop-shadow(0 0 2px var(--ec)); } 50% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 7px var(--ec)); } }
+@keyframes cardReady3 { 0%, 100% { filter: drop-shadow(0 0 2px var(--ec)) drop-shadow(0 0 4px var(--ec)); } 50% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 10px var(--ec)); } }
+@keyframes cardReady4 { 0%, 100% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 6px var(--ec)); } 50% { filter: drop-shadow(0 0 4px var(--ec)) drop-shadow(0 0 14px var(--ec)); } }
+/* Nivel 4: o lumină foarte slabă și în interior, care respiră. */
+.sf-play .scard.ready[data-tier="4"]::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse at 50% 55%, var(--ec) 0%, transparent 70%); animation: innerGlow 2s ease-in-out infinite; }
+@keyframes innerGlow { 0%, 100% { opacity: .05; } 50% { opacity: .2; } }
+#modal-box .sfight.shaking { animation: fxShake .36s linear; }
+@keyframes fxShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(var(--shk), calc(var(--shk) * -.6)); } 35% { transform: translate(calc(var(--shk) * -1), calc(var(--shk) * .5)); } 55% { transform: translate(calc(var(--shk) * .7), calc(var(--shk) * .4)); } 75% { transform: translate(calc(var(--shk) * -.5), calc(var(--shk) * -.3)); } }
+#modal-box .sf-mon .monster-img.struck { animation: fxStruck .4s ease-out; }
+@keyframes fxStruck { 0% { filter: brightness(2.2) saturate(.5); transform: translateX(-7px); } 30% { transform: translateX(6px); } 60% { filter: brightness(1.3); transform: translateX(-3px); } 100% { filter: none; transform: none; } }
+/* Monstrul câștigă: fundal întunecat, personajul mare în centru, slash roșu, inimă tăiată. Mărimi fixe. */
+.fx-dim { position: fixed; inset: 0; z-index: 9998; pointer-events: none; background: radial-gradient(ellipse at center, rgba(40, 0, 0, .55) 30%, rgba(0, 0, 0, .82) 100%); animation: dimIn .35s ease-out forwards; }
+.fx-dim.out { animation: dimOut .3s ease-in forwards; }
+@keyframes dimIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dimOut { from { opacity: 1; } to { opacity: 0; } }
+.fx-hero { position: absolute; left: 50%; top: 40%; width: 270px; height: 360px; margin: -180px 0 0 -135px; border-radius: 14px; border: 4px solid var(--pc, #b98a3a); box-sizing: border-box; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,.8); background: #1c120a; animation: heroIn .45s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.fx-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-dim.slashed .fx-hero { animation: heroHit .6s ease-out forwards; }
+.fx-dim.slashed .fx-hero::after { content: ''; position: absolute; inset: 0; background: rgba(220, 20, 20, .55); animation: heroRed .6s ease-out forwards; }
+.fx-hero.shield { box-shadow: 0 0 46px rgba(80, 160, 255, .9); }
+@keyframes heroIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes heroHit { 0% { transform: translate(0, 0); } 15% { transform: translate(-14px, 6px) rotate(-2deg); } 30% { transform: translate(10px, -4px) rotate(1.5deg); } 55% { transform: translate(-5px, 2px); } 100% { transform: translate(0, 0); filter: saturate(.55) brightness(.8); } }
+@keyframes heroRed { from { opacity: 1; } to { opacity: 0; } }
+.fx-heart { position: absolute; left: 50%; top: calc(40% + 230px); width: 0; height: 0; }
+.fx-heart .h { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; font-size: 72px; line-height: 120px; text-align: center; filter: drop-shadow(0 0 12px rgba(255, 40, 40, .9)); opacity: 0; animation: heartPop .5s .35s ease-out forwards; }
+.fx-heart .h.l { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.fx-heart .h.r { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.fx-dim.slashed .fx-heart .h.l { animation: heartPop .5s .35s ease-out forwards, cutL .9s .75s ease-in forwards; }
+.fx-dim.slashed .fx-heart .h.r { animation: heartPop .5s .35s ease-out forwards, cutR .9s .75s ease-in forwards; }
+.fx-heart .h:not(.l):not(.r) { animation: heartPop .5s .35s ease-out forwards; }
+.fx-heart .cut { position: absolute; left: -62px; top: -1px; width: 124px; height: 3px; background: #fff; box-shadow: 0 0 12px 3px #ff3a2a; transform: rotate(-45deg) scaleX(0); opacity: 0; }
+.fx-dim.slashed .fx-heart .cut { animation: cutLine .5s .7s ease-out forwards; }
+.fx-heart b { position: absolute; left: -60px; top: 44px; width: 120px; text-align: center; font: 900 30px Nunito, sans-serif; color: #ff6b5e; text-shadow: 0 2px 6px #000; opacity: 0; animation: heartTxt 1.4s .9s ease-out forwards; }
+.fx-heart.shield b { color: #8cc8ff; animation-delay: .4s; }
+@keyframes heartPop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes cutLine { 0% { transform: rotate(-45deg) scaleX(0); opacity: 1; } 40% { transform: rotate(-45deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-45deg) scaleX(1); opacity: 0; } }
+@keyframes cutL { to { transform: translate(-22px, 70px) rotate(-30deg); opacity: 0; } }
+@keyframes cutR { to { transform: translate(22px, 70px) rotate(30deg); opacity: 0; } }
+@keyframes heartTxt { 0% { opacity: 0; transform: translateY(10px); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
