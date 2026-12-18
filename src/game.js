@@ -782,6 +782,7 @@ function resolvePending() {
   if (p.type === 'chest') return openChest(p.zone);
   if (p.type === 'heal') return heal(p.where);
   if (p.type === 'boss') return bossFight(p.bk);
+  if (p.type === 'foe') { const f = S.board.get(p.k).foe; if (f) return fight(f); P.pending = null; render(); }
 }
 function skipPending() {
   const P = cp();
@@ -855,6 +856,11 @@ function walkTo(k) {
   if (!other && cell.special === 'boss' && !cell.defeated) {
     P.pending = { type: 'boss', bk: k, k, walked: true };
     log('You came back to the boss!');
+  }
+  // Te-ai întors la un monstru pe care l-ai lăsat (token pe hartă): Fight sau Skip.
+  if (!other && cell.foe) {
+    P.pending = { type: 'foe', k, zone: cell.foe.zone, walked: true };
+    log(`You came back to ${cell.foe.name}!`);
   }
   render();
 }
@@ -1539,6 +1545,7 @@ function fight(m, bk = null) {
       res.className = 'result win';
       fightLog(true, false);
       if (isBoss) return bossBeaten(m, bk, res);
+      if (S.board.get(P.heroPos)) S.board.get(P.heroPos).foe = null;
       const sp = drawSpell(m.zone);
       res.textContent = `You won (${fmt(t)} to ${m.power})! New spell: ${spellLabel(sp)}.`;
       log(`You defeated ${m.name} (${fmt(t)} dmg vs ${m.power}). +1 spell.`);
@@ -1548,6 +1555,8 @@ function fight(m, bk = null) {
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
       if (sh >= 0) removeBonus(P, sh); else P.lives--;
       P.lastFoe = m.name;
+      // Monstrul rămâne pe placă (token pe hartă): te poți întoarce la el mai târziu (18 Dec).
+      if (!isBoss && S.board.get(P.heroPos)) S.board.get(P.heroPos).foe = m;
       fightLog(false, sh >= 0);
       res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
       log((used.length ? `You cast ${used.length} spell${used.length > 1 ? 's' : ''}, ${fmt(t)} dmg. ` : '')
@@ -1863,9 +1872,14 @@ function renderBoard() {
             ? '<span class="badge boss" style="font-size:1.4em;text-align:center">🏆</span>'
             : '<img class="badge boss" src="assets/items/monster_token.png" title="Boss">';
         }
+        // Monstru lăsat în urmă: un token rotund cu poza lui, ca să știi că te poți întoarce.
+        if (placed.foe && placed.special !== 'boss') {
+          const f = placed.foe;
+          cell.innerHTML += `<img class="badge foe" src="assets/monsters/${f.key}_cute.webp" style="--ec:${ELEMENTS[f.el || 'fire'].color}" title="${f.name} is still here. Walk back to fight it.">`;
+        }
         // Ce așteaptă pe placa nouă (monstru, comoară, odihnă) până alegi Fight / Explore / Skip.
         const pend = S.players.find((p) => p.pending && p.pending.k === k);
-        if (pend && pend.pending.type !== 'boss') {
+        if (pend && !['boss', 'foe'].includes(pend.pending.type)) {
           const t = pend.pending.type;
           cell.innerHTML += t === 'monster' ? '<img class="badge pend" src="assets/items/monster_token.png">'
             : t === 'chest' ? '<img class="badge pend" src="assets/items/chest.png">' : '<span class="badge pend">⛲</span>';
@@ -1982,7 +1996,7 @@ function renderSteps() {
   }
   if (step === 2) {
     const t = P.pending.type;
-    const label = { monster: '⚔️ Fight', chest: '🧰 Explore', heal: '⛲ Rest', boss: '🐉 Fight the boss' }[t];
+    const label = { monster: '⚔️ Fight', chest: '🧰 Explore', heal: '⛲ Rest', boss: '🐉 Fight the boss', foe: '⚔️ Fight' }[t];
     btn(label, 'main', resolvePending);
     btn('Skip', 'small', skipPending);
     return;

@@ -59,6 +59,7 @@ export function makeBot(kind = 'simple') {
       if (P.pending) {
         const p = P.pending;
         if (smart && p.type === 'monster' && P.lives === 1 && !P.bonuses.some((b) => b.type === 'shield' || b.type === 'revive')) { cd.skipPending(); return true; }
+        if (p.type === 'foe') { cd.skipPending(); return true; } // boții nu se întorc la monștrii lăsați
         if (smart && p.type === 'boss' && !S.mode.free && !this.bossReady(P, S)) { cd.skipPending(); return true; }
         cd.resolvePending();
         return true;
