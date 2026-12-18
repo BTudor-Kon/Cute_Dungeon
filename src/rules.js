@@ -42,7 +42,7 @@ export const CLASSES = {
 export const ZONES = [
   { id: 1, fixed: 0, monsterDice: [1, 3], rareExtra: 4, playerBonus: 0 },
   { id: 2, fixed: 2, monsterDice: [1, 4], playerBonus: 1 },
-  { id: 3, fixed: 4, monsterDice: [2, 5], playerBonus: 3 },
+  { id: 3, fixed: 2, monsterDice: [2, 4], playerBonus: 3 },
 ];
 
 export const DEFEAT = { cooldownTurns: 1, spellLossPercent: 50, livesAfter: 1 };
