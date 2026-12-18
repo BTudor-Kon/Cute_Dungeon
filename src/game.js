@@ -1344,9 +1344,10 @@ function elementWheel(zone, monEl) {
 // Fereastra cu tabelul (ca la Pokémon): sus monstrul de acum (2x / normal / ½), dedesubt fiecare element al zonei
 // cu cine îi dă 2x (deasupra) și cine îi dă ½ (dedesubt, estompat). Mărime fixă.
 let CHART_FLIP = false, CHART_DARK = true;
-function elementChart(zone, monEl, unlocked = zone) {
-  const els = ZONE_ELEMENTS[zone];
+function elementChart(zone, monEl, unlocked = zone, sel = monEl) {
   const open = ZONE_ELEMENTS[Math.max(zone, unlocked)];
+  // Monstrul de acum se compară cu elementele zonei lui; un element ales cu clic, cu tot ce ai deschis.
+  const els = sel === monEl ? ZONE_ELEMENTS[zone] : open;
   const ic = (el, cls = '') => `<span class="ec-ic ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
   const by = (d, m) => els.filter((a) => elementMult(a, d) === m);
   const line = (lab, cls, list) => `<div class="ec-line ${cls}"><span class="ec-lab">${lab}</span>${list.map((a) => ic(a, 'sm')).join('') || '<i>none</i>'}</div>`;
@@ -1360,11 +1361,11 @@ function elementChart(zone, monEl, unlocked = zone) {
       <div class="ec-name">???</div><div class="ec-row"></div><div class="ec-tag">Zone ${zoneOf(d)}</div></div>`;
     const weak = `<div class="ec-tag dn">Weak to</div><div class="ec-row">${row(open.filter((a) => elementMult(a, d) === 2))}</div>`;
     const strong = `<div class="ec-row">${row(open.filter((x) => elementMult(d, x) === 2))}</div><div class="ec-tag up">Strong vs</div>`;
-    return `<div class="ec-cell ${d === monEl ? 'mon' : ''}">${weak}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${strong}</div>`;
+    return `<div class="ec-cell pick ${d === monEl ? 'mon' : ''} ${d === sel ? 'sel' : ''}" data-el="${d}" title="Click to see ${ELEMENTS[d].name}">${weak}${ic(d, 'big')}<div class="ec-name">${ELEMENTS[d].name}</div>${strong}</div>`;
   };
   return `<div class="ec-pop ${CHART_DARK ? 'dark' : ''}"><button class="ec-x" title="Close">✕</button>
-    <div class="ec-wrap"><div class="ec-now">${ic(monEl, 'huge')}<div class="ec-name">${ELEMENTS[monEl].name} monster</div>
-      ${line('2× damage', 'ok', by(monEl, 2))}${line('Normal', 'eq', by(monEl, 1))}${line('½ damage', 'no', by(monEl, 0.5))}</div>
+    <div class="ec-wrap"><div class="ec-now">${ic(sel, 'huge')}<div class="ec-name">${ELEMENTS[sel].name}${sel === monEl ? ' monster' : ' element'}</div>
+      ${line('2× damage', 'ok', by(sel, 2))}${line('Normal', 'eq', by(sel, 1))}${line('½ damage', 'no', by(sel, 0.5))}</div>
     <div class="ec-grid"><h3>Element chart</h3><div class="ec-legend">Example: <b>Fire</b> is <b class="r">weak to</b> ${names(open.filter((a) => elementMult(a, 'fire') === 2))} · <b class="g">strong vs</b> ${names(open.filter((x) => elementMult('fire', x) === 2))} (2× damage)</div>
       <div class="ec-r">${ZONE_ELEMENTS[1].map(cell).join('')}</div><div class="ec-r">${['air', 'rock', 'light', 'dark'].map(cell).join('')}</div></div></div></div>`;
 }
@@ -1537,7 +1538,13 @@ function fight(m, bk = null) {
     const box = document.querySelector('#modal-box .sfight');
     box.insertAdjacentHTML('beforeend', `<div class="ec-back">${elementChart(m.zone, m.el, P.zoneReached || m.zone)}</div>`);
     const back = box.querySelector('.ec-back');
-    back.onclick = (e) => { if (e.target === back || e.target.classList.contains('ec-x')) back.remove(); };
+    let sel = m.el;
+    const show = () => { back.innerHTML = elementChart(m.zone, m.el, P.zoneReached || m.zone, sel); };
+    back.onclick = (e) => {
+      if (e.target === back || e.target.classList.contains('ec-x')) return back.remove();
+      const c = e.target.closest('.ec-cell.pick');
+      if (c) { sel = c.dataset.el; show(); }
+    };
   };
   draw();
   setButtons([['⚔️ Attack', cast]]);
@@ -1688,6 +1695,7 @@ function backToSelect() {
 
 // ---------- Desenarea ----------
 function render() {
+  hideHoverPop();
   renderBoard();
   renderPanel();
   renderSteps();
@@ -2270,6 +2278,33 @@ addEventListener('mouseup', () => { drag = null; });
 // După o tragere nu vrem să se pună o placă din greșeală.
 addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preventDefault(); dragMoved = false; } }, true);
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });
+
+// Hover pe un spell sau un tamed monster din panou: o fereastră mare în stânga panoului (mărime fixă).
+function hideHoverPop() { const h = $('hover-pop'); if (h) h.classList.add('hidden'); }
+function wireHoverPop(rowId, build) {
+  const row = $(rowId);
+  row.addEventListener('mouseover', (e) => {
+    const slot = e.target.closest('.slot, .scard');
+    const i = slot ? [...row.children].indexOf(slot) : -1;
+    const b = slot && slot.classList.contains('empty') ? null : (i >= 0 ? build(i) : null);
+    if (!b) return hideHoverPop();
+    let h = $('hover-pop');
+    if (!h) { h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h); }
+    h.innerHTML = `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
+    const r = slot.getBoundingClientRect();
+    h.style.top = `${Math.max(8, Math.min(innerHeight - 460, r.top + r.height / 2 - 226))}px`;
+    h.classList.remove('hidden');
+  });
+  row.addEventListener('mouseleave', hideHoverPop);
+}
+wireHoverPop('spell-row', (i) => {
+  const c = cp().spells[i];
+  return c && { pic: spellCardHtml(c, 'zoom'), title: `${ELEMENTS[c.el].name} spell`, sub: `Mana ${c.cost} · Damage ${c.dmg}` };
+});
+wireHoverPop('pet-row', (i) => {
+  const p = cp().pets[i];
+  return p && { pic: `<img src="assets/monsters/${p.key}_cute.webp" alt="">`, title: p.name, sub: 'Tamed · +1 die' };
+});
 
 renderSelect();
 mountNotice();
