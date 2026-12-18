@@ -117,6 +117,7 @@ export function makeBot(kind = 'simple') {
           if (reach.length) { P.walkDone = false; cd.walkTo(reach[Math.floor(Math.random() * reach.length)]); P.walkDone = true; return true; }
         }
         if (P.movesLeft <= 0) { cd.endTurnNow(); return true; } // a discarded the last energy: normal end of turn, not stuck
+        if (!cd.fullyStuck(P)) { cd.endTurnNow(); return true; } // nu e blocat de tot: pierde tura, ca un om
         const old = cd.retraceTargets(P).filter((k) => this.bestPlacement(G, S, P, k));
         if (old.length) { P.botStuck = (P.botStuck || 0) + 1; cd.retraceTo(old[Math.floor(Math.random() * old.length)]); return true; }
       }
