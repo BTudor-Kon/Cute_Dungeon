@@ -1526,8 +1526,8 @@ function fight(m, bk = null) {
         + (sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`));
       if (P.lives <= 0) setButtons([['Continue', () => { hideModal(); knockedOut(); }]]);
       else setButtons([
-        ['Leave', () => { bump(P, 'leave'); T('choice', { ...who(P), kind: 'leave', monster: m.name, boss: isBoss }); hideModal(); render(); afterMove(); }],
-        ['Fight again (risk a life)', () => { bump(P, 'again'); T('choice', { ...who(P), kind: 'fight_again', monster: m.name, boss: isBoss }); fight(m, bk); }],
+        ['Leave ➜', () => { bump(P, 'leave'); T('choice', { ...who(P), kind: 'leave', monster: m.name, boss: isBoss }); hideModal(); render(); afterMove(); }],
+        ['↻ Try again', () => { bump(P, 'again'); T('choice', { ...who(P), kind: 'fight_again', monster: m.name, boss: isBoss }); fight(m, bk); }, 'small', 'Fight again (risk a life)'],
       ]);
     }
     render();
@@ -2171,10 +2171,12 @@ function showModal(html, buttons, wrap = false) {
 function setButtons(buttons) {
   const wrap = document.querySelector('#modal-box .buttons');
   wrap.innerHTML = '';
-  for (const [label, fn] of buttons) {
+  for (const [label, fn, cls, tip] of buttons) {
     const b = document.createElement('button');
     b.textContent = label;
     b.onclick = fn;
+    if (cls) b.className = cls;
+    if (tip) b.title = tip;
     wrap.appendChild(b);
   }
 }

@@ -538,7 +538,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-goal { height: 22px; font-size: 14px; opacity: .85; width: 700px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-mid { position: relative; width: 900px; height: 166px; margin-top: 8px; }
 .sf-play { height: 166px; width: 900px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border-radius: 14px; background: rgba(255, 230, 180, .08); border: 1px solid rgba(255, 220, 160, .18); box-sizing: border-box; }
-#modal-box .sf-btns { position: absolute; left: 920px; top: 0; height: 166px; width: 260px; margin: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; }
+#modal-box .sf-btns { position: absolute; left: 920px; top: 0; height: 166px; width: 260px; margin: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
 #modal-box .sf-btns button { font-size: 20px; padding: 12px 26px; }
 .sf-op { width: 14px; text-align: center; font-size: 22px; font-weight: bold; color: #ffd36b; }
 .sf-op.dim { opacity: .2; }
@@ -826,3 +826,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #hover-pop .hp-pic .scard .sc-el { font-size: 59px; } #hover-pop .hp-pic .scard .sc-dmg { font-size: 53px; } #hover-pop .hp-pic .scard .sc-name { font-size: 14px; }
 #hover-pop .hp-t { margin-top: 6px; height: 15px; line-height: 15px; font-size: 12px; font-weight: bold; color: #ffd36b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hover-pop .hp-s { height: 12px; line-height: 12px; font-size: 10px; color: #d9c7a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Lupta pierdută: Leave rămâne unde era Attack; Try again e mic, în dreapta lui. */
+#modal-box .sf-btns button.small { font-size: 12px; padding: 5px 10px; flex: none; white-space: nowrap; }
+#modal-box .sf-btns button { flex: none; white-space: nowrap; }
