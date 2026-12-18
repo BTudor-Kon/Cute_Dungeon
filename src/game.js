@@ -53,6 +53,7 @@ let GAMES = 0, GAMES_END = 0;
 const T = (ev, d) => {
   if (S && (ADM.tele || ADM.easy || ADM.die20)) S.cheated = true;
   if (S && S.cheated) return;
+  if (globalThis.__cdTrack) globalThis.__cdTrack(ev, d); // boții din tools/sim citesc aceleași statistici
   track(ev, d);
 };
 // Pe ce apasă jucătorii (UX): numărăm click-urile pe butoane, pe context (meniu / tablă / fereastră / luptă).
@@ -193,6 +194,8 @@ const tileById = (id) => TILES.find((t) => t.id === id);
 const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S V
 
 let S = null; // starea jocului
+// Boții de balans (tools/sim) pornesc jocul fără ecran: atunci nu desenăm nimic. În browser e mereu false.
+const HEADLESS = !!globalThis.__CD_HEADLESS;
 const cp = () => S.players[S.cur]; // jucătorul curent
 const handOf = (P) => P.hands[P.handZone]; // plăcile din mână (în modul Free, cele din zona aleasă)
 const drawZone = (P) => P.handZone;
@@ -1695,6 +1698,7 @@ function backToSelect() {
 
 // ---------- Desenarea ----------
 function render() {
+  if (HEADLESS) return;
   hideHoverPop();
   renderBoard();
   renderPanel();
@@ -1777,6 +1781,7 @@ const arrowHtml = (dir, color, ghost = false) =>
   `<div class="arrow-mark${ghost ? ' ghost' : ''}" style="--pc:${color}"><span style="transform:rotate(${(dir - 1) * 90}deg)">➜</span></div>`;
 
 function renderBoard() {
+  if (HEADLESS) return;
   const b = $('board');
   const { r0, r1, c0, c1 } = viewBounds();
   const rows = r1 - r0 + 1, cols = c1 - c0 + 1;
@@ -1914,6 +1919,7 @@ function renderBoard() {
 
 // Pașii turei, jos la mijloc: 1 Move → 2 Place a tile → 3 Fight / Explore → 4 End turn.
 function renderSteps() {
+  if (HEADLESS) return;
   const bar = $('step-bar');
   if (!S || S.over) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
@@ -1968,6 +1974,7 @@ function renderSteps() {
 
 // Cele 3 pachete (Forest, Mountain, Cave): câte cărți au rămas. Teancul scade la fiecare 5%.
 function renderDecks() {
+  if (HEADLESS) return;
   const box = $('decks');
   box.innerHTML = [1, 2, 3].map((z) => {
     const d = S.decks[z], D = DECKS[z];
@@ -1981,6 +1988,7 @@ function renderDecks() {
 }
 
 function renderPanel() {
+  if (HEADLESS) return;
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
@@ -2320,7 +2328,7 @@ addEventListener('pagehide', () => {
 
 // Pentru teste din consolă.
 window.__cd = {
-  get state() { return S; }, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
+  get state() { return S; }, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

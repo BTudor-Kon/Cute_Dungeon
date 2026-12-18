@@ -1,0 +1,217 @@
+// Boții: joacă la fel ca un om, apăsând butoanele pe care le arată jocul.
+// simple = merge spre boss, pune cele mai scumpe vrăji, ia tot ce găsește, se luptă cu tot.
+// smart  = alege cea mai bună combinație de vrăji (cu ×2 / ×½), păstrează vrăjile bune când e plin,
+//          sare peste monștri când are 1 viață, bea poțiunea, se luptă cu bossul doar când are șanse.
+import { elementMult, ZONE_ELEMENTS, MAX_CAST } from '../../src/rules.js';
+
+const parse = (k) => k.split(',').map(Number);
+
+// Cea mai mare lovitură posibilă cu vrăjile din mână: cel mult MAX_CAST cărți, cel mult `mana`.
+export function bestCombo(spells, mana, el, bonus = 0) {
+  const n = spells.length;
+  let best = { total: bonus, pick: [] };
+  for (let mask = 1; mask < 1 << n; mask++) {
+    let cost = 0, dmg = 0, cnt = 0;
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) { cost += spells[i].cost; dmg += spells[i].dmg * elementMult(spells[i].el, el); cnt++; }
+    if (cost > mana || cnt > MAX_CAST) continue;
+    if (dmg + bonus > best.total || (dmg + bonus === best.total && cnt < best.pick.length)) {
+      best = { total: dmg + bonus, pick: [...Array(n).keys()].filter((i) => mask & (1 << i)) };
+    }
+  }
+  return best;
+}
+
+// Cât de des ar bate monstrul (power, mana) cu mâna asta, pe elementele zonei (element ales la întâmplare).
+export function winChance(spells, m, zone, bonus = 0) {
+  const els = ZONE_ELEMENTS[zone];
+  return els.filter((el) => bestCombo(spells, m.mana, el, bonus).total > m.power).length / els.length;
+}
+
+// Cât valorează o vrajă pentru botul deștept: dmg pe care îl aduce, puțin mai mult dacă e ieftină.
+const spellValue = (c) => c.dmg - c.cost * 0.35;
+const BONUS_RANK = { revive: 9, shield: 8, dmg: 8, die: 7, spellslot: 6, steps: 4, move: 5, reroll: 5, fullhp: 4, hp: 3 };
+
+export function makeBot(kind = 'simple') {
+  const smart = kind === 'smart';
+  return {
+    kind,
+    // Un singur pas. Întoarce false când nu mai are ce face (partida s-a terminat).
+    act(G) {
+      const { cd, $, $$, click, modalOpen, buttons } = G;
+      const S = cd.state;
+      const P = S.players[S.cur];
+      if (modalOpen()) return this.modal(G, S, P);
+      if (S.over) return false;
+      // Întâlnire cu alt jucător: mereu în pace (PvP încă netestat de boți).
+      if (P.meet != null) { cd.comeInPeace(); return true; }
+      if (smart && P.lives === 1 && P.bonuses.some((b) => b.type === 'fullhp')) { cd.drinkPotion(); }
+      if (P.pending) {
+        const p = P.pending;
+        if (smart && p.type === 'monster' && P.lives === 1 && !P.bonuses.some((b) => b.type === 'shield' || b.type === 'revive')) { cd.skipPending(); return true; }
+        if (smart && p.type === 'boss' && !this.bossReady(P, S)) { cd.skipPending(); return true; }
+        cd.resolvePending();
+        return true;
+      }
+      if (P.movesLeft > 0 && !P.rotating) {
+        // Bossul de lângă tine (după ce ai pierdut o dată): îl ataci din nou.
+        if (!S.mode.free && S.bossPos && !S.board.get(S.bossPos).defeated) {
+          const [br, bc] = parse(S.bossPos);
+          if (P.heroPos === `${br + 1},${bc}` && (!smart || this.bossReady(P, S))) { cd.bossFight(S.bossPos); return true; }
+        }
+        if (this.walk(G, S, P)) return true;
+        const best = this.bestPlacement(G, S, P);
+        if (best) {
+          P.selected = best.hi;
+          P.hands[P.handZone][best.hi].rot = best.rot;
+          cd.placeTile(best.r, best.c);
+          return true;
+        }
+        // Blocat: arunci o placă (gratis o dată), rotești placa ta, sau te întorci la start.
+        if (!P.discardUsed) { P.selected = 0; cd.discardSelected(); return true; }
+        const cell = S.board.get(P.heroPos);
+        if (cell && cell.owner === P.idx && !cell.special) {
+          cd.startRotate();
+          let ok = false;
+          for (let i = 0; i < 3 && !ok; i++) { cd.rotateHere(); ok = cd.anyMovePossible(P); }
+          cd.finishRotate(ok);
+          if (ok) return true;
+        }
+        if (P.heroPos !== P.startPos) { cd.backToStart(); return true; }
+      }
+      cd.endTurnNow();
+      return true;
+    },
+
+    bossReady(P, S) {
+      const bonus = P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
+      const m = { power: 16, mana: 6 };
+      return winChance(P.spells, m, 3, bonus) >= 0.34 || (P.lives >= 3 && P.spells.length >= 5) || S.turn > 100;
+    },
+
+    target(S) {
+      if (S.bossPos) return parse(S.bossPos);
+      return [S.N >> 1, S.N >> 1];
+    },
+
+    // Cea mai bună placă de pus acum: cât mai aproape de boss.
+    bestPlacement(G, S, P, heroPos = null) {
+      const { cd } = G;
+      const keep = P.heroPos;
+      if (heroPos) P.heroPos = heroPos;
+      const [br, bc] = this.target(S);
+      let best = null;
+      const hand = P.hands[P.handZone] || [];
+      hand.forEach((h, hi) => {
+        const r0 = h.rot;
+        for (let rot = 0; rot < 4; rot++) {
+          h.rot = rot;
+          for (const k of cd.validCells(h, P)) {
+            const [r, c] = parse(k);
+            const d = Math.abs(r - br) + Math.abs(c - bc) + Math.random() * 0.5;
+            if (!best || d < best.d) best = { d, hi, rot, r, c };
+          }
+        }
+        h.rot = r0;
+      });
+      P.heroPos = keep;
+      return best;
+    },
+
+    // Mersul: dacă de pe altă placă de-a ta poți pune mai aproape de boss, mergi acolo întâi.
+    walk(G, S, P) {
+      const { cd } = G;
+      if (P.walkDone || S.mode.free) return false;
+      const targets = cd.walkTargets(P);
+      if (!targets.size) return false;
+      const here = this.bestPlacement(G, S, P);
+      let bestK = null, bestD = here ? here.d : Infinity;
+      for (const k of targets.keys()) {
+        const cell = S.board.get(k);
+        if (cell.special === 'boss') continue;
+        if (S.players.some((o) => o !== P && o.heroPos === k)) continue;
+        const b = this.bestPlacement(G, S, P, k);
+        if (b && b.d < bestD - 1) { bestD = b.d; bestK = k; }
+      }
+      P.walkDone = true; // o singură hotărâre de mers pe tură (altfel ar putea merge încolo și încoace)
+      if (!bestK) return false;
+      cd.walkTo(bestK);
+      return true;
+    },
+
+    modal(G, S, P) {
+      const { $, $$, click, buttons } = G;
+      const b = buttons();
+      const L = b.map((x) => x.textContent);
+      if (L.includes('See the result')) { click(b[0]); return false; }
+      if (L.includes('New game')) return false;
+      // Lupta cu vrăji.
+      const atk = b.find((x) => x.textContent.includes('Attack'));
+      if (atk) {
+        const mana = +$('#modal-box .sf-mana b').textContent;
+        const el = this.fightEl(S, P);
+        let pick;
+        if (smart && el) {
+          const bonus = P.bonuses.filter((x) => x.type === 'dmg').reduce((a, x) => a + x.val, 0);
+          pick = bestCombo(P.spells, mana, el, bonus).pick;
+        } else {
+          // simplu: cele mai mari dmg întâi, cât intră în mana
+          pick = []; let used = 0;
+          [...P.spells.keys()].sort((x, y) => P.spells[y].dmg - P.spells[x].dmg).forEach((i) => {
+            if (pick.length < 6 && used + P.spells[i].cost <= mana) { pick.push(i); used += P.spells[i].cost; }
+          });
+        }
+        for (const i of pick) { const e = $(`#modal-box .sf-hand [data-h="${i}"]`); if (e) click(e); }
+        click(atk);
+        return true;
+      }
+      // După o luptă pierdută: lupta e fără noroc (aceeași mână, același element), deci a doua oară iese la fel.
+      if (L.includes('Leave')) { click(b[0]); return true; }
+      // Mâna plină de vrăji sau monștri.
+      if (L.includes("Don't take the new one") && $('#modal-box .drop-grid')) {
+        if (smart && $('#modal-box .drop-grid.spell')) {
+          const g = [...G.events].reverse().find((e) => e.ev === 'spell_gain');
+          const mm = g && g.spell.match(/^(\w+) (\d+)m\/(\d+)d$/);
+          const nw = mm && { el: mm[1], cost: +mm[2], dmg: +mm[3] };
+          let worst = 0;
+          P.spells.forEach((c, i) => { if (spellValue(c) < spellValue(P.spells[worst])) worst = i; });
+          if (nw && spellValue(nw) > spellValue(P.spells[worst])) {
+            click($$('#modal-box .pick')[worst]);
+            click(b[1]);
+            return true;
+          }
+        }
+        click(b[0]);
+        return true;
+      }
+      // Bonusuri pline (butoane „Drop: ...”).
+      if (L.some((l) => l.startsWith('Drop: '))) {
+        if (smart) {
+          const nt = this.newBonusType($('#modal-box').textContent);
+          let worst = 0;
+          P.bonuses.forEach((x, i) => { if (BONUS_RANK[x.type] < BONUS_RANK[P.bonuses[worst].type]) worst = i; });
+          if (nt && BONUS_RANK[nt] > BONUS_RANK[P.bonuses[worst].type]) { click(b[worst]); return true; }
+        }
+        click(b[b.length - 1]);
+        return true;
+      }
+      // Reroll la îmblânzire: ambii boți îl folosesc.
+      const nb = b.find((x) => !x.disabled) || b[0];
+      if (!nb) throw new Error('modal without buttons: ' + $('#modal-box').textContent.slice(0, 120));
+      click(nb);
+      return true;
+    },
+
+    // Elementul monstrului din fereastra de luptă (din titlul iconiței).
+    fightEl(S, P) {
+      const t = document.querySelector('#modal-box .sf-el');
+      return t ? t.title.toLowerCase() : null;
+    },
+    newBonusType(text) {
+      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
+      const m = text.match(/You get: .. ?([^.]+)\./);
+      if (!m) return null;
+      for (const [n, t] of Object.entries(names)) if (m[1].includes(n)) return t;
+      return null;
+    },
+  };
+}
