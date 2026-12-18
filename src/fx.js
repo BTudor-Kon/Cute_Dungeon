@@ -39,12 +39,17 @@ function loop(t) {
     const k = p.t / p.life;
     let a = (p.fade === 'in' ? Math.min(1, k * 4) : 1) * (1 - k * k);
     // Particulele care trec peste o carte sunt mai transparente (cartea rămâne lizibilă).
+    if (p.al) a *= p.al;
     if (p.rects && p.rects.some((r) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom)) a *= 0.32;
     cx.globalAlpha = Math.max(0, a);
     cx.globalCompositeOperation = GLOW.has(p.el) ? 'lighter' : 'source-over';
     cx.fillStyle = cx.strokeStyle = p.c;
     const s = p.size * (p.shrink ? 1 - k * 0.7 : 1);
-    if (p.shape === 'bubble') {
+    if (p.shape === 'glowdot') {
+      const R = p.size * (1.7 + 0.5 * Math.sin(p.t * 4 + p.rot)), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 2.2);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.25, p.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R * 2.2, 0, 6.3); cx.fill();
+    } else if (p.shape === 'bubble') {
       cx.lineWidth = 1.2; cx.beginPath(); cx.arc(p.x, p.y, s, 0, 6.3); cx.stroke();
       cx.globalAlpha *= 0.5; cx.beginPath(); cx.arc(p.x - s * 0.35, p.y - s * 0.35, Math.max(0.6, s * 0.25), 0, 6.3); cx.fill();
     } else if (p.shape === 'star') {
@@ -93,61 +98,56 @@ const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimati
 const add = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', ...o });
 
 // ---------- Particule în sloturile cărților jucate (strălucesc ca și cum sunt gata de tras) ----------
-// Nivelul cărții = numărul pozei (0-10). 0-3: doar contur care palpaie; 4-5: + sclipiri mici specifice elementului;
-// 6-9: contur mai puternic, mai multe particule și 1-2 tipuri în plus; 10: și strălucire în interior, și mai multe particule.
-let addFn = null;
-function spawnKind(kind, key, x, y, big, inside) {
-  const add = (o) => (addFn || ((q) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', ...q })))(o);
-  const z = big; // 1 = mic, 2 = mediu, 3 = mare
-  const up = inside ? rnd(-30, -10) : rnd(-60, -22);
-  const o = { el: key, c: pickC(key), x, y, fade: 'in', shrink: true, life: rnd(1.3, 2.4), size: rnd(1.1, 2 + z * 1.5) * (Math.random() < 0.2 ? 1.8 : 1), vx: rnd(-8, 8), vy: up * 0.55 };
-  switch (key + ':' + kind) {
-    case 'fire:0': return add({ ...o, vy: up - 15, size: o.size * rnd(0.7, 1.5) });                                     // jar
-    case 'fire:1': return add({ ...o, shape: 'streak', vx: rnd(-25, 25), vy: up * 2.2, life: 0.4, size: 3 });          // scânteie
-    case 'fire:2': return add({ ...o, shape: 'flash', c: '#7a2a14', size: 9 + z * 4, life: 1.1, vy: up * 0.5 });       // fum cald
-    case 'water:0': return add({ ...o, shape: 'bubble', size: rnd(2, 3.5 + z * 1.6), vx: rnd(-14, 14), life: rnd(1, 1.8) }); // bule
-    case 'water:1': return add({ ...o, vy: rnd(10, 40), g: 140, life: 0.9, size: rnd(1.2, 2.4) });                      // picături
-    case 'water:2': return add({ ...o, shape: 'flash', c: '#2f7fd6', size: 10 + z * 4, life: 1.1, vy: up * 0.4 });     // ceață
-    case 'grass:0': return add({ ...o, shape: 'leaf', rot: rnd(0, 6), vr: rnd(-4, 4), vx: rnd(-20, 20), size: rnd(1.6, 2.6 + z * 0.7) }); // frunze
-    case 'grass:1': return add({ ...o, c: '#f3ff9a', size: rnd(1, 1.9), life: 1.6, vy: up * 0.5, vx: rnd(-18, 18) });    // polen
-    case 'grass:2': return add({ ...o, shape: 'star', c: '#d9ff7a', size: 2 + z * 0.7, life: 1.2, vy: up * 0.3 });      // licurici
-    case 'air:0': return add({ ...o, shape: 'streak', vx: rnd(-90, 90), vy: rnd(-30, 10), life: 0.5, size: 2.5 + z });   // dungi de vânt
-    case 'air:1': return add({ ...o, shape: 'bubble', c: '#ffffff', size: rnd(2, 3 + z), life: 0.8, vx: rnd(-40, 40), vy: rnd(-20, 5) });
-    case 'air:2': return add({ ...o, c: '#ffffff', vx: rnd(-50, 50), vy: rnd(-25, 0), life: 0.7 });
-    case 'rock:0': return add({ ...o, shape: 'rock', size: rnd(1.6, 2.4 + z * 0.6), vy: up * 0.5, g: 90, vr: rnd(-4, 4) }); // așchii
-    case 'rock:1': return add({ ...o, c: '#a98a62', size: rnd(1.2, 2.2), life: 1.3, vy: up * 0.4 });                    // praf
-    case 'rock:2': return add({ ...o, shape: 'flash', c: '#6b5438', size: 8 + z * 3, life: 1, vy: up * 0.3 });
-    case 'light:0': return add({ ...o, shape: 'star', size: rnd(1.2, 2 + z * 0.9), life: rnd(0.6, 1.1), vy: up * 0.4 });  // sclipiri
-    case 'light:1': return add({ ...o, shape: 'streak', vx: 0, vy: up * 2, life: 0.45, size: 3 });
-    case 'light:2': return add({ ...o, shape: 'flash', c: '#fff3a8', size: 8 + z * 4, life: 0.9, vy: up * 0.3 });
-    case 'dark:0': return add({ ...o, size: rnd(1.5, 2.5 + z * 0.9), vx: rnd(-22, 22), vy: up * 0.6, life: rnd(1, 1.8) });  // fum violet
-    case 'dark:1': return add({ ...o, shape: 'ring', size: 2 + z, life: 0.7, vx: 0, vy: up * 0.3 });
-    default: return add({ ...o, shape: 'flash', c: '#5a2a78', size: 9 + z * 4, life: 1.1, vy: up * 0.4 }); // dark:2
-  }
+// Nivelul cărții = numărul pozei (0-10): 1 = 0-3, 2 = 4-5, 3 = 6-9, 4 = 10. Totul discret, ca să nu fure atenția de la joc:
+// 1: doar o strălucire ușoară (CSS). 2: puncte mici + licurici mai mari, rar. 3: + o dâră de energie ca de cerneală care înconjoară
+// cartea încet. 4: + canalizare: energie care curge spre carte din toate părțile, și a doua dâră.
+const heads = new WeakMap();
+function perim(r, d) {
+  const w = r.width, h = r.height, per = 2 * (w + h);
+  d = ((d % per) + per) % per;
+  if (d < w) return [r.left + d, r.top, 0, -1];
+  if ((d -= w) < h) return [r.right, r.top + d, 1, 0];
+  if ((d -= h) < w) return [r.right - d, r.bottom, 0, 1];
+  d -= w; return [r.left, r.bottom - d, -1, 0];
 }
 function emitCharge(dt) {
-  const rects = [...document.querySelectorAll('#modal-box .sf-play .scard[data-p]')].map((e) => e.getBoundingClientRect());
-  addFn = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', rects, ...o });
-  document.querySelectorAll('#modal-box .sf-play .scard[data-p]').forEach((e) => {
-    const r = e.getBoundingClientRect();
-    const key = COLORS[e.dataset.el] ? e.dataset.el : 'fire';
-    const tier = +e.dataset.tier || 1; // 1: 0-3, 2: 4-5, 3: 6-9, 4: 10
-    if (tier < 2) return; // doar conturul care palpaie (CSS)
-    const rate = [0, 0, 11, 28, 60][tier], kinds = [0, 0, 1, 2, 3][tier]; // câte tipuri de particule
-    const big = [0, 0, 1, 2, 3][tier];
-    const want = rate * dt, n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
+  const els = [...document.querySelectorAll('#modal-box .sf-play .scard[data-p]')];
+  const rects = els.map((e) => e.getBoundingClientRect());
+  const addC = (o) => parts.push({ t: 0, life: 1, size: 2, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', rects, al: 0.7, ...o });
+  const tick = (rate) => { const w = rate * dt; return Math.floor(w) + (Math.random() < w % 1 ? 1 : 0); };
+  els.forEach((e, idx) => {
+    const r = rects[idx], key = COLORS[e.dataset.el] ? e.dataset.el : 'fire', tier = +e.dataset.tier || 1;
+    if (tier < 2) return;
     const per = 2 * (r.width + r.height);
-    for (let i = 0; i < n; i++) {
-      const kind = Math.min(kinds - 1, Math.floor(Math.random() * kinds ** 1.2)); // tipul principal cel mai des
-      if (tier === 4 && Math.random() < 0.4) { // nivel 10: și în interiorul cărții
-        spawnKind(kind, key, r.left + rnd(0.1, 0.9) * r.width, r.top + rnd(0.15, 0.95) * r.height, big, true); continue;
+    const onEdge = () => { const [x, y, nx, ny] = perim(r, Math.random() * per); return { x, y, nx, ny }; };
+    // Puncte mici, rare (tier 2+).
+    for (let i = tick(5); i > 0; i--) {
+      const q = onEdge();
+      addC({ el: key, c: pickC(key), x: q.x, y: q.y, vx: q.nx * rnd(2, 10), vy: q.ny * rnd(2, 10) - rnd(6, 18), size: rnd(0.8, 1.7), life: rnd(1.6, 2.8), fade: 'in', shrink: true });
+    }
+    // Licurici: puncte mai mari, cu strălucire care pulsează, plutesc încet.
+    for (let i = tick(1.2); i > 0; i--) {
+      const q = onEdge();
+      addC({ el: key, c: COLORS[key][1], x: q.x + q.nx * rnd(2, 14), y: q.y + q.ny * rnd(2, 14), vx: rnd(-8, 8), vy: rnd(-14, -3), size: rnd(2.6, 4.2), life: rnd(2.2, 3.4), fade: 'in', shape: 'glowdot', rot: rnd(0, 6), al: 0.8 });
+    }
+    // Dâra de energie (tier 3+; tier 4 are două): un cap care înconjoară cartea încet și lasă o urmă subțire.
+    if (tier >= 3) {
+      let h = heads.get(e);
+      if (!h) { h = { d: Math.random() * per }; heads.set(e, h); }
+      h.d += dt * per / 5.5;
+      const heads_n = tier >= 4 ? 2 : 1;
+      for (let k = 0; k < heads_n; k++) {
+        const [x, y, nx, ny] = perim(r, h.d + (k * per) / 2), wob = Math.sin(h.d * 0.05 + k) * 4;
+        for (let i = tick(48); i > 0; i--) addC({ el: key, c: pickC(key), x: x + nx * (3 + wob) + rnd(-1, 1), y: y + ny * (3 + wob) + rnd(-1, 1), vx: nx * rnd(1, 7), vy: ny * rnd(1, 7) - 2, size: rnd(1, 2), life: rnd(0.9, 1.5), shrink: true, al: 0.55 });
       }
-      let d = Math.random() * per, x, y;
-      if (d < r.width) { x = r.left + d; y = r.top; }
-      else if ((d -= r.width) < r.height) { x = r.right; y = r.top + d; }
-      else if ((d -= r.height) < r.width) { x = r.right - d; y = r.bottom; }
-      else { d -= r.width; x = r.left; y = r.bottom - d; }
-      spawnKind(kind, key, x, y, big, false);
+    }
+    // Canalizare (tier 4): particule care curg spre carte din toate părțile, ca energia strânsă în ea.
+    if (tier >= 4) {
+      const cxm = r.left + r.width / 2, cym = r.top + r.height / 2, R = Math.max(r.width, r.height) * 0.85;
+      for (let i = tick(14); i > 0; i--) {
+        const a = rnd(0, 6.283), x = cxm + Math.cos(a) * (R + rnd(0, 26)), y = cym + Math.sin(a) * (R + rnd(0, 26)), life = rnd(1.1, 1.7);
+        addC({ el: key, c: pickC(key), x, y, vx: (cxm - x) / life * 0.8, vy: (cym - y) / life * 0.8, size: rnd(1, 2.2), life, fade: 'in', shrink: true, al: 0.5 });
+      }
     }
   });
 }

@@ -909,15 +909,15 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Efecte luptă (src/fx.js): totul doar cu transform/filtru/overlay fix, nimic nu schimbă mărimi. */
 /* Efecte luptă (src/fx.js): totul doar cu transform/filtru/overlay fix, nimic nu schimbă mărimi. */
-.sf-play .scard.ready[data-p] { animation: cardReady 1.6s ease-in-out infinite; }
-.sf-play .scard.ready[data-tier="3"] { animation-name: cardReady3; animation-duration: 1.3s; }
-.sf-play .scard.ready[data-tier="4"] { animation-name: cardReady4; animation-duration: 1.1s; position: relative; }
-@keyframes cardReady { 0%, 100% { filter: drop-shadow(0 0 2px var(--ec)) drop-shadow(0 0 4px var(--ec)); } 50% { filter: drop-shadow(0 0 4px var(--ec)) drop-shadow(0 0 11px var(--ec)); } }
-@keyframes cardReady3 { 0%, 100% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 8px var(--ec)); } 50% { filter: drop-shadow(0 0 6px var(--ec)) drop-shadow(0 0 18px var(--ec)) drop-shadow(0 0 28px var(--ec)); } }
-@keyframes cardReady4 { 0%, 100% { filter: drop-shadow(0 0 5px var(--ec)) drop-shadow(0 0 14px var(--ec)); } 50% { filter: drop-shadow(0 0 8px var(--ec)) drop-shadow(0 0 22px var(--ec)) drop-shadow(0 0 40px var(--ec)); } }
-/* Nivel 10: strălucire și în interiorul cărții. */
-.sf-play .scard.ready[data-tier="4"]::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse at 50% 55%, var(--ec) 0%, transparent 70%); animation: innerGlow 1.1s ease-in-out infinite; }
-@keyframes innerGlow { 0%, 100% { opacity: .18; } 50% { opacity: .5; } }
+.sf-play .scard.ready[data-p] { animation: cardReady 2.4s ease-in-out infinite; }
+.sf-play .scard.ready[data-tier="3"] { animation-name: cardReady3; }
+.sf-play .scard.ready[data-tier="4"] { animation-name: cardReady4; animation-duration: 2s; position: relative; }
+@keyframes cardReady { 0%, 100% { filter: drop-shadow(0 0 2px var(--ec)); } 50% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 7px var(--ec)); } }
+@keyframes cardReady3 { 0%, 100% { filter: drop-shadow(0 0 2px var(--ec)) drop-shadow(0 0 4px var(--ec)); } 50% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 10px var(--ec)); } }
+@keyframes cardReady4 { 0%, 100% { filter: drop-shadow(0 0 3px var(--ec)) drop-shadow(0 0 6px var(--ec)); } 50% { filter: drop-shadow(0 0 4px var(--ec)) drop-shadow(0 0 14px var(--ec)); } }
+/* Nivel 4: o lumină foarte slabă și în interior, care respiră. */
+.sf-play .scard.ready[data-tier="4"]::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse at 50% 55%, var(--ec) 0%, transparent 70%); animation: innerGlow 2s ease-in-out infinite; }
+@keyframes innerGlow { 0%, 100% { opacity: .05; } 50% { opacity: .2; } }
 #modal-box .sfight.shaking { animation: fxShake .36s linear; }
 @keyframes fxShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(var(--shk), calc(var(--shk) * -.6)); } 35% { transform: translate(calc(var(--shk) * -1), calc(var(--shk) * .5)); } 55% { transform: translate(calc(var(--shk) * .7), calc(var(--shk) * .4)); } 75% { transform: translate(calc(var(--shk) * -.5), calc(var(--shk) * -.3)); } }
 #modal-box .sf-mon .monster-img.struck { animation: fxStruck .4s ease-out; }
