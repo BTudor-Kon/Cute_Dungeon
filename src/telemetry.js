@@ -1,7 +1,7 @@
 // Statistici anonime de joc (18 Dec), ca să echilibrăm jocul pe date reale.
 // Trimit evenimente către un Google Sheet (Apps Script). Dacă ENDPOINT e gol, nu se trimite nimic și nu apare niciun mesaj.
 // Nu trimit: numele scris pe carte, IP, nimic personal. Jucătorul poate opri trimiterea oricând (buton jos în stânga).
-export const ENDPOINT = ''; // lipește aici linkul .../exec de la Google
+export const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzRvazfYI0abfHcUIT_Vak4nflXFVvBpZiGJm0RnQgpq3uogueuR4RpinXXBoMAyB6c_A/exec'; // linkul .../exec de la Google
 export const VERSION = '2026-12-18'; // schimbă-l când schimbi balansul, ca să poți filtra datele în tabel
 
 const KEY = 'cd_stats';
