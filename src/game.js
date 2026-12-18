@@ -1392,6 +1392,8 @@ function drawSpell(zone) {
 const SPELL_PICS = { '0,1': ['0', '1'], '1,2': ['2'], '1,3': ['3'], '2,3': ['4'], '2,4': ['5'], '3,4': ['6'], '3,5': ['7'], '4,6': ['8', '9'], '5,8': ['10'] };
 function spellPic(cost, dmg, k) { const l = SPELL_PICS[`${cost},${dmg}`]; return l ? l[k % l.length] : null; }
 const spellImg = (c) => (c.pic ? (c.el === 'dark' && c.pic === '2' ? `dark_2${'ab'[c.zone % 2]}` : `${c.el}_${c.pic}`) : null);
+// Nivelul efectelor = numărul pozei (0-10): 1 = 0-3, 2 = 4-5, 3 = 6-9, 4 = 10. Fără poză: după cost.
+const spellTier = (c) => { const n = c.pic ? parseInt(c.pic, 10) : [1, 1, 3, 6, 8, 10][Math.min(5, c.cost)]; return n >= 10 ? 4 : n >= 6 ? 3 : n >= 4 ? 2 : 1; };
 const spellLabel = (c) => `${ELEMENTS[c.el].icon} ${ELEMENTS[c.el].name} ${c.dmg} dmg, ${c.cost} mana`;
 const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
@@ -1472,7 +1474,7 @@ function fight(m, bk = null) {
     // Rândul de joc: 6 locuri fixe, cu + între ele și = dmg la final.
     const slots = Array.from({ length: castMax }, (_, k) => {
       const i = F.played[k];
-      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big ready', m.el, `data-p="${i}" data-el="${P.spells[i].el}" data-cost="${P.spells[i].cost}"`);
+      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big ready', m.el, `data-p="${i}" data-el="${P.spells[i].el}" data-cost="${P.spells[i].cost}" data-tier="${spellTier(P.spells[i])}"`);
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
     }).join('');
     const t = total();

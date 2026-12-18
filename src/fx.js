@@ -41,7 +41,14 @@ function loop(t) {
     cx.globalCompositeOperation = GLOW.has(p.el) ? 'lighter' : 'source-over';
     cx.fillStyle = cx.strokeStyle = p.c;
     const s = p.size * (p.shrink ? 1 - k * 0.7 : 1);
-    if (p.shape === 'ring') {
+    if (p.shape === 'bubble') {
+      cx.lineWidth = 1.2; cx.beginPath(); cx.arc(p.x, p.y, s, 0, 6.3); cx.stroke();
+      cx.globalAlpha *= 0.5; cx.beginPath(); cx.arc(p.x - s * 0.35, p.y - s * 0.35, Math.max(0.6, s * 0.25), 0, 6.3); cx.fill();
+    } else if (p.shape === 'star') {
+      const r = s * (0.6 + 0.4 * Math.sin(p.t * 14 + p.rot));
+      cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(p.x - r * 2, p.y); cx.lineTo(p.x + r * 2, p.y); cx.moveTo(p.x, p.y - r * 2); cx.lineTo(p.x, p.y + r * 2); cx.stroke();
+      cx.beginPath(); cx.arc(p.x, p.y, r * 0.6, 0, 6.3); cx.fill();
+    } else if (p.shape === 'ring') {
       cx.lineWidth = Math.max(1, 5 * (1 - k)); cx.beginPath(); cx.arc(p.x, p.y, p.size * (0.3 + k * 4.5), 0, 6.3); cx.stroke();
     } else if (p.shape === 'flash') {
       const R = p.size * (0.6 + k * 0.8), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -57,16 +64,24 @@ function loop(t) {
       cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, s * 1.8, 0, 6.3); cx.fill();
     } else { cx.beginPath(); cx.arc(p.x, p.y, s, 0, 6.3); cx.fill(); }
   }
-  // Zgârieturi (slash): linii care se întind rapid și apoi se sting.
+  // Gheare de monstru: urme curbe, groase la început și ascuțite la capăt, care se trag rapid peste ecran și apoi se sting.
   bolts = bolts.filter((b) => (b.t += dt) < b.life);
   for (const b of bolts) {
-    const k = b.t / b.life, grow = Math.min(1, k * 4.5), a = k < 0.5 ? 1 : 1 - (k - 0.5) * 2;
-    cx.globalAlpha = a; cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
-    const x2 = b.x1 + (b.x2 - b.x1) * grow, y2 = b.y1 + (b.y2 - b.y1) * grow;
-    cx.shadowColor = '#ff2a1a'; cx.shadowBlur = 24; cx.strokeStyle = 'rgba(255,60,40,.9)'; cx.lineWidth = b.w * 2.2;
-    cx.beginPath(); cx.moveTo(b.x1, b.y1); cx.lineTo(x2, y2); cx.stroke();
-    cx.shadowBlur = 0; cx.strokeStyle = '#fff1ea'; cx.lineWidth = b.w * 0.8;
-    cx.beginPath(); cx.moveTo(b.x1, b.y1); cx.lineTo(x2, y2); cx.stroke();
+    const k = b.t / b.life, grow = Math.min(1, k * 5), a = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+    const N = 28, up = [], dn = [];
+    for (let i = 0; i <= N * grow; i++) {
+      const u = i / N, x = (1 - u) * (1 - u) * b.x1 + 2 * u * (1 - u) * b.cx + u * u * b.x2, y = (1 - u) * (1 - u) * b.y1 + 2 * u * (1 - u) * b.cy + u * u * b.y2;
+      const tx = 2 * (1 - u) * (b.cx - b.x1) + 2 * u * (b.x2 - b.cx), ty = 2 * (1 - u) * (b.cy - b.y1) + 2 * u * (b.y2 - b.cy), L = Math.hypot(tx, ty) || 1;
+      const hw = b.w * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.92 + 0.04)), 0.6) * (1 - u * 0.55) * 0.5;
+      up.push([x - (ty / L) * hw, y + (tx / L) * hw]); dn.push([x + (ty / L) * hw, y - (tx / L) * hw]);
+    }
+    if (up.length < 2) continue;
+    const path = () => { cx.beginPath(); up.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y))); for (let i = dn.length - 1; i >= 0; i--) cx.lineTo(dn[i][0], dn[i][1]); cx.closePath(); };
+    cx.globalAlpha = a; cx.globalCompositeOperation = 'source-over';
+    cx.shadowColor = '#ff2010'; cx.shadowBlur = 22; cx.fillStyle = '#c4160c'; path(); cx.fill();           // urma roșie, cu strălucire
+    cx.shadowBlur = 0; cx.globalCompositeOperation = 'lighter'; cx.fillStyle = 'rgba(255,200,170,.8)';      // miez luminos subțire
+    cx.save(); cx.translate(-b.w * 0.05, -b.w * 0.05); cx.scale(1, 1); path(); cx.restore(); cx.globalAlpha = a * 0.5; cx.fill();
+    cx.globalAlpha = a;
   }
   cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
   if (parts.length || bolts.length || charging) raf = requestAnimationFrame(loop); else cx.clearRect(0, 0, cv.width, cv.height);
@@ -75,22 +90,57 @@ const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimati
 const add = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', ...o });
 
 // ---------- Particule în sloturile cărților jucate (strălucesc ca și cum sunt gata de tras) ----------
+// Nivelul cărții = numărul pozei (0-10). 0-3: doar contur care palpaie; 4-5: + sclipiri mici specifice elementului;
+// 6-9: contur mai puternic, mai multe particule și 1-2 tipuri în plus; 10: și strălucire în interior, și mai multe particule.
+function spawnKind(kind, key, x, y, big, inside) {
+  const z = big; // 1 = mic, 2 = mediu, 3 = mare
+  const up = inside ? rnd(-30, -10) : rnd(-60, -22);
+  const o = { el: key, c: pickC(key), x, y, fade: 'in', shrink: true, life: rnd(0.8, 1.5), size: rnd(1.4, 2.2 + z * 0.9), vx: rnd(-10, 10), vy: up };
+  switch (key + ':' + kind) {
+    case 'fire:0': return add({ ...o, vy: up - 15, size: o.size * rnd(0.7, 1.5) });                                     // jar
+    case 'fire:1': return add({ ...o, shape: 'streak', vx: rnd(-25, 25), vy: up * 2.2, life: 0.4, size: 3 });          // scânteie
+    case 'fire:2': return add({ ...o, shape: 'flash', c: '#7a2a14', size: 9 + z * 4, life: 1.1, vy: up * 0.5 });       // fum cald
+    case 'water:0': return add({ ...o, shape: 'bubble', size: rnd(2, 3.5 + z * 1.6), vx: rnd(-14, 14), life: rnd(1, 1.8) }); // bule
+    case 'water:1': return add({ ...o, vy: rnd(10, 40), g: 140, life: 0.9, size: rnd(1.2, 2.4) });                      // picături
+    case 'water:2': return add({ ...o, shape: 'flash', c: '#2f7fd6', size: 10 + z * 4, life: 1.1, vy: up * 0.4 });     // ceață
+    case 'grass:0': return add({ ...o, shape: 'leaf', rot: rnd(0, 6), vr: rnd(-4, 4), vx: rnd(-20, 20), size: rnd(1.6, 2.6 + z * 0.7) }); // frunze
+    case 'grass:1': return add({ ...o, c: '#f3ff9a', size: rnd(1, 1.9), life: 1.6, vy: up * 0.5, vx: rnd(-18, 18) });    // polen
+    case 'grass:2': return add({ ...o, shape: 'star', c: '#d9ff7a', size: 2 + z * 0.7, life: 1.2, vy: up * 0.3 });      // licurici
+    case 'air:0': return add({ ...o, shape: 'streak', vx: rnd(-90, 90), vy: rnd(-30, 10), life: 0.5, size: 2.5 + z });   // dungi de vânt
+    case 'air:1': return add({ ...o, shape: 'bubble', c: '#ffffff', size: rnd(2, 3 + z), life: 0.8, vx: rnd(-40, 40), vy: rnd(-20, 5) });
+    case 'air:2': return add({ ...o, c: '#ffffff', vx: rnd(-50, 50), vy: rnd(-25, 0), life: 0.7 });
+    case 'rock:0': return add({ ...o, shape: 'rock', size: rnd(1.6, 2.4 + z * 0.6), vy: up * 0.5, g: 90, vr: rnd(-4, 4) }); // așchii
+    case 'rock:1': return add({ ...o, c: '#a98a62', size: rnd(1.2, 2.2), life: 1.3, vy: up * 0.4 });                    // praf
+    case 'rock:2': return add({ ...o, shape: 'flash', c: '#6b5438', size: 8 + z * 3, life: 1, vy: up * 0.3 });
+    case 'light:0': return add({ ...o, shape: 'star', size: rnd(1.2, 2 + z * 0.9), life: rnd(0.6, 1.1), vy: up * 0.4 });  // sclipiri
+    case 'light:1': return add({ ...o, shape: 'streak', vx: 0, vy: up * 2, life: 0.45, size: 3 });
+    case 'light:2': return add({ ...o, shape: 'flash', c: '#fff3a8', size: 8 + z * 4, life: 0.9, vy: up * 0.3 });
+    case 'dark:0': return add({ ...o, size: rnd(1.5, 2.5 + z * 0.9), vx: rnd(-22, 22), vy: up * 0.6, life: rnd(1, 1.8) });  // fum violet
+    case 'dark:1': return add({ ...o, shape: 'ring', size: 2 + z, life: 0.7, vx: 0, vy: up * 0.3 });
+    default: return add({ ...o, shape: 'flash', c: '#5a2a78', size: 9 + z * 4, life: 1.1, vy: up * 0.4 }); // dark:2
+  }
+}
 function emitCharge(dt) {
   document.querySelectorAll('#modal-box .sf-play .scard[data-p]').forEach((e) => {
     const r = e.getBoundingClientRect();
     const key = COLORS[e.dataset.el] ? e.dataset.el : 'fire';
-    const lvl = +e.dataset.cost || 0; // 0-5
-    const want = (16 + lvl * 8) * dt, n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
+    const tier = +e.dataset.tier || 1; // 1: 0-3, 2: 4-5, 3: 6-9, 4: 10
+    if (tier < 2) return; // doar conturul care palpaie (CSS)
+    const rate = [0, 0, 11, 28, 60][tier], kinds = [0, 0, 1, 2, 3][tier]; // câte tipuri de particule
+    const big = [0, 0, 1, 2, 3][tier];
+    const want = rate * dt, n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
     const per = 2 * (r.width + r.height);
     for (let i = 0; i < n; i++) {
-      // Un punct pe conturul cărții; particula pleacă spre exterior și urcă (nimic în interiorul cărții).
-      let d = Math.random() * per, x, y, nx = 0, ny = 0;
-      if (d < r.width) { x = r.left + d; y = r.top; ny = -1; }
-      else if ((d -= r.width) < r.height) { x = r.right; y = r.top + d; nx = 1; }
-      else if ((d -= r.height) < r.width) { x = r.right - d; y = r.bottom; ny = 1; }
-      else { d -= r.width; x = r.left; y = r.bottom - d; nx = -1; }
-      add({ el: key, c: pickC(key), x, y, vx: nx * rnd(8, 28) + rnd(-6, 6), vy: ny * rnd(8, 28) - rnd(25, 60) - lvl * 5, life: rnd(0.7, 1.4), size: rnd(1.6, 2.8 + lvl * 0.35), fade: 'in', shrink: true,
-        shape: key === 'grass' ? 'leaf' : key === 'rock' ? 'rock' : 'dot', rot: rnd(0, 6), vr: rnd(-3, 3), g: key === 'rock' ? 40 : 0 });
+      const kind = Math.min(kinds - 1, Math.floor(Math.random() * kinds ** 1.2)); // tipul principal cel mai des
+      if (tier === 4 && Math.random() < 0.4) { // nivel 10: și în interiorul cărții
+        spawnKind(kind, key, r.left + rnd(0.1, 0.9) * r.width, r.top + rnd(0.15, 0.95) * r.height, big, true); continue;
+      }
+      let d = Math.random() * per, x, y;
+      if (d < r.width) { x = r.left + d; y = r.top; }
+      else if ((d -= r.width) < r.height) { x = r.right; y = r.top + d; }
+      else if ((d -= r.height) < r.width) { x = r.right - d; y = r.bottom; }
+      else { d -= r.width; x = r.left; y = r.bottom - d; }
+      spawnKind(kind, key, x, y, big, false);
     }
   });
 }
@@ -210,15 +260,18 @@ export async function loseFx(img, color, shield) {
   dim.className = 'fx-dim';
   dim.innerHTML = `<div class="fx-hero${shield ? ' shield' : ''}" style="--pc:${color}"><img src="${img}" alt=""></div>
     <div class="fx-heart${shield ? ' shield' : ''}">${shield ? '<span class="h">🛡️</span><b>Blocked!</b>'
-      : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
+      : '<span class="h red">❤️</span><span class="h blk">🖤</span><b>-1</b>'}</div>`;
   document.body.appendChild(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
   await wait(600); // personajul apare
   if (!shield) {
+    // 4 gheare paralele, curbate, de sus-dreapta spre jos-stânga, peste tot personajul.
     const cx0 = hero.left + hero.width / 2, cy0 = hero.top + hero.height / 2;
-    // Un slash foarte mare peste personaj + două mai mici.
-    bolts.push({ t: 0, life: 0.7, x1: cx0 + w * 0.34, y1: cy0 - h * 0.46, x2: cx0 - w * 0.34, y2: cy0 + h * 0.46, w: 16 });
-    [[60, 18], [-70, -14]].forEach(([dx, dy], i) => setTimeout(() => { bolts.push({ t: 0, life: 0.5, x1: cx0 + dx + w * 0.2, y1: cy0 + dy - h * 0.3, x2: cx0 + dx - w * 0.2, y2: cy0 + dy + h * 0.3, w: 8 }); kick(); }, 90 + i * 70));
+    [-1.5, -0.5, 0.5, 1.5].forEach((o, i) => setTimeout(() => {
+      const ox = o * 62, oy = o * 14;
+      bolts.push({ t: 0, life: 0.9, x1: cx0 + 190 + ox, y1: cy0 - 250 + oy, cx: cx0 + 40 + ox + 60, cy: cy0 + 10 + oy - 40, x2: cx0 - 190 + ox, y2: cy0 + 250 + oy, w: 30 - Math.abs(o) * 4 });
+      kick();
+    }, i * 85));
     kick();
     dim.classList.add('slashed');
   }
