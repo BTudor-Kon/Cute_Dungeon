@@ -1522,6 +1522,7 @@ function fight(m, bk = null) {
   const cast = () => {
     if (F.done) return;
     F.done = true;
+    stopCharge();
     if (HEADLESS) { draw(); return finish(); }
     // Efecte (src/fx.js): fiecare carte lovește monstrul, apoi se arată rezultatul.
     const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
@@ -1626,6 +1627,7 @@ function bossBeaten(m, bk, res) {
   S.board.get(bk).defeated = true;
   P.trophies++;
   S.bossesDefeated++;
+  (S.placings = S.placings || []).push(P.idx);
   log(`Boss defeated! (${S.bossesDefeated}/${S.bossNeed}). Trophy for Player ${P.idx + 1}.`);
   if (S.bossesDefeated >= S.bossNeed) {
     res.textContent = `You defeated the ${m.name}! The game is over.`;
@@ -1736,11 +1738,17 @@ function defeat() {
 
 function victory() {
   endReport('win');
-  const winners = S.players.filter((p) => p.trophies > 0);
-  const names = winners.map((p) => `Player ${p.idx + 1} (${p.name})`).join(' and ');
-  showModal(`<h2>${winners.length > 1 ? 'They won!' : (S.n > 1 ? 'Winner!' : 'You won!')}</h2>
-    <div style="display:flex;gap:12px;justify-content:center">${winners.map((p) => `<img src="${p.img}" style="width:130px;border-radius:12px;border:4px solid ${p.color}">`).join('')}</div>
-    <p class="info"><b>${names}</b><br>Bosses defeated: ${S.bossesDefeated}, in <b>${S.turn}</b> turns.</p>`,
+  // Clasament: locurile se dau în ordinea în care s-au învins bossii (locuri = bossNeed: 1 în modurile cu un singur Dragon, jucători - 1 în Free for all).
+  const order = [...new Set(S.placings && S.placings.length ? S.placings : S.players.filter((p) => p.trophies > 0).map((p) => p.idx))].map((i) => S.players[i]);
+  const ORD = ['first', 'second', 'third'];
+  if (S.n === 1) {
+    showModal(`<h2>You won!</h2><div class="vic-rows"><div class="vic-row" style="--pc:${order[0].color}"><img src="${order[0].img}"><span class="vic-t">Player 1: ${order[0].name}</span></div></div>
+      <p class="info vic-info">Boss defeated in <b>${S.turn}</b> turns.</p>`, [['New game', () => { hideModal(); backToSelect(); }]]);
+    return;
+  }
+  showModal(`<h2>${order.length > 1 ? 'They won!' : 'Winner!'}</h2>
+    <div class="vic-rows">${order.map((p, i) => `<div class="vic-row" style="--pc:${p.color}"><img src="${p.img}"><span class="vic-t"><b>Player ${p.idx + 1}: ${p.name}</b> has won ${ORD[i] || (i + 1) + 'th'} place</span></div>`).join('')}</div>
+    <p class="info vic-info">Bosses defeated: ${S.bossesDefeated}, in <b>${S.turn}</b> turns.</p>`,
     [['New game', () => { hideModal(); backToSelect(); }]]);
 }
 
@@ -2467,5 +2475,5 @@ addEventListener('pagehide', () => {
 window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
