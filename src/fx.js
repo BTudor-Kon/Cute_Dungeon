@@ -95,7 +95,7 @@ function loop(t) {
   if (parts.length || bolts.length || charging) raf = requestAnimationFrame(loop); else cx.clearRect(0, 0, cv.width, cv.height);
 }
 const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
-const add = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', ...o });
+const add = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', al: 0.62, ...o }); // al: atacurile sunt translucide, nu stridente
 
 // ---------- Particule în sloturile cărților jucate (strălucesc ca și cum sunt gata de tras) ----------
 // Nivelul cărții = numărul pozei (0-10): 1 = 0-3, 2 = 4-5, 3 = 6-9, 4 = 10. Totul discret, ca să nu fure atenția de la joc:
@@ -156,9 +156,9 @@ export function stopCharge() { charging = false; }
 
 // ---------- Atacul unei cărți: proiectil cu urmă spre monstru + impact cu undă de șoc, după element și cost (0-5) ----------
 function impact(el, x, y, lvl) {
-  const n = 18 + lvl * 14, big = 18 + lvl * 7;
-  add({ el, c: pickC(el), x, y, shape: 'flash', size: 60 + lvl * 28, life: 0.6 });
-  add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.9 });
+  const n = 11 + lvl * 8, big = 14 + lvl * 5;
+  add({ el, c: pickC(el), x, y, shape: 'flash', size: 44 + lvl * 16, life: 0.6, al: 0.4 });
+  add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.9, al: 0.45 });
   if (lvl >= 2) add({ el, c: COLORS[el][1], x, y, shape: 'ring', size: big * 0.7, life: 0.75 });
   for (let i = 0; i < n; i++) {
     const a = rnd(0, 6.283), sp = rnd(70, 200 + lvl * 55);
@@ -194,10 +194,10 @@ function projectile(el, from, to, lvl, ms) {
       const bend = Math.sin(Math.PI * e) * arc;
       const x = from.x + dx0 * e - (dy0 / dl) * bend, y = from.y + dy0 * e + (dx0 / dl) * bend;
       const vx = (to.x - from.x) / ms * 1000, vy = (to.y - from.y) / ms * 1000;
-      const head = (7 + lvl * 3) * sc;
-      add({ el, c: COLORS[el][0], x, y, shape: 'flash', size: head * 2.6, life: 0.09 });          // miezul strălucitor
+      const head = (5 + lvl * 2) * sc;
+      add({ el, c: COLORS[el][0], x, y, shape: 'flash', size: head * 2.2, life: 0.09, al: 0.5 });          // miezul strălucitor
       add({ el, c: COLORS[el][2], x, y, size: head, life: 0.12, shape: el === 'air' ? 'streak' : 'dot', vx: vx * 0.3, vy: vy * 0.3 });
-      for (let j = 0; j < 2 + lvl; j++) trail(el, x, y, vx, vy, lvl);
+      for (let j = 0; j < 1 + Math.ceil(lvl / 2); j++) trail(el, x, y, vx, vy, lvl);
       if (el === 'dark' || el === 'grass') { // spirală în jurul capului
         const a = spin + k * 30, r = head * 1.8;
         add({ el, c: pickC(el), x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, size: 2.5 + lvl * 0.5, life: 0.25, shape: el === 'grass' ? 'leaf' : 'dot', rot: a, vr: 6 });
@@ -224,7 +224,7 @@ function beam(to, lvl) {
 }
 // Tsunami: cost mare la apă = un val lat care mătură monstrul de la stânga la dreapta.
 function wave(rect, lvl) {
-  const n = 60 + lvl * 30;
+  const n = 40 + lvl * 8;
   for (let i = 0; i < n; i++) add({ el: 'water', c: pickC('water'), x: rect.left - rnd(60, 260), y: rect.top + rnd(0.05, 1) * rect.height, vx: rnd(560, 980), vy: rnd(-90, 40), g: 80, life: rnd(0.55, 0.95), size: rnd(4, 9 + lvl), shrink: true });
 }
 function shake(box, lvl) {
@@ -251,12 +251,11 @@ export async function attackFx(cards, monEl) {
     const lvl = Math.min(5, Math.max(0, c.cost));
     const from = { x: c.rect.left + c.rect.width / 2, y: c.rect.top };
     if (c.el === 'light') await beam(to, lvl);
-    else if (c.el === 'rock') await projectile('rock', { x: to.x + rnd(-40, 40), y: Math.max(10, mr.top - 160) }, to, lvl, 560);
-    else await projectile(c.el, from, to, lvl, 700 + lvl * 60);
-    if (c.el === 'water' && lvl >= 4) wave(mr, lvl);
+        else await projectile(c.el, from, to, lvl, 700 + lvl * 60);
+    if (c.el === 'water' && lvl >= 4) wave(mr, 3);
     impact(c.el, to.x, to.y, lvl);
     hit(monEl);
-    if (lvl >= 4) shake(box, lvl); else if (lvl >= 2) shake(box, 1);
+    if (lvl >= 5) shake(box, 3); else if (lvl >= 3) shake(box, 1);
     kick();
     await wait(520 + lvl * 50);
   }
