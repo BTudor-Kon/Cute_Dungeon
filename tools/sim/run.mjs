@@ -15,7 +15,6 @@ const args = Object.fromEntries(argv.join(' ').split('--').filter(Boolean).map((
 const MAP = args.map || 'rings', SIZE = args.size || 'physical', START = args.start || 'middle';
 const NP = +(args.players || 1), GAMES = +(args.games || 50), BOT = args.bot || 'smart';
 const MAX_TURNS = +(args.maxTurns || 200), WORKERS = +(args.workers || 3), CHUNK = 8;
-if (MAP === 'free') { console.error('Free for all is not supported by the bots yet (turn 0 arrows).'); process.exit(1); }
 
 const WORKER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'worker.mjs');
 const t0 = Date.now();

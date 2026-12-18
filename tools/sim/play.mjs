@@ -28,7 +28,7 @@ export function playGame(G, bot, { g, map, size, start, players, classes = 'ABC'
   const S = cd.state;
   return {
     won: !!S.over, turns: S.turn, steps, err,
-    players: S.players.map((P) => ({ cls: P.classKey, trophies: P.trophies, lives: P.lives, zone: P.zoneReached, spells: P.spells.length, pets: P.pets.length,
+    players: S.players.map((P) => ({ stuck: P.botStuck || 0, cls: P.classKey, trophies: P.trophies, lives: P.lives, zone: P.zoneReached, spells: P.spells.length, pets: P.pets.length,
       bonuses: P.bonuses.map((b) => b.type), st: P.st ? { ...P.st, tameZ: undefined } : {} })),
     events: events.slice(),
   };

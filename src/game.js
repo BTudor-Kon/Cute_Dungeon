@@ -2231,7 +2231,7 @@ function adminRender() {
 // (tools/sim/browser.mjs, încărcat doar când apeși Run) și aici apar cifrele. Mărime fixă, nimic nu sare.
 const BOTS = { open: false, map: 'rings', size: 'physical', players: 1, bot: 'smart', games: 50, running: false, stop: false, done: 0, text: '' };
 const BOT_OPTS = [
-  ['map', 'Map', [['rings', 'Square'], ['diamond', 'Diamond'], ['band', 'Band'], ['random', 'Random']]],
+  ['map', 'Map', [['rings', 'Square'], ['diamond', 'Diamond'], ['band', 'Band'], ['random', 'Random'], ['free', 'Free for all']]],
   ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]],
   ['players', 'Players', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]],
   ['bot', 'Bot', [['simple', 'Simple'], ['smart', 'Smart']]],
@@ -2373,7 +2373,7 @@ addEventListener('pagehide', () => {
 
 // Pentru teste din consolă.
 window.__cd = {
-  get state() { return S; }, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
+  get state() { return S; }, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

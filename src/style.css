@@ -841,9 +841,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #bots-box .bb-h span { flex: 1; font-size: 11px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bots-box .bb-x { flex: none; width: 28px; height: 28px; border: none; background: none; color: #fff4dc; font-size: 16px; cursor: pointer; }
 #bots-box .bb-row { flex: none; height: 34px; display: flex; align-items: center; gap: 6px; }
-#bots-box .bb-l { flex: none; width: 70px; font-size: 13px; opacity: .8; }
-#bots-box .bb-o { flex: none; width: 104px; height: 30px; box-sizing: border-box; border: 1px solid rgba(255, 230, 180, .3); border-radius: 6px;
-  background: rgba(255, 230, 180, .06); color: #fff4dc; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bots-box .bb-l { flex: none; width: 66px; font-size: 13px; opacity: .8; }
+#bots-box .bb-o { flex: none; width: 84px; height: 30px; box-sizing: border-box; border: 1px solid rgba(255, 230, 180, .3); border-radius: 6px;
+  background: rgba(255, 230, 180, .06); color: #fff4dc; font-size: 12px; padding: 0 3px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bots-box .bb-o.on { border-color: #ffd36b; background: rgba(255, 211, 107, .22); color: #ffd36b; font-weight: bold; }
 #bots-box .bb-o:disabled { cursor: default; opacity: .5; }
 #bots-box .bb-run { flex: none; height: 40px; display: flex; align-items: center; gap: 10px; }

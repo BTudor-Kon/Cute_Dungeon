@@ -1,5 +1,5 @@
 // Cifrele de balans din partidele jucate de boți (aceleași în Node și în consola ~ din joc).
-const MAP_NAMES = { rings: 'Square', diamond: 'Diamond', band: 'Band', random: 'Random' };
+const MAP_NAMES = { rings: 'Square', diamond: 'Diamond', band: 'Band', random: 'Random', free: 'Free for all' };
 
 export function summarize(games, o) {
   const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '-');
@@ -26,8 +26,11 @@ export function summarize(games, o) {
   const n = games.length;
   const finished = games.filter((g) => g.won);
   const out = [];
-  out.push(`Map ${MAP_NAMES[o.map] || o.map} (${o.size}${o.map === 'random' ? ', start ' + o.start : ''}), ${o.players} player${o.players > 1 ? 's' : ''}, bot ${o.bot}, ${n} games, ${o.secs.toFixed(1)} s`);
+  out.push(`Map ${MAP_NAMES[o.map] || o.map} (${o.map === 'free' ? 'own map' : o.size}${o.map === 'random' ? ', start ' + o.start : ''}), ${o.players} player${o.players > 1 ? 's' : ''}, bot ${o.bot}, ${n} games, ${o.secs.toFixed(1)} s`);
   out.push(`Boss beaten (game over) in ${pct(finished.length, n)} of games (max ${o.maxTurns} turns). Average turns when beaten: ${avg(finished.map((g) => g.turns)).toFixed(1)}`);
+  const stuck = games.reduce((a, g) => a + g.players.reduce((x, p) => x + (p.stuck || 0), 0), 0);
+  const stuckGames = games.filter((g) => g.players.some((p) => p.stuck)).length;
+  out.push(`Completely stuck (a person would have no button to press; the bot used the hidden Old tile move): ${stuck} times, in ${pct(stuckGames, n)} of games`);
   const errs = games.filter((g) => g.err).length;
   if (errs) out.push(`Errors in ${errs} games`);
   out.push('\nBy class (share of players with a boss trophy, lives lost, times knocked out, zone reached):');
