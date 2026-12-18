@@ -898,5 +898,5 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .tc-big .scard { margin: 0 auto; }
 
 .tc-and { font-size: 22px; font-weight: bold; margin: 0 4px 0 2px; }
-.tc-back { transform: rotate(-12deg); }
+.tc-back { transform: rotate(12deg); }
 .tc { margin-left: 4px; }
