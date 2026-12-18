@@ -3,7 +3,7 @@
 // smart  = alege cea mai bună combinație de vrăji (cu ×2 / ×½), păstrează vrăjile bune când e plin,
 //          sare peste monștri când are 1 viață, bea poțiunea, se luptă cu bossul doar când are șanse.
 import { elementMult, ZONE_ELEMENTS, MAX_CAST } from '../../src/rules.js';
-import { TILES, rotate } from '../../src/tiles.js';
+import { TILES, rotate, MONSTERS } from '../../src/tiles.js';
 
 const parse = (k) => k.split(',').map(Number);
 
@@ -43,15 +43,33 @@ export function makeBot(kind = 'simple') {
       const P = S.players[S.cur];
       if (modalOpen()) return this.modal(G, S, P);
       if (S.over) return false;
+      // Free for all, tura 0: fiecare pune o săgeată (smart: mereu înainte, simple: la întâmplare).
+      if (S.setup) {
+        const kinds = smart ? ['forward', 'left', 'right'] : ['forward', 'left', 'right'].sort(() => Math.random() - 0.5);
+        for (const kind of kinds) {
+          cd.setKind(kind);
+          const cells = cd.arrowCells();
+          if (cells.length) { cd.placeArrow(cells[Math.floor(Math.random() * cells.length)]); return true; }
+        }
+        throw new Error('no arrow spot');
+      }
       // Întâlnire cu alt jucător: mereu în pace (PvP încă netestat de boți).
       if (P.meet != null) { cd.comeInPeace(); return true; }
       if (smart && P.lives === 1 && P.bonuses.some((b) => b.type === 'fullhp')) { cd.drinkPotion(); }
       if (P.pending) {
         const p = P.pending;
         if (smart && p.type === 'monster' && P.lives === 1 && !P.bonuses.some((b) => b.type === 'shield' || b.type === 'revive')) { cd.skipPending(); return true; }
-        if (smart && p.type === 'boss' && !this.bossReady(P, S)) { cd.skipPending(); return true; }
+        if (smart && p.type === 'boss' && !S.mode.free && !this.bossReady(P, S)) { cd.skipPending(); return true; }
         cd.resolvePending();
         return true;
+      }
+      if (P.movesLeft > 0 && !P.rotating && S.mode.free) {
+        // Bossul pe care stai (ai pierdut o dată): îl ataci din nou când ești gata.
+        const here = S.board.get(P.heroPos);
+        if (here && here.special === 'boss' && !here.defeated && (!smart || this.bossReady(P, S))) { cd.bossFight(P.heroPos); return true; }
+        // Alegi din ce zonă tragi plăci.
+        const z = this.freeZone(P, S);
+        if (z !== P.handZone && !P.forced) { P.handZone = z; P.selected = 0; cd.fillHand(P); }
       }
       if (P.movesLeft > 0 && !P.rotating) {
         // Bossul de lângă tine (după ce ai pierdut o dată): îl ataci din nou.
@@ -83,7 +101,16 @@ export function makeBot(kind = 'simple') {
           cd.finishRotate(bestRot > 0);
           if (bestRot > 0) return true;
         }
-        if (P.heroPos !== P.startPos) { cd.backToStart(); return true; }
+        // Înapoi la start doar dacă de acolo chiar poți pune ceva (altfel rămâi blocat pe start pentru totdeauna).
+        if (P.heroPos !== P.startPos && this.bestPlacement(G, S, P, P.startPos)) { cd.backToStart(); return true; }
+        // Blocat de tot: nimic din ce are un om pe ecran nu ajută. Botul folosește mutarea ascunsă „Old tile”
+        // (înapoi pe o placă veche de-a ta cu loc liber) și o numărăm, ca să vedem cât de des s-ar bloca un om.
+        // Dacă lângă tine mai e loc liber pe drumurile plăcii tale, arunci o placă (costă energie) și încerci iar.
+        const hc = S.board.get(P.heroPos), [hr0, hc0] = parse(P.heroPos);
+        const roomHere = hc && [[-1, 0], [0, 1], [1, 0], [0, -1]].some(([dr, dc], q) => hc.roads[q] && hr0 + dr >= 0 && hc0 + dc >= 0 && hr0 + dr < S.N && hc0 + dc < S.N && !S.board.has(`${hr0 + dr},${hc0 + dc}`));
+        if (roomHere && P.movesLeft > 0) { P.selected = 0; cd.discardSelected(); return true; }
+        const old = cd.retraceTargets(P).filter((k) => this.bestPlacement(G, S, P, k));
+        if (old.length) { P.botStuck = (P.botStuck || 0) + 1; cd.retraceTo(old[Math.floor(Math.random() * old.length)]); return true; }
       }
       cd.endTurnNow();
       return true;
@@ -93,6 +120,19 @@ export function makeBot(kind = 'simple') {
       const bonus = P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
       const m = { power: 16, mana: 6 };
       return winChance(P.spells, m, 3, bonus) >= 0.34 || (P.lives >= 3 && P.spells.length >= 5) || S.turn > 100;
+    },
+
+    // Free for all: zona din care tragi plăci. simple = după tură; smart = cea mai grea zonă
+    // în care bate în medie cel puțin jumătate din monștri cu vrăjile pe care le are.
+    freeZone(P, S) {
+      if (!smart) return S.turn < 12 ? 1 : S.turn < 30 ? 2 : 3;
+      const bonus = P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
+      let z = 1;
+      for (const zz of [2, 3]) {
+        const ch = MONSTERS[zz].reduce((a, m) => a + winChance(P.spells, m, zz, bonus), 0) / MONSTERS[zz].length;
+        if (ch >= 0.5 || (zz === 2 && S.turn > 25) || (zz === 3 && S.turn > 60)) z = zz;
+      }
+      return z;
     },
 
     target(S) {
@@ -108,10 +148,10 @@ export function makeBot(kind = 'simple') {
       if (heroPos) P.heroPos = heroPos;
       const [br, bc] = this.target(S);
       // Dacă ești rupt de rețeaua de drumuri care duce la boss, țintește cea mai apropiată placă din ea.
-      const live = S.bossPos && !S.board.get(S.bossPos).defeated;
+      const live = !S.mode.free && S.bossPos && !S.board.get(S.bossPos).defeated;
       const rd = live ? this.roadDist(S) : new Map();
       const net = !rd.has(P.heroPos) && rd.size > 1 ? [...rd.keys()].map(parse) : null;
-      const distTo = (r, c) => (net ? Math.min(...net.map(([a, b]) => Math.abs(a - r) + Math.abs(b - c))) : Math.abs(r - br) + Math.abs(c - bc));
+      const distTo = (r, c) => (S.mode.free ? -(Math.abs(r - br) + Math.abs(c - bc)) : net ? Math.min(...net.map(([a, b]) => Math.abs(a - r) + Math.abs(b - c))) : Math.abs(r - br) + Math.abs(c - bc));
       let best = null;
       const hand = P.hands[P.handZone] || [];
       hand.forEach((h, hi) => {
@@ -122,7 +162,13 @@ export function makeBot(kind = 'simple') {
             const [r, c] = parse(k);
             // Pe intrarea bossului pune doar o placă cu drum spre boss (altfel îl zidește).
             if (r === br && c === bc && S.bossPos && !rotate(TILES.find((t) => t.id === h.id).roads, rot)[0]) continue;
-            const d = distTo(r, c) + Math.random() * 0.5;
+            let d = distTo(r, c) + Math.random() * 0.5;
+            if (S.mode.free) {
+              // Free for all: alege placa cu cele mai multe drumuri care ies spre locuri libere (nu te închizi).
+              const roads = rotate(TILES.find((t) => t.id === h.id).roads, rot);
+              const open = [[-1, 0], [0, 1], [1, 0], [0, -1]].filter(([dr, dc], q) => roads[q] && r + dr >= 0 && c + dc >= 0 && r + dr < S.N && c + dc < S.N && !S.board.has(`${r + dr},${c + dc}`)).length;
+              d = -open * 3 + Math.random();
+            }
             if (!best || d < best.d) best = { d, hi, rot, r, c };
           }
         }
@@ -198,7 +244,7 @@ export function makeBot(kind = 'simple') {
       const atk = b.find((x) => x.textContent.includes('Attack'));
       if (atk) {
         const mana = +$('#modal-box .sf-mana b').textContent;
-        const el = this.fightEl(S, P);
+        const el = this.fightEl(G);
         let pick;
         if (smart && el) {
           const bonus = P.bonuses.filter((x) => x.type === 'dmg').reduce((a, x) => a + x.val, 0);
@@ -252,8 +298,8 @@ export function makeBot(kind = 'simple') {
     },
 
     // Elementul monstrului din fereastra de luptă (din titlul iconiței).
-    fightEl(S, P) {
-      const t = document.querySelector('#modal-box .sf-el');
+    fightEl(G) {
+      const t = G.$('#modal-box .sf-el');
       return t ? t.title.toLowerCase() : null;
     },
     newBonusType(text) {

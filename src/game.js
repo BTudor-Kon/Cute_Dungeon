@@ -54,6 +54,7 @@ const T = (ev, d) => {
   if (S && (ADM.tele || ADM.easy || ADM.die20)) S.cheated = true;
   if (S && S.cheated) return;
   if (globalThis.__cdTrack) globalThis.__cdTrack(ev, d); // boții din tools/sim citesc aceleași statistici
+  if (HEADLESS) return; // partidele boților nu ajung în Google Sheet
   track(ev, d);
 };
 // Pe ce apasă jucătorii (UX): numărăm click-urile pe butoane, pe context (meniu / tablă / fereastră / luptă).
@@ -195,7 +196,8 @@ const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S V
 
 let S = null; // starea jocului
 // Boții de balans (tools/sim) pornesc jocul fără ecran: atunci nu desenăm nimic. În browser e mereu false.
-const HEADLESS = !!globalThis.__CD_HEADLESS;
+// Și butonul Bots din consola ~ pornește jocul într-un iframe ascuns cu ?bots.
+const HEADLESS = !!globalThis.__CD_HEADLESS || new URLSearchParams(location.search).has('bots');
 const cp = () => S.players[S.cur]; // jucătorul curent
 const handOf = (P) => P.hands[P.handZone]; // plăcile din mână (în modul Free, cele din zona aleasă)
 const drawZone = (P) => P.handZone;
@@ -2205,10 +2207,12 @@ function adminRender() {
     ${row('tele', '🌀', 'Old tile Teleport', 'Click, then pick any of your tiles (free)', ADM.tele)}
     ${row('easy', '⚔️', 'Easy fights', 'Monster mana 0 + a 20 dmg spell of every element', ADM.easy)}
     ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
+    ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
     <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
   box.querySelectorAll('.ad-b').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.a;
+      if (a === 'bots') { BOTS.open = !BOTS.open; botsRender(); adminRender(); return; }
       if (!S || S.over) return;
       const P = cp();
       if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
@@ -2221,6 +2225,45 @@ function adminRender() {
       render(); adminRender();
     };
   });
+}
+// ---------- Bots (consola ~) ----------
+// Fereastra Bots: alegi harta, jucătorii, botul și câte partide; boții joacă într-un iframe ascuns
+// (tools/sim/browser.mjs, încărcat doar când apeși Run) și aici apar cifrele. Mărime fixă, nimic nu sare.
+const BOTS = { open: false, map: 'rings', size: 'physical', players: 1, bot: 'smart', games: 50, running: false, stop: false, done: 0, text: '' };
+const BOT_OPTS = [
+  ['map', 'Map', [['rings', 'Square'], ['diamond', 'Diamond'], ['band', 'Band'], ['random', 'Random'], ['free', 'Free for all']]],
+  ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]],
+  ['players', 'Players', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]],
+  ['bot', 'Bot', [['simple', 'Simple'], ['smart', 'Smart']]],
+  ['games', 'Games', [[20, '20'], [50, '50'], [100, '100'], [200, '200']]],
+];
+function botsRender() {
+  let box = $('bots-box');
+  if (!box) { box = document.createElement('div'); box.id = 'bots-box'; document.body.appendChild(box); }
+  box.classList.toggle('hidden', !BOTS.open);
+  if (!BOTS.open) return;
+  const dis = BOTS.running ? ' disabled' : '';
+  const pct = BOTS.games ? Math.round((100 * BOTS.done) / BOTS.games) : 0;
+  box.innerHTML = `<div class="bb-h"><b>🤖 Bots</b><span>balance test, your game is not touched</span><button class="bb-x" title="Close">✕</button></div>
+    ${BOT_OPTS.map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
+    <div class="bb-run"><button class="bb-go${BOTS.running ? ' stop' : ''}">${BOTS.running ? '■ Stop' : '▶ Run'}</button>
+      <div class="bb-bar"><i style="width:${pct}%"></i><span>${BOTS.running || BOTS.done ? `Game ${BOTS.done} / ${BOTS.games}` : 'Not started'}</span></div></div>
+    <pre class="bb-out">${BOTS.text ? BOTS.text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) : 'Press Run. The numbers show up here.'}</pre>`;
+  box.querySelector('.bb-x').onclick = () => { BOTS.open = false; botsRender(); adminRender(); };
+  box.querySelectorAll('.bb-o').forEach((b) => {
+    b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; BOTS[k] = ['players', 'games'].includes(k) ? +v : v; botsRender(); };
+  });
+  box.querySelector('.bb-go').onclick = async () => {
+    if (BOTS.running) { BOTS.stop = true; return; }
+    BOTS.running = true; BOTS.stop = false; BOTS.done = 0; BOTS.text = 'Running…';
+    botsRender();
+    try {
+      const { runBots } = await import('../tools/sim/browser.mjs');
+      BOTS.text = await runBots(BOTS, (n) => { BOTS.done = n; const bar = document.querySelector('#bots-box .bb-bar'); if (bar) { bar.querySelector('i').style.width = Math.round((100 * n) / BOTS.games) + '%'; bar.querySelector('span').textContent = `Game ${n} / ${BOTS.games}`; } }, () => BOTS.stop);
+    } catch (err) { BOTS.text = 'Error: ' + err.message; }
+    BOTS.running = false;
+    botsRender();
+  };
 }
 document.addEventListener('keydown', (e) => {
   if (e.key !== '`' && e.key !== '~' && e.code !== 'Backquote') return;
@@ -2330,7 +2373,7 @@ addEventListener('pagehide', () => {
 
 // Pentru teste din consolă.
 window.__cd = {
-  get state() { return S; }, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
+  get state() { return S; }, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   meetMonster, fight, bossFight, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

@@ -16,7 +16,7 @@ Opțiuni:
 
 | opțiune | valori | implicit |
 |---|---|---|
-| `--map` | `rings` (Square), `diamond`, `band`, `random` | `rings` |
+| `--map` | `rings` (Square), `diamond`, `band`, `random`, `free` | `rings` |
 | `--size` | `physical` (13x13), `digital` (19x19) | `physical` |
 | `--start` | `middle`, `corner`, `random` (doar la Random) | `middle` |
 | `--players` | 1-4 | 1 |
@@ -29,7 +29,7 @@ Opțiuni:
 | `--draw` | desenează și tabla (lent, doar pentru verificare) | |
 | `--json f.json` | salvează rezultatele brute | |
 
-Free for all nu e încă suportat (tura 0 cu săgeți).
+`--map free` = Free for all: botul pune săgeata la tura 0 și alege din ce zonă trage plăci. În consola ~ din joc: butonul 🤖 Bots.
 
 ## Cum funcționează
 
