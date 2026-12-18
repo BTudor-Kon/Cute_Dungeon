@@ -936,13 +936,13 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @keyframes heroHit { 0% { transform: translate(0, 0); } 15% { transform: translate(-14px, 6px) rotate(-2deg); } 30% { transform: translate(10px, -4px) rotate(1.5deg); } 55% { transform: translate(-5px, 2px); } 100% { transform: translate(0, 0); filter: saturate(.55) brightness(.8); } }
 @keyframes heroRed { from { opacity: 1; } to { opacity: 0; } }
 .fx-heart { position: absolute; left: 50%; top: calc(40% + 230px); width: 0; height: 0; }
-.fx-heart .h { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; font-size: 70px; line-height: 76px; text-align: center; filter: drop-shadow(0 0 12px rgba(255, 40, 40, .9)); opacity: 0; animation: heartPop .5s .35s ease-out forwards; }
+.fx-heart .h { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; font-size: 72px; line-height: 120px; text-align: center; filter: drop-shadow(0 0 12px rgba(255, 40, 40, .9)); opacity: 0; animation: heartPop .5s .35s ease-out forwards; }
 .fx-heart .h.l { clip-path: polygon(0 0, 100% 0, 0 100%); }
 .fx-heart .h.r { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .fx-dim.slashed .fx-heart .h.l { animation: heartPop .5s .35s ease-out forwards, cutL .9s .75s ease-in forwards; }
 .fx-dim.slashed .fx-heart .h.r { animation: heartPop .5s .35s ease-out forwards, cutR .9s .75s ease-in forwards; }
 .fx-heart .h:not(.l):not(.r) { animation: heartPop .5s .35s ease-out forwards; }
-.fx-heart .cut { position: absolute; left: -55px; top: -1px; width: 110px; height: 3px; background: #fff; box-shadow: 0 0 12px 3px #ff3a2a; transform: rotate(-45deg) scaleX(0); opacity: 0; }
+.fx-heart .cut { position: absolute; left: -62px; top: -1px; width: 124px; height: 3px; background: #fff; box-shadow: 0 0 12px 3px #ff3a2a; transform: rotate(-45deg) scaleX(0); opacity: 0; }
 .fx-dim.slashed .fx-heart .cut { animation: cutLine .5s .7s ease-out forwards; }
 .fx-heart b { position: absolute; left: -60px; top: 44px; width: 120px; text-align: center; font: 900 30px Nunito, sans-serif; color: #ff6b5e; text-shadow: 0 2px 6px #000; opacity: 0; animation: heartTxt 1.4s .9s ease-out forwards; }
 .fx-heart.shield b { color: #8cc8ff; animation-delay: .4s; }
