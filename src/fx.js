@@ -36,7 +36,10 @@ function loop(t) {
   parts = parts.filter((p) => (p.t += dt) < p.life);
   for (const p of parts) {
     p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += (p.vr || 0) * dt;
-    const k = p.t / p.life, a = (p.fade === 'in' ? Math.min(1, k * 4) : 1) * (1 - k * k);
+    const k = p.t / p.life;
+    let a = (p.fade === 'in' ? Math.min(1, k * 4) : 1) * (1 - k * k);
+    // Particulele care trec peste o carte sunt mai transparente (cartea rămâne lizibilă).
+    if (p.rects && p.rects.some((r) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom)) a *= 0.32;
     cx.globalAlpha = Math.max(0, a);
     cx.globalCompositeOperation = GLOW.has(p.el) ? 'lighter' : 'source-over';
     cx.fillStyle = cx.strokeStyle = p.c;
@@ -92,10 +95,12 @@ const add = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, ro
 // ---------- Particule în sloturile cărților jucate (strălucesc ca și cum sunt gata de tras) ----------
 // Nivelul cărții = numărul pozei (0-10). 0-3: doar contur care palpaie; 4-5: + sclipiri mici specifice elementului;
 // 6-9: contur mai puternic, mai multe particule și 1-2 tipuri în plus; 10: și strălucire în interior, și mai multe particule.
+let addFn = null;
 function spawnKind(kind, key, x, y, big, inside) {
+  const add = (o) => (addFn || ((q) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', ...q })))(o);
   const z = big; // 1 = mic, 2 = mediu, 3 = mare
   const up = inside ? rnd(-30, -10) : rnd(-60, -22);
-  const o = { el: key, c: pickC(key), x, y, fade: 'in', shrink: true, life: rnd(0.8, 1.5), size: rnd(1.4, 2.2 + z * 0.9), vx: rnd(-10, 10), vy: up };
+  const o = { el: key, c: pickC(key), x, y, fade: 'in', shrink: true, life: rnd(1.3, 2.4), size: rnd(1.1, 2 + z * 1.5) * (Math.random() < 0.2 ? 1.8 : 1), vx: rnd(-8, 8), vy: up * 0.55 };
   switch (key + ':' + kind) {
     case 'fire:0': return add({ ...o, vy: up - 15, size: o.size * rnd(0.7, 1.5) });                                     // jar
     case 'fire:1': return add({ ...o, shape: 'streak', vx: rnd(-25, 25), vy: up * 2.2, life: 0.4, size: 3 });          // scânteie
@@ -121,6 +126,8 @@ function spawnKind(kind, key, x, y, big, inside) {
   }
 }
 function emitCharge(dt) {
+  const rects = [...document.querySelectorAll('#modal-box .sf-play .scard[data-p]')].map((e) => e.getBoundingClientRect());
+  addFn = (o) => parts.push({ t: 0, life: 0.6, size: 4, vx: 0, vy: 0, g: 0, rot: 0, vr: 0, shape: 'dot', rects, ...o });
   document.querySelectorAll('#modal-box .sf-play .scard[data-p]').forEach((e) => {
     const r = e.getBoundingClientRect();
     const key = COLORS[e.dataset.el] ? e.dataset.el : 'fire';
@@ -150,12 +157,12 @@ export function stopCharge() { charging = false; }
 // ---------- Atacul unei cărți: proiectil cu urmă spre monstru + impact cu undă de șoc, după element și cost (0-5) ----------
 function impact(el, x, y, lvl) {
   const n = 18 + lvl * 14, big = 18 + lvl * 7;
-  add({ el, c: pickC(el), x, y, shape: 'flash', size: 70 + lvl * 28, life: 0.35 });
-  add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.55 });
+  add({ el, c: pickC(el), x, y, shape: 'flash', size: 60 + lvl * 28, life: 0.6 });
+  add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.9 });
   if (lvl >= 2) add({ el, c: COLORS[el][1], x, y, shape: 'ring', size: big * 0.7, life: 0.75 });
   for (let i = 0; i < n; i++) {
     const a = rnd(0, 6.283), sp = rnd(70, 200 + lvl * 55);
-    const o = { el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.35, 0.85 + lvl * 0.07), size: rnd(2.5, 5 + lvl * 1.2), shrink: true, rot: rnd(0, 6), vr: rnd(-9, 9) };
+    const o = { el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.5, 1.2 + lvl * 0.1), size: rnd(1.5, 4) * (Math.random() < 0.3 ? 2.2 : 1) + lvl * 0.8, shrink: true, rot: rnd(0, 6), vr: rnd(-7, 7) };
     if (el === 'fire') add({ ...o, vy: o.vy - 120, g: -60, size: o.size * 1.2 });
     else if (el === 'water') add({ ...o, vy: o.vy - 140, g: 520 });
     else if (el === 'grass') add({ ...o, shape: 'leaf', g: 120 });
@@ -166,7 +173,7 @@ function impact(el, x, y, lvl) {
   }
 }
 function trail(el, x, y, vx, vy, lvl) {
-  const base = { el, c: pickC(el), x: x + rnd(-4, 4), y: y + rnd(-4, 4), life: rnd(0.25, 0.55), size: rnd(2, 3.5 + lvl), shrink: true, vx: -vx * 0.12 + rnd(-35, 35), vy: -vy * 0.12 + rnd(-35, 35) };
+  const base = { el, c: pickC(el), x: x + rnd(-4, 4), y: y + rnd(-4, 4), life: rnd(0.4, 0.85), size: rnd(1.5, 3 + lvl * 1.2) * (Math.random() < 0.25 ? 1.8 : 1), shrink: true, vx: -vx * 0.12 + rnd(-35, 35), vy: -vy * 0.12 + rnd(-35, 35) };
   if (el === 'fire') add({ ...base, vy: base.vy - 50, size: base.size * 1.5 });
   else if (el === 'water') add({ ...base, g: 260 });
   else if (el === 'grass') add({ ...base, shape: 'leaf', vr: rnd(-9, 9) });
@@ -179,11 +186,15 @@ function projectile(el, from, to, lvl, ms) {
   return new Promise((res) => {
     const t0 = performance.now();
     const spin = Math.random() * 6.28;
+    const sc = rnd(0.7, 1.45);                       // unele proiectile mai mici, altele mai mari
+    const arc = (Math.random() < 0.5 ? -1 : 1) * rnd(30, 90);
+    const dx0 = to.x - from.x, dy0 = to.y - from.y, dl = Math.hypot(dx0, dy0) || 1;
     const id = setInterval(() => {
-      const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k) * 0.35 + k * k * 0.65;
-      const x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e;
+      const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k) * 0.6 + k * k * 0.4;
+      const bend = Math.sin(Math.PI * e) * arc;
+      const x = from.x + dx0 * e - (dy0 / dl) * bend, y = from.y + dy0 * e + (dx0 / dl) * bend;
       const vx = (to.x - from.x) / ms * 1000, vy = (to.y - from.y) / ms * 1000;
-      const head = 7 + lvl * 3;
+      const head = (7 + lvl * 3) * sc;
       add({ el, c: COLORS[el][0], x, y, shape: 'flash', size: head * 2.6, life: 0.09 });          // miezul strălucitor
       add({ el, c: COLORS[el][2], x, y, size: head, life: 0.12, shape: el === 'air' ? 'streak' : 'dot', vx: vx * 0.3, vy: vy * 0.3 });
       for (let j = 0; j < 2 + lvl; j++) trail(el, x, y, vx, vy, lvl);
@@ -235,18 +246,19 @@ export async function attackFx(cards, monEl) {
   const box = document.querySelector('#modal-box .sfight');
   const playEl = document.querySelector('#modal-box .sf-play');
   if (playEl) playEl.classList.add('casting');
+  await wait(350);
   for (const c of cards) {
     const lvl = Math.min(5, Math.max(0, c.cost));
     const from = { x: c.rect.left + c.rect.width / 2, y: c.rect.top };
     if (c.el === 'light') await beam(to, lvl);
-    else if (c.el === 'rock') await projectile('rock', { x: to.x + rnd(-40, 40), y: Math.max(10, mr.top - 160) }, to, lvl, 320);
-    else await projectile(c.el, from, to, lvl, 380 + lvl * 25);
+    else if (c.el === 'rock') await projectile('rock', { x: to.x + rnd(-40, 40), y: Math.max(10, mr.top - 160) }, to, lvl, 560);
+    else await projectile(c.el, from, to, lvl, 700 + lvl * 60);
     if (c.el === 'water' && lvl >= 4) wave(mr, lvl);
     impact(c.el, to.x, to.y, lvl);
     hit(monEl);
     if (lvl >= 4) shake(box, lvl); else if (lvl >= 2) shake(box, 1);
     kick();
-    await wait(220 + lvl * 30);
+    await wait(520 + lvl * 50);
   }
   if (playEl) playEl.classList.remove('casting');
   await wait(180);
@@ -260,18 +272,17 @@ export async function loseFx(img, color, shield) {
   dim.className = 'fx-dim';
   dim.innerHTML = `<div class="fx-hero${shield ? ' shield' : ''}" style="--pc:${color}"><img src="${img}" alt=""></div>
     <div class="fx-heart${shield ? ' shield' : ''}">${shield ? '<span class="h">🛡️</span><b>Blocked!</b>'
-      : '<span class="h red">❤️</span><span class="h blk">🖤</span><b>-1</b>'}</div>`;
+      : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
   document.body.appendChild(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
   await wait(600); // personajul apare
   if (!shield) {
-    // 4 gheare paralele, curbate, de sus-dreapta spre jos-stânga, peste tot personajul.
+    // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
     const cx0 = hero.left + hero.width / 2, cy0 = hero.top + hero.height / 2;
-    [-1.5, -0.5, 0.5, 1.5].forEach((o, i) => setTimeout(() => {
-      const ox = o * 62, oy = o * 14;
-      bolts.push({ t: 0, life: 0.9, x1: cx0 + 190 + ox, y1: cy0 - 250 + oy, cx: cx0 + 40 + ox + 60, cy: cy0 + 10 + oy - 40, x2: cx0 - 190 + ox, y2: cy0 + 250 + oy, w: 30 - Math.abs(o) * 4 });
-      kick();
-    }, i * 85));
+    [-1, 0, 1].forEach((o) => {
+      const ox = o * 80, oy = o * 18;
+      bolts.push({ t: 0, life: 1.0, x1: cx0 + 200 + ox, y1: cy0 - 260 + oy, cx: cx0 + 50 + ox + 60, cy: cy0 + oy - 30, x2: cx0 - 200 + ox, y2: cy0 + 260 + oy, w: 38 - Math.abs(o) * 6 });
+    });
     kick();
     dim.classList.add('slashed');
   }
