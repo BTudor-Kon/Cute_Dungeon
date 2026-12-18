@@ -1,0 +1,25 @@
+# Statistici de joc (telemetrie, 18 Dec)
+
+`src/telemetry.js` trimite evenimente anonime către un Google Sheet. Cât timp `ENDPOINT` e gol, nu se trimite nimic și nu apare niciun mesaj.
+
+**Pornire:** lipește linkul `.../exec` în `ENDPOINT` (src/telemetry.js). Ghidul pentru Google e în `GHID-Google-Sheet.txt` (în folderul proiectului). Când schimbi balansul, schimbă și `VERSION`, ca să poți filtra în tabel.
+
+**Nu se trimite:** numele scris pe carte, IP, date personale. Jucătorul vede un mesaj jos în stânga pe ecranul de start și poate opri trimiterea (se ține minte în browser). Dacă se folosește consola de admin (~) într-o partidă, partida nu mai trimite nimic.
+
+Coloane fixe: Time, Version, Session (id partidă), Event, `visit` (id vizită în browser). Restul se adaugă singure.
+
+| Eveniment | Detalii |
+|---|---|
+| game_start | mod, mărime, start, nr. jucători, clase, personaje, vrăjile de start |
+| tame | jucător, clasă, personaj, zonă, monstru, zaruri monstru/jucător, totaluri, reușit, încercarea (1 = din prima) |
+| spell_gain | vraja primită, câte ai, dacă mâna era plină |
+| spell_fight | monstru/boss, element, Power, Mana, vrăjile jucate, dmg, câștigat, încercarea, scut |
+| boss_reach | când ajungi la boss, câte plăci ai pus până atunci |
+| chest | ce a ieșit și raritatea |
+| skip | ce ai sărit (monstru, cutie etc.) |
+| zone_change | ai trecut în altă zonă |
+| pvp / pvp_peace | atac (cu totaluri, cine a câștigat) sau „Come in peace" |
+| knocked_out / revive | cine te-a doborât, vrăji pierdute |
+| game_end | win / quit / left, ture, durata în secunde, bossi |
+| player_end | rezumat pe jucător: vrăji ținute și folosite pe element + favorit, % îmblânzire pe zonă și din prima, lupte câștigate din prima, PvP vs pace, plăci puse, cutii, bossi, vieți pierdute, ture până la boss |
+| visit_end | cât a stat în pagină, câte partide a început/terminat |

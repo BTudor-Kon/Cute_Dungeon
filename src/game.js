@@ -5,6 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS, MAX_CAST } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
+import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
@@ -44,6 +45,47 @@ function faceStyle(P) {
   const px = (0.5 - cx / sz) / (1 - 1 / sz) * 100;
   const py = (0.5 - cy * r / sz) / (1 - r / sz) * 100;
   return `background-image:url(assets/characters/${file});background-size:${(100 / sz).toFixed(1)}% auto;background-position:${px.toFixed(1)}% ${py.toFixed(1)}%`;
+}
+
+// ---------- Statistici anonime (src/telemetry.js) ----------
+// T = trimite un eveniment. Dacă s-a folosit consola de admin în partidă, partida nu mai trimite nimic.
+let GAMES = 0, GAMES_END = 0;
+const T = (ev, d) => {
+  if (S && (ADM.tele || ADM.easy || ADM.die20)) S.cheated = true;
+  if (S && S.cheated) return;
+  track(ev, d);
+};
+const stOf = (P) => P.st || (P.st = {
+  tiles: 0, chests: 0, skips: 0, tameAtt: 0, tameWin: 0, tameFirst: 0, tameZ: { 1: [0, 0], 2: [0, 0], 3: [0, 0] },
+  fights: 0, fightWins: 0, fightFirst: 0, cards: 0, casts: {}, pvpAtt: 0, pvpWon: 0, pvpDef: 0, pvpPeace: 0,
+  lifeLost: 0, deaths: 0, bossTurn: null, tilesAtBoss: null,
+});
+const zoneNow = (P) => (S.board.get(P.heroPos) || {}).zone || P.zoneReached || 1;
+const who = (P) => ({ p: P.idx + 1, cls: P.classKey, char: P.ch.label, zone: zoneNow(P), turn: S.turn, lives: P.lives });
+const sl = (c) => `${c.el} ${c.cost}m/${c.dmg}d`;
+const tally = (list) => { const o = {}; list.forEach((x) => { o[x] = (o[x] || 0) + 1; }); return o; };
+const tallyText = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(', ');
+const topKey = (o) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : ''; };
+function endReport(result) {
+  if (!S || S.reported) return;
+  S.reported = true;
+  GAMES_END++;
+  T('game_end', { result, mode: S.mode.name, size: SEL.size, players: S.n, turns: S.turn, duration_s: Math.round((Date.now() - S.t0) / 1000), bosses: S.bossesDefeated, bosses_needed: S.bossNeed });
+  S.players.forEach((P) => {
+    const k = stOf(P), kept = tally(P.spells.map((c) => c.el));
+    T('player_end', {
+      p: P.idx + 1, cls: P.classKey, char: P.ch.label, result, won: P.trophies > 0, turns: S.turn, zone_reached: P.zoneReached,
+      dice: playerDice(P).length, spells_kept: P.spells.length, spells: P.spells.map(sl), spells_by_el: tallyText(kept), fav_el_kept: topKey(kept),
+      cast_by_el: tallyText(k.casts), fav_el_cast: topKey(k.casts), cards_cast: k.cards,
+      pets: P.pets.map((x) => x.name), pet_count: P.pets.length, bonuses: P.bonuses.map(bonusName),
+      tiles: k.tiles, chests: k.chests, skipped: k.skips, went_to_boss: k.bossTurn != null, boss_turn: k.bossTurn, tiles_before_boss: k.tilesAtBoss,
+      tame_att: k.tameAtt, tame_win: k.tameWin, tame_first_try: k.tameFirst,
+      tame_z1: k.tameZ[1].join('/'), tame_z2: k.tameZ[2].join('/'), tame_z3: k.tameZ[3].join('/'),
+      fights: k.fights, fight_wins: k.fightWins, fight_first_try_wins: k.fightFirst,
+      pvp_attacks: k.pvpAtt, pvp_won: k.pvpWon, pvp_defended: k.pvpDef, pvp_peace: k.pvpPeace,
+      lives_lost: k.lifeLost, deaths: k.deaths, trophies: P.trophies,
+    });
+  });
 }
 
 const key = (r, c) => `${r},${c}`;
@@ -331,6 +373,11 @@ function startGame(picks, modeId, startKind = 'middle') {
   // Fiecare jucător începe cu 3 vrăji la întâmplare din pachetul zonei 1.
   S.spellDecks = {};
   S.players.forEach((P) => { for (let i = 0; i < START_SPELLS; i++) P.spells.push(drawSpell(1)); });
+  S.t0 = Date.now(); GAMES++; newGameId();
+  T('game_start', {
+    mode: mode.name, size: mode.free ? '' : SEL.size, start: startKind, players: n, classes: picks.map((x) => x.classKey), chars: picks.map((x) => x.ch.label),
+    start_spells: S.players.map((P) => `P${P.idx + 1}: ${P.spells.map(sl).join(' | ')}`),
+  });
   $('select-screen').classList.add('hidden');
   $('game-screen').classList.remove('hidden');
   $('log').innerHTML = '';
@@ -578,8 +625,10 @@ function placeTile(r, c) {
   P.walkDone = false;
   if (zone > P.zoneReached) {
     P.zoneReached = zone;
+    T('zone_change', { ...who(P), to: zone, tiles: stOf(P).tiles });
     log(`You entered zone ${zone}: ${ZONE_NAMES[zone]}! Monsters are stronger here.`);
   }
+  stOf(P).tiles++;
   hand.splice(P.selected, 1);
   hand.push(drawTile(P));
   P.selected = Math.min(P.selected, hand.length - 1);
@@ -632,6 +681,8 @@ function resolvePending() {
 function skipPending() {
   const P = cp();
   if (!P.pending) return;
+  stOf(P).skips++;
+  T('skip', { ...who(P), what: P.pending.type, walked: !!P.pending.walked });
   log('You skipped it.');
   if (P.pending.walked) { P.pending = null; render(); return; }
   afterMove();
@@ -880,6 +931,8 @@ function openChest(zone) {
     mb.style.boxShadow = `0 0 40px ${R.color}, 0 14px 50px #000`;
   };
   const b = { type: entry.type, rar: entry.r };
+  stOf(P).chests++;
+  T('chest', { ...who(P), item: entry.type, rarity: entry.r });
   if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
   if (entry.type === 'reroll') b.uses = 2;
   open('Chest!', `<b>${BONUS[b.type].svg || BONUS[b.type].icon} ${bonusName(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
@@ -946,6 +999,8 @@ function comeInPeace() {
   const P = cp();
   const D = S.players[P.meet];
   P.meet = null;
+  stOf(P).pvpPeace++;
+  T('pvp_peace', { ...who(P), other: D.idx + 1, other_cls: D.classKey });
   log(`You meet Player ${D.idx + 1} (${D.name}) in peace.`);
   render();
 }
@@ -989,6 +1044,9 @@ function pvpFight() {
     const res = document.querySelector('#modal-box .result');
     const L = won ? D : A;
     L.lives--;
+    stOf(A).pvpAtt++; stOf(D).pvpDef++; stOf(L).lifeLost++;
+    if (won) stOf(A).pvpWon++;
+    T('pvp', { ...who(A), defender: D.idx + 1, d_cls: D.classKey, a_dice: playerDice(A).length, d_dice: playerDice(D).length, a_total: a.total, d_total: d.total, attacker_won: won });
     res.className = 'result ' + (won ? 'win' : 'lose');
     res.textContent = won ? `You won (${a.total} to ${d.total}). ${D.name} loses 1 life.` : `You lost (${a.total} to ${d.total}). You lose 1 life.`;
     log(`Player ${(won ? A : D).idx + 1} won the fight. Player ${L.idx + 1} loses 1 life.`);
@@ -1013,6 +1071,8 @@ function downOther(D) {
     return;
   }
   const lost = loseSpells(D);
+  stOf(D).deaths++;
+  T('knocked_out', { ...who(D), foe: 'player', lost_spells: lost });
   D.lives = DEFEAT.livesAfter;
   D.cooldown = DEFEAT.cooldownTurns;
   log(`Player ${D.idx + 1} fell: loses ${lost} ${lost === 1 ? 'spell' : 'spells'} and skips a turn.`);
@@ -1117,6 +1177,11 @@ function tame(m) {
   setButtons([]);
   animateRoll(m.zone, m, (p, mo) => {
     const res = document.querySelector('#modal-box .result');
+    const k = stOf(P), won = p.total > mo.total;
+    m.att = (m.att || 0) + 1;
+    k.tameAtt++; k.tameZ[m.zone][0]++;
+    if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
+    T('tame', { ...who(P), monster: m.name, m_dice: m.dice, m_fixed: m.fixed, p_dice: playerDice(P).length, p_total: p.total, m_total: mo.total, win: won, attempt: m.att, pets: P.pets.length });
     if (p.total > mo.total) {
       const sp = drawSpell(m.zone);
       res.className = 'result win';
@@ -1232,6 +1297,7 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
 }
 
 function gainSpell(P, c, next) {
+  T('spell_gain', { ...who(P), spell: sl(c), spell_el: c.el, have: P.spells.length, cap: spellCap(P), full: P.spells.length >= spellCap(P) });
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
   askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
     if (sel) { log(`You dropped ${sel.length} spell${sel.length > 1 ? 's' : ''} and took ${spellLabel(c)}.`); P.spells = P.spells.filter((_, i) => !sel.includes(i)); P.spells.push(c); }
@@ -1326,8 +1392,18 @@ function fight(m, bk = null) {
     const t = total();
     const res = document.querySelector('#modal-box .result');
     const used = F.played.map((i) => spellLabel(P.spells[i]));
+    const k = stOf(P);
+    m.fights = (m.fights || 0) + 1;
+    const fightLog = (win, shield) => {
+      k.fights++; k.cards += F.played.length;
+      F.played.forEach((i) => { const el = P.spells[i].el; k.casts[el] = (k.casts[el] || 0) + 1; });
+      if (win) { k.fightWins++; if (m.fights === 1) k.fightFirst++; } else if (!shield) k.lifeLost++;
+      T('spell_fight', { ...who(P), boss: isBoss, monster: m.name, m_el: m.el, power: m.power, mana: m.mana, spells: F.played.map((i) => sl(P.spells[i])), n_cards: F.played.length,
+        mana_used: manaUsed(), dmg: t, bonus, win, try: m.fights, hand: P.spells.length, shield: !!shield });
+    };
     if (t > m.power) {
       res.className = 'result win';
+      fightLog(true, false);
       if (isBoss) return bossBeaten(m, bk, res);
       const sp = drawSpell(m.zone);
       res.textContent = `You won (${fmt(t)} to ${m.power})! New spell: ${spellLabel(sp)}.`;
@@ -1337,6 +1413,8 @@ function fight(m, bk = null) {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
       if (sh >= 0) removeBonus(P, sh); else P.lives--;
+      P.lastFoe = m.name;
+      fightLog(false, sh >= 0);
       res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
       log((used.length ? `You cast ${used.length} spell${used.length > 1 ? 's' : ''}, ${fmt(t)} dmg. ` : '')
         + (sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`));
@@ -1365,6 +1443,7 @@ function bossFight(bk) {
   const cell = S.board.get(bk);
   if (cell && !cell.bossMon) cell.bossMon = pick(BOSSES);
   const m = { ...(cell ? cell.bossMon : pick(BOSSES)), zone: 3 };
+  { const P = cp(), k = stOf(P); if (k.bossTurn == null) { k.bossTurn = S.turn; k.tilesAtBoss = k.tiles; } T('boss_reach', { ...who(P), boss: m.name, tiles: k.tiles }); }
   log('You reached a boss!');
   showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'),
     [['Fight the boss', () => fight(m, bk)]]);
@@ -1458,6 +1537,7 @@ function knockedOut() {
   if (potion >= 0) {
     P.bonuses.splice(potion, 1);
     P.lives = 1;
+    T('revive', who(P));
     log('Revive: you got up with 1 life.');
     return showModal('<h2>Revive!</h2><p class="info">You get up with 1 life, lose nothing and do not skip a turn.</p>',
       [['Continue', () => { hideModal(); render(); afterMove(); }]]);
@@ -1468,6 +1548,8 @@ function knockedOut() {
 function defeat() {
   const P = cp();
   const lost = loseSpells(P);
+  stOf(P).deaths++;
+  T('knocked_out', { ...who(P), foe: P.lastFoe || '', lost_spells: lost });
   P.lives = DEFEAT.livesAfter;
   P.cooldown = DEFEAT.cooldownTurns;
   P.pending = null;
@@ -1479,6 +1561,7 @@ function defeat() {
 }
 
 function victory() {
+  endReport('win');
   const winners = S.players.filter((p) => p.trophies > 0);
   const names = winners.map((p) => `Player ${p.idx + 1} (${p.name})`).join(' and ');
   showModal(`<h2>${winners.length > 1 ? 'They won!' : (S.n > 1 ? 'Winner!' : 'You won!')}</h2>
@@ -1488,6 +1571,7 @@ function victory() {
 }
 
 function backToSelect() {
+  if (S && !S.over) endReport('quit');
   clearTimer();
   resetSlots();
   renderSelect();
@@ -2081,6 +2165,13 @@ addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preve
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });
 
 renderSelect();
+mountNotice();
+// Când jucătorul închide pagina: raportul partidei neterminate + durata vizitei, apoi trimitem tot.
+addEventListener('pagehide', () => {
+  endReport('left');
+  track('visit_end', { duration_s: visitSeconds(), games: GAMES, finished: GAMES_END });
+  flush(true);
+});
 
 // Pentru teste din consolă.
 window.__cd = {
