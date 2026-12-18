@@ -887,7 +887,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-play .scard.big { zoom: var(--cz, 1); }
 /* Frunza din cerc, mai mare */
 .sf-wheel .w-ic .ic-leaf { width: 28px; height: 28px; }
-.side.hero .frow { transform: translateX(-14px); }
+.side.hero .frow { transform: none; }
 #modal-box .fight .result { overflow: visible; }
 
 /* Tamed: carte generică (spate de carte); la hover apare spellul real + textul. */
@@ -900,3 +900,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .tc-and { font-size: 22px; font-weight: bold; margin: 0 4px 0 2px; }
 .tc-back { transform: rotate(12deg); }
 .tc { margin-left: 4px; }
+
+/* Fereastra de luptă (18 Dec): rândul cu zaruri e centrat exact sub poză ((i) nu mai ocupă loc în rând), iar fereastra (i) apare în fața textelor de sub. */
+.frow { position: relative; }
+.frow .info-i { position: absolute; left: 100%; top: -3px; margin: 0 0 0 2px; }
+#modal-box .fight .arena { position: relative; z-index: 30; }
+#modal-box .fight .ftie, #modal-box .fight .ftext, #modal-box .fight .rolls, #modal-box .fight .result { position: relative; z-index: 1; }
