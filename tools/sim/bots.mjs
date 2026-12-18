@@ -109,6 +109,14 @@ export function makeBot(kind = 'simple') {
         const hc = S.board.get(P.heroPos), [hr0, hc0] = parse(P.heroPos);
         const roomHere = hc && [[-1, 0], [0, 1], [1, 0], [0, -1]].some(([dr, dc], q) => hc.roads[q] && hr0 + dr >= 0 && hc0 + dc >= 0 && hr0 + dr < S.N && hc0 + dc < S.N && !S.board.has(`${hr0 + dr},${hc0 + dc}`));
         if (roomHere && P.movesLeft > 0) { P.selected = 0; cd.discardSelected(); return true; }
+        // Poți merge pe drumuri (Move, până la 3 pași) până la o placă de unde poți pune ceva?
+        if (P.stepsLeft > 0) {
+          const keep = P.walkDone; P.walkDone = false;
+          const reach = [...cd.walkTargets(P).keys()].filter((k) => !S.players.some((o) => o !== P && o.heroPos === k) && this.bestPlacement(G, S, P, k));
+          P.walkDone = keep;
+          if (reach.length) { P.walkDone = false; cd.walkTo(reach[Math.floor(Math.random() * reach.length)]); P.walkDone = true; return true; }
+        }
+        if (P.movesLeft <= 0) { cd.endTurnNow(); return true; } // a discarded the last energy: normal end of turn, not stuck
         if (!cd.fullyStuck(P)) { cd.endTurnNow(); return true; } // nu e blocat de tot: pierde tura, ca un om
         const old = cd.retraceTargets(P).filter((k) => this.bestPlacement(G, S, P, k));
         if (old.length) { P.botStuck = (P.botStuck || 0) + 1; cd.retraceTo(old[Math.floor(Math.random() * old.length)]); return true; }
