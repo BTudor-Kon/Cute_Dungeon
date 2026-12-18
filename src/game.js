@@ -5,7 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
-import { startCharge, stopCharge, attackFx, loseFx } from './fx.js';
+import { startCharge, stopCharge, attackFx, loseFx, dissolveFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -1525,7 +1525,8 @@ function fight(m, bk = null) {
     const willLose = total() <= m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
     attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {})
       // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave.
-      .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {}) : null)
+      .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {})
+        : dissolveFx(document.querySelector('#modal-box .sf-mon .monster-img'), m.el).catch(() => {}))
       .then(() => { draw(); finish(); });
   };
   const finish = () => {
@@ -1547,9 +1548,21 @@ function fight(m, bk = null) {
       if (isBoss) return bossBeaten(m, bk, res);
       if (S.board.get(P.heroPos)) S.board.get(P.heroPos).foe = null;
       const sp = drawSpell(m.zone);
-      res.textContent = `You won (${fmt(t)} to ${m.power})! New spell: ${spellLabel(sp)}.`;
+      res.textContent = `You won (${fmt(t)} to ${m.power})!`;
       log(`You defeated ${m.name} (${fmt(t)} dmg vs ${m.power}). +1 spell.`);
-      setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]);
+      if (HEADLESS) { setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]); }
+      else {
+        // Recompensa: o carte-spate care se întoarce în locul monstrului. Click = o adaugi în mână, Discard = o lași.
+        setButtons([]);
+        const mon = document.querySelector('#modal-box .sf-mon');
+        mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
+        mon.insertAdjacentHTML('beforeend', `<div class="rw"><div class="rw-t">Click to add to deck</div>
+          <div class="rw-card" title="${spellLabel(sp)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(sp, 'zoom')}</div></div></div>
+          <button class="rw-x" title="Throw this spell away">Discard</button></div>`);
+        const take = () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); };
+        mon.querySelector('.rw-card').onclick = take;
+        mon.querySelector('.rw-x').onclick = () => { T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el }); log(`You discarded ${spellLabel(sp)}.`); hideModal(); render(); afterMove(); };
+      }
     } else {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');

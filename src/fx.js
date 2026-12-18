@@ -291,3 +291,27 @@ export async function loseFx(img, color, shield) {
   await wait(300);
   dim.remove();
 }
+
+// ---------- Victorie: monstrul se stinge în particule de culoarea elementului lui (imaginea rămâne în loc și dispare lin) ----------
+export async function dissolveFx(monEl, el) {
+  if (!monEl) return;
+  ensure();
+  const r = monEl.getBoundingClientRect(), key = COLORS[el] ? el : 'fire';
+  monEl.style.transition = 'opacity 1.4s ease-in, filter 1.4s ease-in';
+  monEl.style.opacity = '0';
+  monEl.style.filter = 'brightness(1.8) blur(3px)';
+  const t0 = performance.now();
+  await new Promise((res) => {
+    const id = setInterval(() => {
+      const k = (performance.now() - t0) / 1300;
+      for (let i = 0; i < 7; i++) {
+        const x = r.left + rnd(0.05, 0.95) * r.width, y = r.top + rnd(0.05, 0.95) * r.height * (1 - k * 0.3);
+        add({ el: key, c: pickC(key), x, y, vx: rnd(-14, 14), vy: rnd(-70, -20), g: key === 'rock' ? 30 : -10, life: rnd(0.8, 1.5), size: rnd(1.5, 3.4) * (Math.random() < 0.2 ? 1.8 : 1), shrink: true, fade: 'in',
+          shape: key === 'grass' ? 'leaf' : key === 'rock' ? 'rock' : 'dot', rot: rnd(0, 6), vr: rnd(-3, 3), al: 0.6 });
+      }
+      kick();
+      if (k >= 1) { clearInterval(id); res(); }
+    }, 40);
+  });
+  await wait(250);
+}

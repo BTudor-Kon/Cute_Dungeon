@@ -954,3 +954,19 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Token cu monstrul lăsat în urmă (te poți întoarce la el). Mărime proporțională cu placa, în colț, nu acoperă drumurile. */
 .cell .badge.foe { right: 3%; bottom: 3%; width: 38%; height: 38%; object-fit: cover; border-radius: 50%; border: 2px solid var(--ec, #e5532b); background: #2b2118; box-shadow: 0 0 6px var(--ec, #e5532b), 0 1px 3px #000; pointer-events: none; }
+
+/* Recompensa după o luptă câștigată: cartea se întoarce în locul monstrului. Mărimi fixe (în zona monstrului 302x400). */
+.rw { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 0 0; }
+.rw-t { height: 22px; line-height: 22px; font: 700 14px Nunito, sans-serif; color: #ffd36b; text-shadow: 0 1px 3px #000; letter-spacing: .3px; animation: rwHint 1.6s ease-in-out infinite; opacity: 0; animation-delay: 1s; animation-fill-mode: forwards; }
+@keyframes rwHint { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+.rw-card { width: 200px; height: 300px; perspective: 900px; cursor: pointer; animation: rwIn .3s ease-out both; transition: filter .2s; }
+.rw-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: rwFlip .9s .35s cubic-bezier(.3, 1.2, .5, 1) forwards; }
+.rw-card:hover { filter: drop-shadow(0 0 14px rgba(255, 211, 107, .8)); }
+.rw-back, .rw-front { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px; }
+.rw-back { border: 3px solid #c8923a; box-sizing: border-box; background: radial-gradient(circle at 50% 50%, #f5d27a 0 10%, transparent 11%), linear-gradient(135deg, #4a2c78, #2a1748); box-shadow: 0 6px 20px rgba(0,0,0,.6); }
+.rw-front { transform: rotateY(180deg); }
+.rw-front .scard { width: 200px; height: 300px; }
+@keyframes rwFlip { from { transform: scale(.7) rotateY(0); } to { transform: scale(1) rotateY(180deg); } }
+@keyframes rwIn { from { opacity: 0; } to { opacity: 1; } }
+.rw-x { height: 26px; padding: 0 14px; font: 600 12px Nunito, sans-serif; border-radius: 6px; border: 1px solid #8a6a3a; background: rgba(40, 24, 12, .85); color: #d9c7a5; cursor: pointer; margin-bottom: 0; }
+.rw-x:hover { color: #fff; border-color: #ffd36b; }
