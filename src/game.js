@@ -1294,7 +1294,8 @@ function tame(m) {
     if (p.total > mo.total) {
       const sp = drawSpell(m.zone);
       res.className = 'result win';
-      res.textContent = `Tamed! ${m.name} is your pet: +1 die and a spell (${spellLabel(sp)}).`;
+      res.innerHTML = `<div class="res-l1">Tamed! ${m.name} is your pet</div>`
+        + `<div class="res-l2">Gained +1 ${dieSvg('#fff', '#3a2210')} and a spell <small>(${ELEMENTS[sp.el].name}, ${sp.cost} mana, ${sp.dmg} dmg)</small></div>`;
       log(`${m.name} was tamed (${p.total} to ${mo.total}). +1 die, +1 spell (${spellLabel(sp)}).`);
       setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => gainPet(m, () => { render(); afterMove(); })); }]]);
     } else {
