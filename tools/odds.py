@@ -38,7 +38,7 @@ def win(cls, pets, bonus, fixed, monster_dice):
 
 
 if __name__ == "__main__":
-    zones = [(1, 0, [1, 2, 3, 4], 0), (2, 2, [1, 2, 3, 4], 1), (3, 2, [2, 3, 4], 3)]
+    zones = [(1, 1, [1, 2, 3, 4], 0), (2, 2, [1, 2, 3, 4], 1), (3, 2, [2, 3, 4], 3)]
     for zone, fixed, ms, bonus in zones:
         print(f"Zona {zone}: monstru fix {fixed}, zaruri {ms}")
         for cls in "ABC":

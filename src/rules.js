@@ -40,7 +40,7 @@ export const CLASSES = {
 // Zone (regiuni). fixed = numarul fix al monstrului, monsterDice = [min, max] zaruri.
 // playerBonus = bonus fix al jucatorului pentru zarurile peste plafon.
 export const ZONES = [
-  { id: 1, fixed: 0, monsterDice: [1, 3], rareExtra: 4, playerBonus: 0 },
+  { id: 1, fixed: 1, monsterDice: [1, 3], rareExtra: 4, playerBonus: 0 },
   { id: 2, fixed: 2, monsterDice: [1, 4], playerBonus: 1 },
   { id: 3, fixed: 2, monsterDice: [2, 4], playerBonus: 3 },
 ];
