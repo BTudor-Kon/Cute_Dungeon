@@ -140,12 +140,24 @@ const stOf = (P) => P.st || (P.st = {
   fights: 0, fightWins: 0, fightFirst: 0, cards: 0, casts: {}, pvpAtt: 0, pvpWon: 0, pvpDef: 0, pvpPeace: 0,
   lifeLost: 0, deaths: 0, bossTurn: null, tilesAtBoss: null,
 });
+// Comportament după viețile rămase: „low" = jumătate din viețile maxime sau mai puțin, „high" = mai mult.
+const LH_KEYS = ['resolve', 'skip', 'again', 'leave', 'pvp', 'peace'];
+function bump(P, what) {
+  const k = stOf(P), b = P.lives / maxLives(P) <= 0.5 ? 'low' : 'high';
+  k.lh = k.lh || { low: {}, high: {} };
+  k.lh[b][what] = (k.lh[b][what] || 0) + 1;
+}
 const zoneNow = (P) => (S.board.get(P.heroPos) || {}).zone || P.zoneReached || 1;
 const who = (P) => ({ p: P.idx + 1, cls: P.classKey, char: P.ch.label, zone: zoneNow(P), turn: S.turn, lives: P.lives });
 const sl = (c) => `${c.el} ${c.cost}m/${c.dmg}d`;
 const tally = (list) => { const o = {}; list.forEach((x) => { o[x] = (o[x] || 0) + 1; }); return o; };
 const tallyText = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(', ');
 const topKey = (o) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : ''; };
+const lhCols = (k) => {
+  const o = {};
+  for (const b of ['low', 'high']) for (const w of LH_KEYS) o[`${b}_${w}`] = ((k.lh || {})[b] || {})[w] || 0;
+  return o;
+};
 function endReport(result) {
   if (!S || S.reported) return;
   S.reported = true;
@@ -165,6 +177,7 @@ function endReport(result) {
       fights: k.fights, fight_wins: k.fightWins, fight_first_try_wins: k.fightFirst,
       pvp_attacks: k.pvpAtt, pvp_won: k.pvpWon, pvp_defended: k.pvpDef, pvp_peace: k.pvpPeace,
       lives_lost: k.lifeLost, deaths: k.deaths, trophies: P.trophies,
+      ...lhCols(k),
       think_avg_s: k.thinkN ? k.thinkSum / k.thinkN : '', think_max_s: k.thinkMax || '', turns_played: k.thinkN || 0,
     });
   });
@@ -757,6 +770,8 @@ function resolvePending() {
   const P = cp();
   const p = P.pending;
   if (!p) return;
+  bump(P, 'resolve');
+  T('resolve', { ...who(P), what: p.type });
   if (p.type === 'monster') return meetMonster(p.zone);
   if (p.type === 'chest') return openChest(p.zone);
   if (p.type === 'heal') return heal(p.where);
@@ -766,6 +781,7 @@ function skipPending() {
   const P = cp();
   if (!P.pending) return;
   stOf(P).skips++;
+  bump(P, 'skip');
   T('skip', { ...who(P), what: P.pending.type, walked: !!P.pending.walked });
   log('You skipped it.');
   if (P.pending.walked) { P.pending = null; render(); return; }
@@ -1086,6 +1102,7 @@ function comeInPeace() {
   const D = S.players[P.meet];
   P.meet = null;
   stOf(P).pvpPeace++;
+  bump(P, 'peace');
   T('pvp_peace', { ...who(P), other: D.idx + 1, other_cls: D.classKey });
   log(`You meet Player ${D.idx + 1} (${D.name}) in peace.`);
   render();
@@ -1110,6 +1127,7 @@ function pvpFight() {
   if (!D || !canAttack(A)) return;
   A.meet = null;
   A.pvpTurn = S.turn;
+  bump(A, 'pvp');
   const zone = (S.board.get(A.heroPos) || {}).zone || 1;
   log(`Player ${A.idx + 1} attacks Player ${D.idx + 1}!`);
   showModal(pvpHtml(A, D, zone), []);
@@ -1507,8 +1525,8 @@ function fight(m, bk = null) {
         + (sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`));
       if (P.lives <= 0) setButtons([['Continue', () => { hideModal(); knockedOut(); }]]);
       else setButtons([
-        ['Leave', () => { hideModal(); render(); afterMove(); }],
-        ['Fight again (risk a life)', () => fight(m, bk)],
+        ['Leave', () => { bump(P, 'leave'); T('choice', { ...who(P), kind: 'leave', monster: m.name, boss: isBoss }); hideModal(); render(); afterMove(); }],
+        ['Fight again (risk a life)', () => { bump(P, 'again'); T('choice', { ...who(P), kind: 'fight_again', monster: m.name, boss: isBoss }); fight(m, bk); }],
       ]);
     }
     render();
