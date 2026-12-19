@@ -1563,7 +1563,7 @@ function fight(m, bk = null) {
       log(`You defeated ${m.name} (${fmt(t)} dmg vs ${m.power}). +1 spell.`);
       if (HEADLESS) { setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]); }
       else {
-        // Recompensa (19 Dec): 3 cărți apar în locul monstrului, alegi 1 (click) sau „Choose none”.
+        // Recompensa (19 Dec): 3 cărți apar în locul monstrului, alegi 1 (click) sau Skip (roșu).
         // Cele nealese se întorc sub pachetul zonei. La tame rămâne 1 carte, ca înainte.
         setButtons([]);
         const picks = [sp, drawSpell(m.zone), drawSpell(m.zone)];
@@ -1573,7 +1573,7 @@ function fight(m, bk = null) {
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
         mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
           <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" title="${spellLabel(c)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
-          <button class="rw-x" title="Take none of these spells">Choose none</button></div>`);
+          <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
         mon.querySelectorAll('.rw-card').forEach((e) => {
           revealFx(e);
           e.onclick = () => { const c = picks[+e.dataset.k]; back(c); T('spell_pick', { ...who(P), spell: sl(c), spell_el: c.el, slot: +e.dataset.k }); hideModal(); gainSpell(P, c, () => { render(); afterMove(); }); };

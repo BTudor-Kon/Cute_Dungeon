@@ -972,9 +972,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .rw-x { height: 26px; padding: 0 14px; font: 600 12px Nunito, sans-serif; border-radius: 6px; border: 1px solid #8a6a3a; background: rgba(40, 24, 12, .85); color: #d9c7a5; cursor: pointer; margin-bottom: 0; }
 .rw-x:hover { color: #fff; border-color: #ffd36b; }
 /* 3 cărți de ales (19 Dec): fereastră fixă 640x400 centrată peste monstru; roata de elemente se ascunde (își păstrează locul). */
-.rw.rw3 { left: 50%; right: auto; width: 640px; transform: translateX(-50%); }
+.rw.rw3 { left: 50%; right: auto; width: 640px; transform: translateX(-50%); justify-content: flex-start; gap: 16px; padding-top: 6px; }
 .rw3 .rw-t { height: 30px; line-height: 30px; font-size: 21px; color: #ffe066; text-shadow: 0 0 10px rgba(255, 210, 60, .55), 0 1px 3px #000; }
-.rw3 .rw-row { display: flex; gap: 20px; height: 300px; align-items: center; }
+.rw3 .rw-row { display: flex; gap: 26px; height: 279px; align-items: center; }
+.rw3 .rw-x { height: 32px; padding: 0 26px; font: 700 15px Nunito, sans-serif; border-radius: 8px; border: 2px solid #e0705a; background: #9b2a1c; color: #fff4dc; box-shadow: 0 3px 0 #4a120a; }
+.rw3 .rw-x:hover { background: #b8361f; border-color: #ffb09a; color: #fff; }
 .rw3 .rw-card, .rw3 .rw-front, .rw3 .rw-front .scard { width: 186px; height: 279px; }
 .rw3 .rw-card:hover { filter: drop-shadow(0 0 14px rgba(255, 211, 107, .9)); }
 
