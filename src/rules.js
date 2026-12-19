@@ -1,7 +1,10 @@
 // Cute Dungeon: regulile ca date. Fetele zarurilor sunt cele 6 valori de pe zar.
 // Regulile complete (in romana) sunt in README.md.
 
-export const PET_DIE = [1, 1, 1, 0, 0, 0]; // zarul primit de la un animal imblanzit
+export const PET_DIE = [1, 1, 1, 0, 0, 0]; // zarul de la un animal imblanzit din zona 1 (si zarul din cufar)
+// 19 Dec: petul da zarul zonei lui. Zona 2 = zarul clasei B, zona 3 = zarul clasei A (tot 4 tipuri de zar fizic).
+export const PET_DICE = { 1: [1, 1, 1, 0, 0, 0], 2: [2, 1, 1, 1, 0, 0], 3: [3, 2, 1, 1, 0, 0] };
+export const GOLD_DIE = [2, 2, 2, 1, 1, 1]; // carte legendara din cufar
 export const MONSTER_DIE = [1, 1, 1, 0, 0, 0];
 export const MAX_PLAYER_DICE = 6; // peste 6 zaruri devine bonus fix
 export const HAND_SIZE = 3; // plăci in mana
@@ -40,8 +43,9 @@ export const CLASSES = {
 // Zone (regiuni). fixed = numarul fix al monstrului, monsterDice = [min, max] zaruri.
 // playerBonus = bonus fix al jucatorului pentru zarurile peste plafon.
 export const ZONES = [
-  { id: 1, fixed: 1, monsterDice: [1, 3], rareExtra: 4, playerBonus: 0 },
-  { id: 2, fixed: 2, monsterDice: [1, 4], playerBonus: 1 },
+  // 19 Dec: zona 1 fix 0 + 1-2 zaruri (erou fara peti ~44/64/77%), zona 2 fix 1.
+  { id: 1, fixed: 0, monsterDice: [1, 2], playerBonus: 0 },
+  { id: 2, fixed: 1, monsterDice: [1, 4], playerBonus: 1 },
   { id: 3, fixed: 2, monsterDice: [2, 4], playerBonus: 3 },
 ];
 

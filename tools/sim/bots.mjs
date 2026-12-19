@@ -30,7 +30,7 @@ export function winChance(spells, m, zone, bonus = 0) {
 
 // Cât valorează o vrajă pentru botul deștept: dmg pe care îl aduce, puțin mai mult dacă e ieftină.
 const spellValue = (c) => c.dmg - c.cost * 0.35;
-const BONUS_RANK = { revive: 9, shield: 8, dmg: 8, die: 7, spellslot: 6, steps: 4, move: 5, reroll: 5, fullhp: 4, hp: 3 };
+const BONUS_RANK = { revive: 9, gdie: 8, shield: 8, dmg: 8, die: 7, spellslot: 6, steps: 4, move: 5, reroll: 5, fullhp: 4, hp: 3 };
 
 export function makeBot(kind = 'simple') {
   const smart = kind === 'smart';
@@ -313,7 +313,7 @@ export function makeBot(kind = 'simple') {
       return t ? t.title.toLowerCase() : null;
     },
     newBonusType(text) {
-      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
+      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
       const m = text.match(/You get: .. ?([^.]+)\./);
       if (!m) return null;
       for (const [n, t] of Object.entries(names)) if (m[1].includes(n)) return t;
