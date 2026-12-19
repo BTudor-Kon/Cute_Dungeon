@@ -31,7 +31,7 @@ def rate(zone,power,mana,n=3000,hz=None):
     w=0
     for _ in range(n):
         el=random.choice(ELS[zone]); h=hand(hz or zone)
-        w+= best(h,el,mana)>power
+        w+= best(h,el,mana)>=power
     return w/n
 if __name__=='__main__':
     for z,rng,ms in [(1,range(1,7),(1,2,3)),(2,range(3,11),(2,3,4)),(3,range(5,15),(3,4,5))]:

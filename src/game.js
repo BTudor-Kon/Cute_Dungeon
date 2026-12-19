@@ -1446,7 +1446,7 @@ function loseSpells(P) {
 }
 
 // Lupta cu vrăji: monstrul (fața horror) e la mijloc, sub el Puterea și Mana lui, apoi cărțile jucate
-// (carte + carte + ... = dmg) și jos cărțile din mână. Câștigi dacă dmg-ul tău e MAI MARE decât Puterea.
+// (carte + carte + ... = dmg) și jos cărțile din mână. Câștigi dacă dmg-ul tău e cel puțin egal cu Puterea (19 Dec: egal = câștigi).
 // Vrăjile nu se consumă: după luptă se întorc în mână. bk = locul bossului pe hartă (doar la boss).
 function fight(m, bk = null) {
   const P = cp();
@@ -1467,7 +1467,7 @@ function fight(m, bk = null) {
       <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsDark()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
-    <div class="sf-goal">Deal more than <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
+    <div class="sf-goal">Deal at least <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
     <div class="sf-mid"><div class="sf-play"></div><div class="buttons sf-btns"></div></div>
     <div class="sf-info"></div>
     <div class="result"></div>
@@ -1489,7 +1489,7 @@ function fight(m, bk = null) {
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
     }).join('');
     const t = total();
-    playEl.innerHTML = `${slots}<span class="sf-op">=</span><span class="sf-total ${F.played.length ? (t > m.power ? 'ok' : 'no') : ''}">${fmt(t)}</span>`;
+    playEl.innerHTML = `${slots}<span class="sf-op">=</span><span class="sf-total ${F.played.length ? (t >= m.power ? 'ok' : 'no') : ''}">${fmt(t)}</span>`;
     infoEl.innerHTML = `<span><i class="mdot"></i> Mana used <b>${manaUsed()}/${m.mana}</b></span>`
       + `<span>Cards <b>${F.played.length}/${castMax}</b></span>`
       + `<span class="${bonus ? '' : 'inv'}">${swordsSvg()} Bonus <b>+${bonus}</b></span>`;
@@ -1528,8 +1528,13 @@ function fight(m, bk = null) {
     const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
     document.querySelector('#modal-box .sf-btns button')?.setAttribute('disabled', '');
     draw();
-    const willLose = total() <= m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
-    attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img')).catch(() => {})
+    const willLose = total() < m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
+    // Puterea scade live cu fiecare lovitură (dmg-ul cărții cu elementul), iar bonusul lovește la final.
+    const powEl = document.querySelector('#modal-box .sf-pow b');
+    let left = m.power;
+    const dmgs = F.played.map((i) => P.spells[i].dmg * elementMult(P.spells[i].el, m.el));
+    const dropPow = (d) => { left = Math.max(0, left - d); if (powEl) { powEl.textContent = fmt(left); powEl.classList.remove('pow-hit'); void powEl.offsetWidth; powEl.classList.add('pow-hit'); } };
+    attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img'), (k) => dropPow(dmgs[k]), bonus ? () => dropPow(bonus) : null).catch(() => {})
       // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave.
       .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {})
         : dissolveFx(document.querySelector('#modal-box .sf-mon .monster-img'), m.el).catch(() => {}))
@@ -1548,7 +1553,7 @@ function fight(m, bk = null) {
       T('spell_fight', { ...who(P), boss: isBoss, monster: m.name, m_el: m.el, power: m.power, mana: m.mana, spells: F.played.map((i) => sl(P.spells[i])), n_cards: F.played.length,
         mana_used: manaUsed(), dmg: t, bonus, win, try: m.fights, hand: P.spells.length, shield: !!shield });
     };
-    if (t > m.power) {
+    if (t >= m.power) {
       res.className = 'result win';
       fightLog(true, false);
       if (isBoss) return bossBeaten(m, bk, res);

@@ -534,6 +534,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-stats { height: 30px; display: flex; gap: 30px; align-items: center; font-size: 17px; }
 .sf-stats > span { display: inline-flex; align-items: center; gap: 6px; }
 .sf-stats b { font-size: 22px; color: #ffd36b; }
+/* Puterea scade live în timpul atacului: lățime fixă ca să nu sară rândul (ex. 17 -> 4.5 -> 0) */
+.sf-pow b { display: inline-block; width: 48px; text-align: center; }
+.sf-pow b.pow-hit { animation: powhit .35s ease-out; }
+@keyframes powhit { 0% { transform: scale(1.45); color: #ff5a4a; } 100% { transform: scale(1); color: #ffd36b; } }
 .mdot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #2f6fd6 60%, #173c80); border: 1px solid #10306a; vertical-align: middle; }
 .sf-goal { height: 22px; font-size: 14px; opacity: .85; width: 700px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-mid { position: relative; width: 900px; height: 166px; margin-top: 8px; }
