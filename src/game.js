@@ -2,7 +2,7 @@
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
-import { CLASSES, ZONES, PET_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
+import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx } from './fx.js';
@@ -216,6 +216,7 @@ const zoneTabOpen = (P, z) => S.mode.free || z <= P.zoneReached + 1;
 const BONUS = {
   hp: { icon: '❤️', name: 'Extra life', text: '+1 max life' },
   die: { icon: '🎲', name: 'Extra die', text: '+1 die 1 1 1 0 0 0' },
+  gdie: { icon: '🎲', svg: '<svg class="ic-die" viewBox="0 0 24 24" width="1.1em" height="1.1em"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#ffe9a8" stroke="#e8a91c" stroke-width="2.8"/><circle cx="8" cy="8" r="1.9" fill="#7a5200"/><circle cx="12" cy="12" r="1.9" fill="#7a5200"/><circle cx="16" cy="16" r="1.9" fill="#7a5200"/></svg>', name: 'Golden die', text: '+1 golden die 2 2 2 1 1 1' },
   move: { icon: '👟', name: 'Extra energy', text: '+1 energy per turn' },
   steps: { icon: '👣', name: '+2 Steps', text: '+2 steps every turn while you keep it' },
   fullhp: { icon: '🧪', name: 'Full HP potion', text: 'press Drink any time to heal to full life, then the card is discarded' },
@@ -237,6 +238,7 @@ const CHEST_TABLE = [
   { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'fullhp', r: 'epic' }, { w: 5, type: 'steps', r: 'epic' },
   { w: 2, type: 'revive', r: 'legendary' }, { w: 2, type: 'dmg', r: 'legendary' },
   { w: 2, type: 'reroll', r: 'legendary' }, { w: 2, type: 'shield', r: 'legendary' },
+  { w: 2, type: 'gdie', r: 'legendary' }, // 19 Dec: zar de aur 222111 (pachetul fizic are acum 102 cărți)
 ];
 const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
 const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.uses ? ' ×' + b.uses : ''}`;
@@ -444,7 +446,7 @@ function startGame(picks, modeId, startKind = 'middle') {
   S = {
     mode, n, N: mode.N, cur: 0, turn: 1, over: false, view: 'table', setup: false, setupKind: null,
     board: new Map(), arrows: new Map(), zoomSz: null, pan: { x: 0, y: 0 }, curSz: 0, bossPos: null, zones: null, starts: null,
-    bossNeed: mode.free ? Math.max(1, n - 1) : 1, bossesDefeated: 0,
+    bossNeed: Math.max(1, n - 1), bossesDefeated: 0, // 19 Dec: în toate modurile câștigă jucători - 1 (2 → 1, 3 → 2, 4 → 3)
     bossesToDraw: n + 1, bossBag: [], timer: null, decks: {},
     players: picks.map((p, i) => {
       const cls = CLASSES[p.classKey];
@@ -851,7 +853,7 @@ function walkTo(k) {
   S.walkHover = null;
   log(`You walked ${path.length} step${path.length > 1 ? 's' : ''}.`);
   // Ai ajuns pe placa altui jucător: Come in peace sau Fight (dacă nu e în cooldown).
-  const other = S.players.find((o) => o !== P && o.heroPos === k && o.cooldown <= 0);
+  const other = S.players.find((o) => o !== P && !o.done && o.heroPos === k && o.cooldown <= 0);
   if (other) P.meet = other.idx;
   // Te-ai întors la un boss pe care l-ai lăsat: Fight the boss sau Skip (Skip nu consumă energy).
   const cell = S.board.get(k);
@@ -1023,7 +1025,7 @@ function gainBonus(b, next) {
 
 function gainPet(m, next) {
   const P = cp();
-  const put = () => P.pets.push({ key: m.key, name: m.name });
+  const put = () => P.pets.push({ key: m.key, name: m.name, zone: m.zone || 1 });
   if (P.pets.length < P.petCap) { put(); return next(); }
   askDrop('Monsters full', 'monster', P.pets.map(petCardHtml), petCardHtml(m), (sel) => {
     T('drop', { ...who(P), kind: 'monster', took_new: !!sel, new_item: m.name, dropped: sel ? sel.map((i) => P.pets[i].name) : [] });
@@ -1060,8 +1062,9 @@ function openChest(zone) {
 function playerDice(P) {
   const list = P.cls.dice.map((f) => ({ faces: f, kind: 'class' }));
   if (ADM.die20) list.unshift({ faces: [20, 20, 20, 20, 20, 20], kind: 'pet' });
-  P.pets.forEach(() => list.push({ faces: PET_DIE, kind: 'pet' }));
-  for (let i = 0; i < count(P, 'die'); i++) list.push({ faces: PET_DIE, kind: 'pet' });
+  P.pets.forEach((p) => list.push({ faces: PET_DICE[p.zone || 1], kind: 'pet', tier: p.zone || 1 }));
+  for (let i = 0; i < count(P, 'die'); i++) list.push({ faces: PET_DIE, kind: 'pet', tier: 1 });
+  for (let i = 0; i < count(P, 'gdie'); i++) list.push({ faces: GOLD_DIE, kind: 'pet', tier: 'gold' });
   return list;
 }
 
@@ -1081,7 +1084,7 @@ function rollMonster(m) {
 }
 
 function rollRow(who, roll, cls) {
-  const dice = roll.dice.map((d) => `<div class="die ${d.kind === 'pet' ? 'pet' : cls}">${d.value}</div>`).join('');
+  const dice = roll.dice.map((d) => `<div class="die ${d.kind === 'pet' ? 'pet t' + (d.tier || 1) : cls}">${d.value}</div>`).join('');
   const fixed = roll.fixed ? `<div class="die fixed">+${roll.fixed}</div>` : '';
   return `<div class="roll-row"><span class="who">${who}</span>${dice}${fixed}<span class="total">= ${roll.total}</span></div>`;
 }
@@ -1091,7 +1094,7 @@ function animateRoll(zone, monster, done) {
   let n = 0;
   const box = document.querySelector('#modal-box .rolls');
   const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
-  const small = (r, cls) => r.dice.map((d) => `<div class="die sm ${cls || (d.kind === 'pet' ? 'pet' : '')}">${d.value}</div>`).join('')
+  const small = (r, cls) => r.dice.map((d) => `<div class="die sm ${cls || (d.kind === 'pet' ? 'pet t' + (d.tier || 1) : '')}">${d.value}</div>`).join('')
     + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
   [sm, sp].forEach((e) => e && e.classList.add('rolling'));
   const tick = () => {
@@ -1149,7 +1152,7 @@ function pvpFight() {
   showModal(pvpHtml(A, D, zone), []);
   const box = document.querySelector('#modal-box .rolls');
   const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
-  const small = (r) => r.dice.map((d) => `<div class="die sm ${d.kind === 'pet' ? 'pet' : ''}">${d.value}</div>`).join('')
+  const small = (r) => r.dice.map((d) => `<div class="die sm ${d.kind === 'pet' ? 'pet t' + (d.tier || 1) : ''}">${d.value}</div>`).join('')
     + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
   [sm, sp].forEach((e) => e.classList.add('rolling'));
   let n = 0;
@@ -1218,7 +1221,10 @@ function bonusText(zone) {
 
 // Iconițe mici pentru fereastra de luptă. Zarul monstrului și zarurile de la monștri îmblânziți sunt albe,
 // zarurile clasei au culoarea jucătorului.
-const dieSvg = (fill, pip) => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="#3a2210" stroke-width="2"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;
+// Conturul zarurilor de la monștri (19 Dec): alb în zona 1, contur albastru zona 2, mov zona 3, auriu la zarul de aur.
+const TIER_STROKE = { 1: '#3a2210', 2: '#2f7fd6', 3: '#a45cc4', gold: '#e8a91c' };
+const TIER_NAME = { 1: 'zone 1 monsters', 2: 'zone 2 monsters', 3: 'zone 3 monsters', gold: 'golden die' };
+const dieSvg = (fill, pip, stroke = '#3a2210') => `<svg class="ic-die" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${fill}" stroke="${stroke}" stroke-width="${stroke === '#3a2210' ? 2 : 2.8}"/><circle cx="8" cy="8" r="1.9" fill="${pip}"/><circle cx="12" cy="12" r="1.9" fill="${pip}"/><circle cx="16" cy="16" r="1.9" fill="${pip}"/></svg>`;
 // Iconița pentru dmg fix / bonus: două săbii încrucișate (sabia din spate mai închisă, contur deschis între ele).
 const swordsSvg = () => { const sw = (rot, col) => `<g transform="rotate(${rot} 16 16)" fill="${col}" stroke="#fff3dc" stroke-linejoin="round" paint-order="stroke"><path stroke-width="2" d="M16 0.5 L18.5 4 V19 H13.5 V4 Z"/><rect stroke-width="2" x="10.5" y="19" width="11" height="1.8" rx="0.8"/><rect stroke-width="0.7" x="14.9" y="20.8" width="2.2" height="6.5"/><circle stroke-width="0.7" cx="16" cy="28.4" r="1.7"/></g>`; return `<svg class="ic-sw" viewBox="-1 -2 34 36" overflow="visible">${sw(-40, '#5b3fa6')}${sw(40, '#7a5cc0')}</svg>`; };
 // Săbiile pe fundal închis (lupta cu vrăji): mai mari, mov deschis, fără contur crem.
@@ -1234,11 +1240,12 @@ function diceRow(groups, fixed, fixedLabel) {
   const total = (fn) => groups.reduce((a, g) => a + g.n * fn(g.faces), 0) + fixed;
   const min = total((f) => Math.min(...f)), max = total((f) => Math.max(...f));
   const avg = total((f) => f.reduce((x, y) => x + y, 0) / f.length);
-  const tip = `<span class="tip"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
+  const tip = `<span class="tip"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>${groups.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip, g.stroke)}<b>×${g.n}</b> ${g.label}: <code>${g.faces.join(' ')}</code></span>`).join('')}
       <span class="tl">${swordsSvg()} ${fixedLabel}: <b>${fixed}</b></span>
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
   // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
-  return `<div class="frow"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip)}<b>×${g.n}</b></span>`).join('')}
+  // Multe tipuri de zar (clasă + zone 1/2/3 + aur): rândul se strânge ca să încapă în aceeași lățime.
+  return `<div class="frow${groups.length > 3 ? ' tight' : ''}"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip, g.stroke)}${groups.length > 3 && g.n === 1 ? '' : `<b>×${g.n}</b>`}</span>`).join('')}
     <span class="fb" title="${fixedLabel}"><span class="sep">+</span>${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
@@ -1249,7 +1256,10 @@ function playerGroups(X) {
   const groups = [];
   const byFaces = (list) => { const g = new Map(); list.forEach((d) => { const k = d.faces.join(''); g.set(k, { faces: d.faces, n: (g.get(k)?.n || 0) + 1 }); }); return [...g.values()]; };
   byFaces(own).forEach((g) => groups.push({ ...g, fill: X.color, pip: '#fff', label: 'your dice' }));
-  byFaces(pet).forEach((g) => groups.push({ ...g, fill: '#fff', pip: '#3a2210', label: 'from monsters' }));
+  // Zarurile de la monștri, grupate pe zonă (contur alb / albastru / mov / auriu).
+  const byTier = new Map();
+  pet.forEach((d) => { const t = d.tier || 1; byTier.set(t, { faces: d.faces, n: (byTier.get(t)?.n || 0) + 1, t }); });
+  [1, 2, 3, 'gold'].filter((t) => byTier.has(t)).forEach((t) => { const g = byTier.get(t); groups.push({ faces: g.faces, n: g.n, fill: '#fff', pip: '#3a2210', stroke: TIER_STROKE[t], label: TIER_NAME[t] }); });
   return groups;
 }
 const playerBonusIn = (X, zone) => Math.max(0, playerDice(X).length - MAX_PLAYER_DICE) * ZONES[zone - 1].playerBonus + dmgBonus(X);
@@ -1262,7 +1272,8 @@ function monsterHtml(m, horror, text) {
       ${diceRow([{ n: m.dice, faces: MONSTER_DIE, fill: '#fff', pip: '#3a2210', label: 'monster dice' }], m.fixed, 'fixed')}</div>`;
   const heroStat = `<div class="fstat"><span class="fz">${P.name}</span>
       ${diceRow(pGroups, pBonus, 'bonus')}</div>`;
-  const monImg = `<img class="monster-img ${horror ? 'horror' : ''}" src="assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp">`;
+  const monSrc = m.boss && !horror && m.cuteImg ? m.cuteImg : `assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp`;
+  const monImg = `<img class="monster-img ${horror ? 'horror' : ''}" src="${monSrc}">`;
   const heroImg = `<img class="hero-img-fight" src="${P.img}" style="border-color:${P.color}">`;
   const tie = '<p class="ftie">⚖️ On a tie the monster wins.</p>';
   // Fereastra de luptă are mărime fixă: textele lungi se taie cu „…”, zarurile au loc rezervat (până la 6).
@@ -1292,7 +1303,7 @@ function meetMonster(zone) {
     [['Tame', () => tame(m)]]);
 }
 
-function tame(m) {
+function tame(m, bk = null) {
   const P = cp();
   setButtons([]);
   animateRoll(m.zone, m, (p, mo) => {
@@ -1300,14 +1311,21 @@ function tame(m) {
     const k = stOf(P), won = p.total > mo.total;
     if (!HEADLESS) tameFx(document.querySelector('#modal-box .side.mon .monster-img'), won);
     m.att = (m.att || 0) + 1;
-    k.tameAtt++; k.tameZ[m.zone][0]++;
-    if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
+    if (!m.boss) {
+      k.tameAtt++; k.tameZ[m.zone][0]++;
+      if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
+    }
     T('tame', { ...who(P), monster: m.name, m_dice: m.dice, m_fixed: m.fixed, p_dice: playerDice(P).length, p_total: p.total, m_total: mo.total, win: won, attempt: m.att, pets: P.pets.length });
+    if (won && m.boss) {
+      res.className = 'result win';
+      log(`You tamed the boss ${m.name} (${p.total} to ${mo.total})!`);
+      return bossBeaten(m, bk, res);
+    }
     if (p.total > mo.total) {
       const sp = drawSpell(m.zone);
       res.className = 'result win';
       res.innerHTML = `<div class="res-l1">Tamed! ${m.name} is your pet</div>`
-        + `<div class="res-l2">Gained: +1 ${dieSvg('#fff', '#3a2210')} <span class="tc-and">&amp;</span> 1x <span class="tc"><span class="tc-back"></span><span class="tc-big">${spellCardHtml(sp, 'zoom')}<b>${ELEMENTS[sp.el].name} spell</b><i>Mana ${sp.cost} · Damage ${sp.dmg}</i></span></span></div>`;
+        + `<div class="res-l2">Gained: +1 ${dieSvg('#fff', '#3a2210', TIER_STROKE[m.zone || 1])} <span class="tc-and">&amp;</span> 1x <span class="tc"><span class="tc-back"></span><span class="tc-big">${spellCardHtml(sp, 'zoom')}<b>${ELEMENTS[sp.el].name} spell</b><i>Mana ${sp.cost} · Damage ${sp.dmg}</i></span></span></div>`;
       log(`${m.name} was tamed (${p.total} to ${mo.total}). +1 die, +1 spell (${spellLabel(sp)}).`);
       setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => gainPet(m, () => { render(); afterMove(); })); }]]);
     } else {
@@ -1315,10 +1333,10 @@ function tame(m) {
       res.textContent = `It did not listen (${p.total} to ${mo.total}). It gets angry, you must fight!`;
       log(`${m.name} could not be tamed. Fight!`);
       const rr = P.bonuses.findIndex((b) => b.type === 'reroll');
-      const btns = [['Fight!', () => fight(m)]];
+      const btns = [['Fight!', () => fight(m, bk)]];
       if (rr >= 0) btns.unshift([`Reroll (${P.bonuses[rr].uses} left)`, () => {
         if (--P.bonuses[rr].uses <= 0) removeBonus(P, rr);
-        log('Taming reroll used.'); render(); tame(m);
+        log('Taming reroll used.'); render(); tame(m, bk);
       }]);
       setButtons(btns);
     }
@@ -1619,13 +1637,22 @@ function fight(m, bk = null) {
   $('modal').classList.remove('hidden');
 }
 
+// Fața „cute” a bossului = cartea personajului cu același nume (Nosferatu = Vampire, Werewolf = Wolf).
+const BOSS_CUTE = { boss_druid: 'druid', boss_fairy: 'fairy', boss_nosferatu: 'vampire', boss_warrior: 'warrior', boss_werewolf: 'wolf', boss_witch: 'witch' };
 function bossFight(bk) {
   const cell = S.board.get(bk);
   if (cell && !cell.bossMon) cell.bossMon = pick(BOSSES);
   const m = { ...(cell ? cell.bossMon : pick(BOSSES)), zone: 3 };
   { const P = cp(), k = stOf(P); if (k.bossTurn == null) { k.bossTurn = S.turn; k.tilesAtBoss = k.tiles; } T('boss_reach', { ...who(P), boss: m.name, tiles: k.tiles }); }
   log('You reached a boss!');
-  const go = () => showModal(monsterHtml(m, true, 'A boss cannot be tamed. Defeat it!'), [['Fight the boss', () => fight(m, bk)]]);
+  // 19 Dec: la boss întâi încerci tame cu zarurile (boss-ul arată ca personajul lui, varianta cute);
+  // dacă nu merge, lupta cu vrăji (cartea de boss). Tame reușit = boss învins (trofeu), fără pet.
+  if (!m.cuteImg) {
+    const ch = Object.values(CLASSES).flatMap((c) => c.characters).find((c) => c.name === BOSS_CUTE[m.key]);
+    if (ch) m.cuteImg = `assets/characters/${ch[Math.random() < 0.5 ? 'female' : 'male']}`;
+    if (cell && cell.bossMon) cell.bossMon.cuteImg = m.cuteImg;
+  }
+  const go = () => showModal(monsterHtml(m, false, 'Try to tame the boss with your dice. If it fails, you fight it with spells.'), [['Tame', () => tame(m, bk)]]);
   if (HEADLESS || S.bossIntro) return go();
   S.bossIntro = true;
   bossIntroFx(m.name).catch(() => {}).then(() => { S.bossIntro = false; go(); });
@@ -1634,9 +1661,12 @@ function bossFight(bk) {
 function bossBeaten(m, bk, res) {
   const P = cp();
   if (!HEADLESS) fireworksFx();
-  S.board.get(bk).defeated = true;
   P.trophies++;
   S.bossesDefeated++;
+  // Câștigătorul nu mai joacă; ceilalți continuă până se strâng destui câștigători.
+  // În Free for all fiecare boss e o placă separată și moare; în celelalte moduri bossul rămâne pentru ceilalți.
+  P.done = true;
+  if (S.mode.free || S.bossesDefeated >= S.bossNeed) S.board.get(bk).defeated = true;
   (S.placings = S.placings || []).push(P.idx);
   log(`Boss defeated! (${S.bossesDefeated}/${S.bossNeed}). Trophy for Player ${P.idx + 1}.`);
   if (S.bossesDefeated >= S.bossNeed) {
@@ -1646,8 +1676,8 @@ function bossBeaten(m, bk, res) {
     setButtons([['See the result', () => victory()]]);
   } else {
     const left = S.bossNeed - S.bossesDefeated;
-    res.textContent = `You defeated the ${m.name}! You get a trophy. ${left} more boss${left === 1 ? '' : 'es'} to defeat.`;
-    setButtons([['Continue', () => { hideModal(); render(); afterMove(); }]]);
+    res.textContent = `You defeated the ${m.name}! You won a place and stop playing. ${left} more to go.`;
+    setButtons([['Continue', () => { hideModal(); P.pending = null; endTurnNow(); }]]);
   }
   render();
 }
@@ -1706,6 +1736,7 @@ function nextPlayer() {
     S.cur = (S.cur + 1) % S.n;
     if (S.cur === 0) S.turn++;
     const P = cp();
+    if (P.done) continue; // a câștigat deja: nu mai joacă
     if (P.cooldown > 0) { P.cooldown--; log(`${P.name} rests and skips the turn.`); continue; }
     P.movesLeft = movesPerTurn(P);
     P.stepsLeft = stepsPerTurn(P);
@@ -2084,7 +2115,7 @@ function renderPanel() {
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
-    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><div class="pface" style="${faceStyle(p)}"></div><div>P${p.idx + 1} · ${p.lives}❤️${p.trophies ? ' ' + p.trophies + '🏆' : ''}</div></div>`).join('') : '';
+    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><div class="pface" style="${faceStyle(p)}"></div><div>P${p.idx + 1} · ${p.lives}❤️</div>${p.trophies ? '<span class="ptro" title="Won: stops playing">🏆</span>' : ''}</div>`).join('') : '';
   $('hero-img').src = P.img;
   $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.name;
   $('hero-class').textContent = `Class ${P.classKey} · ${P.gender}`;
@@ -2099,8 +2130,7 @@ function renderPanel() {
   const dice = playerDice(P);
   const used = Math.min(dice.length, MAX_PLAYER_DICE), extra = dice.length - used;
   const cls = groupDice(P.cls.dice).map((t) => `<span class="die-chip">${t}</span>`);
-  const petN = dice.filter((d) => d.kind === 'pet').length;
-  const pet = petN ? [`<span class="die-chip pet">${petN}x ${PET_DIE.join('')}</span>`] : [];
+  const pet = [1, 2, 3, 'gold'].map((t) => { const l = dice.filter((d) => d.kind === 'pet' && (d.tier || 1) === t); return l.length ? `<span class="die-chip pet t${t}">${l.length}x ${l[0].faces.join('')}</span>` : ''; }).filter(Boolean);
   $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
 
   const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
@@ -2109,7 +2139,7 @@ function renderPanel() {
     `<span class="si">${BONUS[b.type].svg || BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
   document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
-    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 die`);
+    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 ${dieSvg('#fff', '#3a2210', TIER_STROKE[p.zone || 1])}`);
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
   const sc = spellCap(P), sh = Math.min(P.spells.length, sc);
   $('spell-count').textContent = `${sh}/${sc}`;
@@ -2490,7 +2520,7 @@ wireHoverPop('spell-row', (i) => {
 });
 wireHoverPop('pet-row', (i) => {
   const p = cp().pets[i];
-  return p && { pic: `<img src="assets/monsters/${p.key}_cute.webp" alt="">`, title: p.name, sub: 'Tamed · +1 die' };
+  return p && { pic: `<img src="assets/monsters/${p.key}_cute.webp" alt="">`, title: p.name, sub: `Tamed · +1 die ${PET_DICE[p.zone || 1].join(' ')}` };
 });
 
 renderSelect();
