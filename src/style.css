@@ -978,7 +978,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .rw3 .rw-x { height: 32px; padding: 0 26px; font: 700 15px Nunito, sans-serif; border-radius: 8px; border: 2px solid #e0705a; background: #9b2a1c; color: #fff4dc; box-shadow: 0 3px 0 #4a120a; }
 .rw3 .rw-x:hover { background: #b8361f; border-color: #ffb09a; color: #fff; }
 .rw3 .rw-card, .rw3 .rw-front, .rw3 .rw-front .scard { width: 186px; height: 279px; }
-.rw3 .rw-card:hover { filter: drop-shadow(0 0 14px rgba(255, 211, 107, .9)); }
+/* Hover: contur mic, puțin glow, în culoarea elementului cărții */
+.rw3 .rw-card:hover { filter: drop-shadow(0 0 1.5px var(--ec)) drop-shadow(0 0 5px var(--ec)); }
 
 /* Placă nouă: copia lui tile sare puțin (efect, dispare după 0.6 s). Boss: introducere pe ecran. Monstru nemulțumit: scuturare. */
 .tile-pop { animation: tilePop .38s cubic-bezier(.3, 0, .6, 1) forwards; }

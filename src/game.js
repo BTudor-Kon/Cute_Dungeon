@@ -1572,7 +1572,7 @@ function fight(m, bk = null) {
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
         mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
-          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" title="${spellLabel(c)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
+          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" title="${spellLabel(c)}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
           <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
         mon.querySelectorAll('.rw-card').forEach((e) => {
           revealFx(e);
