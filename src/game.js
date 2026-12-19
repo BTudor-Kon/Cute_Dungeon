@@ -1563,17 +1563,22 @@ function fight(m, bk = null) {
       log(`You defeated ${m.name} (${fmt(t)} dmg vs ${m.power}). +1 spell.`);
       if (HEADLESS) { setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); }]]); }
       else {
-        // Recompensa: o carte-spate care se întoarce în locul monstrului. Click = o adaugi în mână, Discard = o lași.
+        // Recompensa (19 Dec): 3 cărți apar în locul monstrului, alegi 1 (click) sau „Choose none”.
+        // Cele nealese se întorc sub pachetul zonei. La tame rămâne 1 carte, ca înainte.
         setButtons([]);
+        const picks = [sp, drawSpell(m.zone), drawSpell(m.zone)];
+        const back = (keep) => { picks.forEach((c) => { if (c !== keep) S.spellDecks[m.zone].unshift({ ...c }); }); };
         const mon = document.querySelector('#modal-box .sf-mon');
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
-        mon.insertAdjacentHTML('beforeend', `<div class="rw"><div class="rw-t">Click to add to deck</div>
-          <div class="rw-card" title="${spellLabel(sp)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(sp, 'zoom')}</div></div></div>
-          <button class="rw-x" title="Throw this spell away">Discard</button></div>`);
-        const take = () => { hideModal(); gainSpell(P, sp, () => { render(); afterMove(); }); };
-        revealFx(mon.querySelector('.rw-card'));
-        mon.querySelector('.rw-card').onclick = take;
-        mon.querySelector('.rw-x').onclick = () => { T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el }); log(`You discarded ${spellLabel(sp)}.`); hideModal(); render(); afterMove(); };
+        document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
+        mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
+          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" title="${spellLabel(c)}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
+          <button class="rw-x" title="Take none of these spells">Choose none</button></div>`);
+        mon.querySelectorAll('.rw-card').forEach((e) => {
+          revealFx(e);
+          e.onclick = () => { const c = picks[+e.dataset.k]; back(c); T('spell_pick', { ...who(P), spell: sl(c), spell_el: c.el, slot: +e.dataset.k }); hideModal(); gainSpell(P, c, () => { render(); afterMove(); }); };
+        });
+        mon.querySelector('.rw-x').onclick = () => { back(null); T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el, none: true }); log('You took none of the 3 spells.'); hideModal(); render(); afterMove(); };
       }
     } else {
       res.className = 'result lose';
