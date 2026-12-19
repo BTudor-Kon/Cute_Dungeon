@@ -2228,6 +2228,7 @@ function renderStuck(P) {
   box.classList.remove('hidden');
   box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
+  if (!P.retrace) stuckTip(box);
   if (P.retrace) { stuckCards(bb, [{ icon: ST_IC.cancel, name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
   const free = !P.discardUsed;
   const noEnergy = P.movesLeft < 1;
@@ -2237,6 +2238,27 @@ function renderStuck(P) {
     { icon: ST_IC.start, name: 'Back to start', cost: 1, off: P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
     { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: P.forced || noEnergy || !canRotateHere(P), fn: startRotate },
     fullyStuck(P) ? { icon: ST_IC.old, name: 'Old tile', cost: 1, off: noEnergy || !retraceTargets(P).length, tip: 'You are completely stuck: go back to one of your old tiles that still has room', fn: () => { P.retrace = true; render(); } } : null]);
+}
+
+// Prima dată când rămâi blocat (19 Dec): ecranul se întunecă, doar cutia cu opțiuni rămâne luminată,
+// cu o săgeată albă spre ea. O singură dată pe browser (localStorage). Clic oriunde o închide.
+const STUCK_TIP_KEY = 'cd_stuck_tip_seen';
+function stuckTip(box) {
+  if (HEADLESS || $('stuck-tip')) return;
+  try { if (localStorage.getItem(STUCK_TIP_KEY)) return; localStorage.setItem(STUCK_TIP_KEY, '1'); } catch (e) { return; }
+  requestAnimationFrame(() => {
+    const r = box.getBoundingClientRect();
+    if (!r.width) return;
+    const pad = 8;
+    const tip = document.createElement('div');
+    tip.id = 'stuck-tip';
+    tip.innerHTML = `<div class="stt-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px"></div>
+      <div class="stt-arrow" style="left:${r.left - pad - 190}px;top:${r.top + r.height / 2 - 30}px">
+        <svg viewBox="0 0 170 60" width="170" height="60"><path d="M6 30 H140" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M122 10 L160 30 L122 50 Z" fill="#fff"/></svg></div>
+      <div class="stt-text" style="left:${r.left - pad - 330}px;top:${r.top + r.height / 2 - 120}px"><b>Stuck?</b> Your options are here:<br>drop a tile, go back to start or rotate the tile you stand on.<i>Click anywhere to continue</i></div>`;
+    tip.onclick = () => tip.remove();
+    document.body.appendChild(tip);
+  });
 }
 
 function rotateSelected() {
