@@ -25,7 +25,7 @@ export function bestCombo(spells, mana, el, bonus = 0) {
 // Cât de des ar bate monstrul (power, mana) cu mâna asta, pe elementele zonei (element ales la întâmplare).
 export function winChance(spells, m, zone, bonus = 0) {
   const els = ZONE_ELEMENTS[zone];
-  return els.filter((el) => bestCombo(spells, m.mana, el, bonus).total > m.power).length / els.length;
+  return els.filter((el) => bestCombo(spells, m.mana, el, bonus).total >= m.power).length / els.length;
 }
 
 // Cât valorează o vrajă pentru botul deștept: dmg pe care îl aduce, puțin mai mult dacă e ieftină.

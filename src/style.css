@@ -534,6 +534,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-stats { height: 30px; display: flex; gap: 30px; align-items: center; font-size: 17px; }
 .sf-stats > span { display: inline-flex; align-items: center; gap: 6px; }
 .sf-stats b { font-size: 22px; color: #ffd36b; }
+/* Puterea scade live în timpul atacului: lățime fixă ca să nu sară rândul (ex. 17 -> 4.5 -> 0) */
+.sf-pow b { display: inline-block; width: 48px; text-align: center; }
+.sf-pow b.pow-hit { animation: powhit .35s ease-out; }
+@keyframes powhit { 0% { transform: scale(1.45); color: #ff5a4a; } 100% { transform: scale(1); color: #ffd36b; } }
 .mdot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #2f6fd6 60%, #173c80); border: 1px solid #10306a; vertical-align: middle; }
 .sf-goal { height: 22px; font-size: 14px; opacity: .85; width: 700px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-mid { position: relative; width: 900px; height: 166px; margin-top: 8px; }
@@ -967,6 +971,15 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @keyframes rwSmoke { from { opacity: 0; } to { opacity: 1; } }
 .rw-x { height: 26px; padding: 0 14px; font: 600 12px Nunito, sans-serif; border-radius: 6px; border: 1px solid #8a6a3a; background: rgba(40, 24, 12, .85); color: #d9c7a5; cursor: pointer; margin-bottom: 0; }
 .rw-x:hover { color: #fff; border-color: #ffd36b; }
+/* 3 cărți de ales (19 Dec): fereastră fixă 640x400 centrată peste monstru; roata de elemente se ascunde (își păstrează locul). */
+.rw.rw3 { left: 50%; right: auto; width: 640px; transform: translateX(-50%); justify-content: flex-start; gap: 16px; padding-top: 6px; }
+.rw3 .rw-t { height: 30px; line-height: 30px; font-size: 21px; color: #ffe066; text-shadow: 0 0 10px rgba(255, 210, 60, .55), 0 1px 3px #000; }
+.rw3 .rw-row { display: flex; gap: 26px; height: 279px; align-items: center; }
+.rw3 .rw-x { height: 32px; padding: 0 26px; font: 700 15px Nunito, sans-serif; border-radius: 8px; border: 2px solid #e0705a; background: #9b2a1c; color: #fff4dc; box-shadow: 0 3px 0 #4a120a; }
+.rw3 .rw-x:hover { background: #b8361f; border-color: #ffb09a; color: #fff; }
+.rw3 .rw-card, .rw3 .rw-front, .rw3 .rw-front .scard { width: 186px; height: 279px; }
+/* Hover: contur mic, puțin glow, în culoarea elementului cărții */
+.rw3 .rw-card:hover { filter: drop-shadow(0 0 1.5px var(--ec)) drop-shadow(0 0 5px var(--ec)); }
 
 /* Placă nouă: copia lui tile sare puțin (efect, dispare după 0.6 s). Boss: introducere pe ecran. Monstru nemulțumit: scuturare. */
 .tile-pop { animation: tilePop .38s cubic-bezier(.3, 0, .6, 1) forwards; }

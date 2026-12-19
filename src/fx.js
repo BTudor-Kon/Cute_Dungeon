@@ -208,7 +208,7 @@ function projectile(el, from, to, lvl, ms) {
   });
 }
 // Lumina: un fascicul vertical din cer peste monstru (ca Holy Bolt).
-function beam(to, lvl) {
+function beam(to, lvl, spd = 1) {
   return new Promise((res) => {
     let i = 0;
     const id = setInterval(() => {
@@ -218,7 +218,7 @@ function beam(to, lvl) {
       }
       add({ el: 'light', c: '#ffffff', x: to.x, y: to.y * 0.5, shape: 'flash', size: 40 + lvl * 8, life: 0.12 });
       kick();
-      if (++i > 14) { clearInterval(id); res(); }
+      if (++i > Math.round(14 * spd)) { clearInterval(id); res(); }
     }, 16);
   });
 }
@@ -239,28 +239,33 @@ function hit(monEl) {
   setTimeout(() => monEl.classList.remove('struck'), 420);
 }
 // cards: [{ el, cost, rect }] în ordinea jucată. Se rezolvă după ultima lovitură.
-export async function attackFx(cards, monEl) {
+// SPD: 19 Dec, efectele de atac sunt cu 40% mai rapide (durata x0,6).
+const SPD = 0.6;
+// onHit(k) se cheamă când lovește cartea k; onBonus() după ultima carte (bonusul de dmg).
+export async function attackFx(cards, monEl, onHit = null, onBonus = null) {
   ensure();
   const mr = monEl.getBoundingClientRect();
   const to = { x: mr.left + mr.width / 2, y: mr.top + mr.height * 0.5 };
   const box = document.querySelector('#modal-box .sfight');
   const playEl = document.querySelector('#modal-box .sf-play');
   if (playEl) playEl.classList.add('casting');
-  await wait(350);
-  for (const c of cards) {
+  await wait(350 * SPD);
+  for (const [k, c] of cards.entries()) {
     const lvl = Math.min(5, Math.max(0, c.cost));
     const from = { x: c.rect.left + c.rect.width / 2, y: c.rect.top };
-    if (c.el === 'light') await beam(to, lvl);
-        else await projectile(c.el, from, to, lvl, 700 + lvl * 60);
+    if (c.el === 'light') await beam(to, lvl, SPD);
+        else await projectile(c.el, from, to, lvl, (700 + lvl * 60) * SPD);
     if (c.el === 'water' && lvl >= 4) wave(mr, 3);
     impact(c.el, to.x, to.y, lvl);
     hit(monEl);
+    if (onHit) onHit(k);
     if (lvl >= 5) shake(box, 3); else if (lvl >= 3) shake(box, 1);
     kick();
-    await wait(520 + lvl * 50);
+    await wait((520 + lvl * 50) * SPD);
   }
+  if (onBonus) { onBonus(); hit(monEl); await wait(300); }
   if (playEl) playEl.classList.remove('casting');
-  await wait(180);
+  await wait(180 * SPD);
 }
 
 // ---------- Monstrul câștigă: personajul apare mare pe ecran, slash uriaș peste el, inima tăiată în două ----------
