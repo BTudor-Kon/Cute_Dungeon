@@ -1327,7 +1327,7 @@ function tame(m, bk = null) {
       res.innerHTML = `<div class="res-l1">Tamed! ${m.name} is your pet</div>`
         + `<div class="res-l2">Gained: +1 ${dieSvg('#fff', '#3a2210', TIER_STROKE[m.zone || 1])} <span class="tc-and">&amp;</span> 1x <span class="tc"><span class="tc-back"></span><span class="tc-big">${spellCardHtml(sp, 'zoom')}<b>${ELEMENTS[sp.el].name} spell</b><i>Mana ${sp.cost} · Damage ${sp.dmg}</i></span></span></div>`;
       log(`${m.name} was tamed (${p.total} to ${mo.total}). +1 die, +1 spell (${spellLabel(sp)}).`);
-      setButtons([['Continue', () => { hideModal(); gainSpell(P, sp, () => gainPet(m, () => { render(); afterMove(); })); }]]);
+      setButtons([['Continue', () => { hideModal(); gainPet(m, () => gainSpell(P, sp, () => { render(); afterMove(); })); }]]);
     } else {
       res.className = 'result lose';
       res.textContent = `It did not listen (${p.total} to ${mo.total}). It gets angry, you must fight!`;
