@@ -963,23 +963,29 @@ function heal(where) {
     [['Continue', () => { hideModal(); afterMove(); }]]);
 }
 
-// Alegi ce lași în urmă când nu mai ai loc (bonusuri sau monștri).
-// Mâna plină (vrăji sau monștri): textul sus, cartea nouă, apoi cărțile tale. Le selectezi ca pozele în galeria
-// telefonului (cerc sus în dreapta), câte vrei, apoi Discard & take. Fereastra are mărime fixă.
-const petCardHtml = (p) => `<div class="pcard"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.name}</span></div>`;
+// Alegi ce lași în urmă când nu mai ai loc (vrăji sau monștri). 20 Dec: titlul, sub el „New spell/monster” cu verde,
+// cartea nouă cu glow care pulsează (în culoarea elementului / zonei). Cărțile tale: fără bifă; click = cartea se taie
+// (25% culoare, tăietură roșie crăpată, cele două bucăți puțin despărțite), alt click = revine. Butoane: Skip roșu, Take verde.
+// Fereastra are mărime fixă.
+const ZONE_GLOW = { 1: '#5fd36a', 2: '#4f9bff', 3: '#c27cff' };
+const petCardHtml = (p) => `<div class="pcard" style="--ec:${ZONE_GLOW[p.zone || 1]}"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.name}</span></div>`;
+// Linia tăieturii (procente din carte): din stânga la ~42% în dreapta la ~58%, în zig-zag.
+const CUT = [[0, 44], [14, 40], [26, 49], [38, 43], [52, 54], [63, 47], [76, 57], [88, 51], [100, 58]];
+const CUT_TOP = `polygon(0% 0%, 100% 0%, ${CUT.slice().reverse().map(([x, y]) => `${x}% ${y}%`).join(', ')})`;
+const CUT_BOT = `polygon(${CUT.map(([x, y]) => `${x}% ${y}%`).join(', ')}, 100% 100%, 0% 100%)`;
+const CUT_SVG = `<svg class="cut-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${CUT.map(([x, y]) => `${x},${y}`).join(' ')}"/></svg>`;
 function askDrop(title, kind, olds, newHtml, done) {
   const word = kind === 'spell' ? 'spell' : 'monster';
-  showModal(`<div class="drop-box"><h2>${title}</h2>
-    <p class="info">No more room for the new ${word}. Choose what to drop.</p>
-    <div class="drop-new"><span class="dn-l">New ${word}</span>${newHtml}</div>
-    <div class="drop-lab">Your ${word}s · <b class="drop-n">0 selected</b></div>
-    <div class="drop-grid ${kind}">${olds.map((h, i) => `<div class="pick" data-i="${i}">${h}<span class="tick"></span></div>`).join('')}</div></div>`, []);
+  showModal(`<div class="drop-box ${kind}"><h2>${title}</h2>
+    <div class="dn-l">New ${word}</div>
+    <div class="drop-new">${newHtml}</div>
+    <div class="drop-lab">No more room. Click your ${word}s to drop them · <b class="drop-n">0 selected</b></div>
+    <div class="drop-grid ${kind}">${olds.map((h, i) => `<div class="pick" data-i="${i}"><div class="half top" style="clip-path:${CUT_TOP}">${h}</div><div class="half bot" style="clip-path:${CUT_BOT}">${h}</div>${CUT_SVG}</div>`).join('')}</div></div>`, []);
   $('modal-box').classList.add('dropw');
   const sel = new Set();
   const go = (v) => { hideModal(); done(v); };
-  setButtons([['Don\'t take the new one', () => go(null)], ['Discard & take', () => sel.size && go([...sel].sort((a, b) => a - b))]]);
+  setButtons([['Skip', () => go(null), 'drop-skip'], ['Take', () => sel.size && go([...sel].sort((a, b) => a - b)), 'main-take']]);
   const btn = document.querySelectorAll('#modal-box .buttons button')[1];
-  btn.classList.add('main-take');
   const upd = () => { btn.disabled = !sel.size; document.querySelector('#modal-box .drop-n').textContent = `${sel.size} selected`; };
   document.querySelectorAll('#modal-box .pick').forEach((e) => {
     e.onclick = () => { const i = +e.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); e.classList.toggle('on', sel.has(i)); upd(); };
@@ -1093,25 +1099,66 @@ function rollRow(who, roll, cls) {
 }
 
 // Aruncă zarurile: zarurile de lângă monstru și erou se rostogolesc (fără să tremure ecranul), apoi done(player, monster).
+// Efectul de aruncare (20 Dec, în probă: A sau B, utilizatorul alege din poze).
+// A: zarurile se rostogolesc în coloanele de lângă poze (fețe cu puncte, fără cifre), apoi aterizează pe rând și apare cifra.
+// B: VS mare, câte un cerc („masa”) de fiecare parte; zarurile se aruncă în cerc, apoi ard și dispar și apare totalul.
+const DICE_FX = { mode: 'b' };
+const PIPS = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[6, 6], [12, 12], [18, 18]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]], 6: [[7, 6], [17, 6], [7, 12], [17, 12], [7, 18], [17, 18]] };
+const pipFace = () => `<svg viewBox="0 0 24 24">${PIPS[1 + Math.floor(Math.random() * 6)].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3"/>`).join('')}</svg>`;
+const dieCls = (d, cls) => cls || (d.kind === 'pet' ? 'pet t' + (d.tier || 1) : '');
 function animateRoll(zone, monster, done) {
-  let n = 0;
   const box = document.querySelector('#modal-box .rolls');
   const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
-  const small = (r, cls) => r.dice.map((d) => `<div class="die sm ${cls || (d.kind === 'pet' ? 'pet t' + (d.tier || 1) : '')}">${d.value}</div>`).join('')
-    + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
-  [sm, sp].forEach((e) => e && e.classList.add('rolling'));
-  const tick = () => {
-    const p = rollPlayer(zone), m = rollMonster(monster);
-    if (sm) sm.innerHTML = small(m, 'monster');
-    if (sp) sp.innerHTML = small(p, '');
-    if (++n < 10) { setTimeout(tick, 90); return; }
-    [sm, sp].forEach((e) => e && e.classList.remove('rolling'));
+  const tm = document.querySelector('#modal-box .tray.tm'), tp = document.querySelector('#modal-box .tray.tp');
+  const p = rollPlayer(zone), m = rollMonster(monster);
+  const finish = () => {
     box.innerHTML = rollRow('You', p, '') + rollRow(monster.name, m, 'monster');
     const win = document.querySelector(p.total > m.total ? '#modal-box .arena .side.hero' : '#modal-box .arena .side.mon');
     if (win) win.classList.add('winner');
     done(p, m);
   };
-  tick();
+  if (HEADLESS) return finish();
+  const fixedChip = (r) => (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
+  if (DICE_FX.mode === 'a') {
+    // Aruncarea: fețe cu puncte care se rostogolesc, fiecare zar cu alt ritm.
+    const tumble = (r, cls) => r.dice.map((d) => `<div class="die sm pipd tumble ${dieCls(d, cls)}" style="--d:${(Math.random() * 0.15).toFixed(2)}s;--r:${Math.random() < 0.5 ? -1 : 1}">${pipFace()}</div>`).join('');
+    sm.innerHTML = tumble(m, 'monster'); sp.innerHTML = tumble(p, '');
+    let n = 0;
+    const flick = setInterval(() => {
+      document.querySelectorAll('#modal-box .die.tumble').forEach((e) => { e.innerHTML = pipFace(); });
+      if (++n > 7) clearInterval(flick);
+    }, 90);
+    // Aterizează pe rând: zarul se oprește și apare cifra.
+    const land = (wrap, r, cls) => r.dice.forEach((d, i) => setTimeout(() => {
+      const e = wrap.children[i]; if (!e) return;
+      e.className = `die sm land ${dieCls(d, cls)}`; e.textContent = d.value;
+    }, 760 + i * 90));
+    setTimeout(() => { clearInterval(flick); land(sm, m, 'monster'); land(sp, p, ''); }, 0);
+    const last = 760 + Math.max(m.dice.length, p.dice.length) * 90;
+    setTimeout(() => { sm.insertAdjacentHTML('beforeend', fixedChip(m)); sp.insertAdjacentHTML('beforeend', fixedChip(p)); finish(); }, last + 120);
+    return;
+  }
+  // B: zarurile zboară în cerc, se rostogolesc, apoi ard și apare totalul.
+  const throwIn = (tray, r, cls) => {
+    tray.innerHTML = r.dice.map((d, i) => {
+      const a = (i / r.dice.length) * Math.PI * 2 + Math.random() * 0.8, rad = r.dice.length > 1 ? 14 + Math.random() * 10 : 0;
+      return `<div class="die xs pipd thrown ${dieCls(d, cls)}" style="--x:${(Math.cos(a) * rad).toFixed(1)}px;--y:${(Math.sin(a) * rad).toFixed(1)}px;--fx:${(Math.random() * 120 - 60).toFixed(0)}px;--fy:${(-40 - Math.random() * 40).toFixed(0)}px;--rot:${(Math.random() * 720 - 360).toFixed(0)}deg;--d:${(i * 0.05).toFixed(2)}s">${pipFace()}</div>`;
+    }).join('') + `<div class="tray-total">${r.total}</div>`;
+  };
+  throwIn(tm, m, 'monster'); throwIn(tp, p, '');
+  let n = 0;
+  const flick = setInterval(() => {
+    document.querySelectorAll('#modal-box .tray .die').forEach((e) => { e.innerHTML = pipFace(); });
+    if (++n > 6) clearInterval(flick);
+  }, 95);
+  setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('burn')); }, 950);
+  setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('show')); }, 1300);
+  setTimeout(() => {
+    sm.innerHTML = m.dice.map((d) => `<div class="die sm monster">${d.value}</div>`).join('') + fixedChip(m);
+    sp.innerHTML = p.dice.map((d) => `<div class="die sm ${dieCls(d, '')}">${d.value}</div>`).join('') + fixedChip(p);
+    (p.total > m.total ? tp : tm).classList.add('won');
+    finish();
+  }, 1550);
 }
 
 // ---------- Întâlnire cu alt jucător (15 Dec) ----------
@@ -1248,7 +1295,7 @@ function diceRow(groups, fixed, fixedLabel) {
       <span class="tl tot">Min <b>${min}</b> · Max <b>${max}</b> · Average <b>${avg.toFixed(1)}</b></span></span>`;
   // (zaruri ➕fix) și (i) mic sus în dreapta, în afara parantezei. Detaliile se deschid dedesubt.
   // Multe tipuri de zar (clasă + zone 1/2/3 + aur): rândul se strânge ca să încapă în aceeași lățime.
-  return `<div class="frow${groups.length > 3 ? ' tight' : ''}"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip, g.stroke)}${groups.length > 3 && g.n === 1 ? '' : `<b>×${g.n}</b>`}</span>`).join('')}
+  return `<div class="frow${groups.length > 2 ? ' tight' : ''}"><span class="par">(</span>${groups.map((g) => `<span class="dl">${dieSvg(g.fill, g.pip, g.stroke)}${groups.length > 2 && g.n === 1 ? '' : `<b>×${g.n}</b>`}</span>`).join('')}
     <span class="fb" title="${fixedLabel}"><span class="sep">+</span>${swordsSvg()}<b>${fixed}</b></span><span class="par">)</span><span class="info-i">i${tip}</span></div>`;
 }
 
@@ -1281,9 +1328,9 @@ function monsterHtml(m, horror, text) {
   const tie = '<p class="ftie">⚖️ On a tie the monster wins.</p>';
   // Fereastra de luptă are mărime fixă: textele lungi se taie cu „…”, zarurile au loc rezervat (până la 6).
   return `<div class="fight"><h2>${ZONE_ICON[m.zone]} Zone ${m.zone}</h2>
-    <div class="arena fight-b">
+    <div class="arena fight-b fx-${DICE_FX.mode}">
       <div class="side mon"><div class="pic">${monImg}${monStat}</div><div class="sd sd-m"></div></div>
-      <div class="vs">VS</div>
+      <div class="vs"><div class="tray tm"></div><b>VS</b><div class="tray tp" style="--pc:${P.color}"></div></div>
       <div class="side hero"><div class="sd sd-p"></div><div class="pic">${heroImg}${heroStat}</div></div>
     </div>
     ${tie}<p class="ftext">${text}</p><div class="rolls"></div><div class="result"></div></div>`;
@@ -2556,5 +2603,5 @@ addEventListener('pagehide', () => {
 window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
-  meetMonster, fight, bossFight, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };

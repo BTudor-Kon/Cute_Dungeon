@@ -1137,3 +1137,101 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #tile-pop .tp-cap { height: 22px; margin-top: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #tile-pop .tp-cap .tp-t, #tile-pop .tp-cap .tp-h { margin: 0; line-height: 20px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 #tile-pop .tp-cap .tp-t { font-size: 13px; letter-spacing: 0; }
+
+/* 20 Dec: ferestrele Spells full / Monsters full. Titlu, sub el „New …” cu verde, cartea nouă cu glow care pulsează.
+   Cărțile tale fără bifă: selectată = 25% culoare + tăietură roșie, cele două bucăți puțin despărțite. Mărimi fixe. */
+.drop-box h2 { margin: 2px 0 2px; height: 34px; }
+.drop-box .dn-l { height: 22px; line-height: 22px; font-weight: 800; font-size: 16px; color: #9fe39f; text-align: center; width: auto; }
+#modal-box.dropw .drop-box .dn-l { color: #9fe39f; }
+.drop-box .drop-new { width: auto; height: 180px; padding: 0; background: none !important; border: none !important; justify-content: center; }
+#modal-box.dropw .drop-new { background: none; border: none; }
+.drop-new .scard.big { width: 100px; height: 150px; }
+.drop-new > * { animation: newglow 1.6s ease-in-out infinite; }
+@keyframes newglow {
+  0%, 100% { box-shadow: 0 0 6px 1px var(--ec), 0 0 14px 2px color-mix(in srgb, var(--ec) 45%, transparent); }
+  50% { box-shadow: 0 0 14px 4px var(--ec), 0 0 34px 10px color-mix(in srgb, var(--ec) 55%, transparent); }
+}
+.drop-box .drop-lab { margin: 8px 0 6px; height: 20px; }
+/* poza monstrului întreagă (3:4), nu tăiată pe înălțime */
+.pcard { width: 120px; height: 184px; }
+.pcard img { width: 114px; height: 152px; object-fit: contain; background: #1a120c; }
+.pcard span { height: 26px; line-height: 26px; }
+.drop-new .pcard { width: 110px; height: 170px; }
+.drop-new .pcard img { width: 104px; height: 138px; }
+.pcard { border-color: #b98a3a; }
+.drop-grid { height: 262px; }
+.pick { width: max-content; }
+.pick .half { position: relative; transition: transform .18s ease, filter .18s ease; }
+.pick .half.bot { position: absolute; left: 0; top: 0; }
+.pick .cut-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .18s; overflow: visible; }
+.pick .cut-line polyline { fill: none; stroke: #ff2e2e; stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: miter; filter: drop-shadow(0 0 2px #ff0000) drop-shadow(0 0 4px rgba(255, 30, 30, .8)); }
+.pick.on .half { filter: grayscale(.75) brightness(.8); }
+.pick.on .half.top { transform: translate(-2px, -4px) rotate(-1.5deg); }
+.pick.on .half.bot { transform: translate(2px, 4px) rotate(1.5deg); }
+.pick.on .cut-line { opacity: 1; }
+.pick.on > :first-child { outline: none; }
+.pick:hover { transform: translateY(-3px); }
+#modal-box .buttons .drop-skip { background: #9b2a1c; border-color: #e0705a; color: #fff4dc; min-width: 110px; }
+#modal-box .buttons .drop-skip:hover { background: #b8361f; }
+#modal-box.dropw .buttons .main-take { min-width: 110px; }
+.pick .half { transform-origin: 0% 47%; }
+.pick.on .half.top { transform: translate(-1px, -5px) rotate(-3deg); }
+.pick.on .half.bot { transform: translate(2px, 4px) rotate(2.5deg); }
+.pick .cut-line polyline { stroke-width: 1.6; }
+.drop-grid { padding-top: 14px; }
+.pick.on .half.top { transform: translate(-3px, -8px) rotate(-4deg); }
+.pick.on .half.bot { transform: translate(3px, 6px) rotate(3deg); }
+.pick .cut-line polyline { stroke-width: 1.2; stroke: #ff3b3b; }
+.pick .half { transform-origin: 50% 50%; }
+.pick.on .half.top { transform: translate(-4px, -6px) rotate(-1.5deg); }
+.pick.on .half.bot { transform: translate(4px, 6px) rotate(1.5deg); }
+.pick.on .half.top { transform: translate(-4px, -9px) rotate(-2deg); }
+.pick.on .half.bot { transform: translate(4px, 8px) rotate(1.5deg); }
+.pick .cut-line polyline { stroke-width: 1; filter: drop-shadow(0 0 2px #ff1a1a); }
+/* 20 Dec: numele și rândul cu zaruri stau mereu pe mijloc, sub poză, chiar dacă rândul e lat (3+ tipuri de zar). */
+#modal-box .fight .fstat { align-items: center; }
+#modal-box .fight .fstat > .fz { width: 160px; text-align: center; }
+#modal-box .fight .fstat > .frow { align-self: center; margin: 0 -30px; }
+.side.hero .info-i .tip { right: 0; }
+
+/* 20 Dec: efectul de aruncare a zarurilor (A sau B). */
+.die.pipd svg { width: 78%; height: 78%; display: block; }
+.die.pipd svg circle { fill: #3a2210; }
+.die.monster.pipd { background: #f7dede; }
+.arena .vs .tray { display: none; }
+.arena.fx-a .vs b { font-size: 22px; }
+.die.tumble { animation: tumble .32s linear infinite; animation-delay: calc(var(--d) * -1); }
+@keyframes tumble {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-7px) rotate(calc(var(--r) * 90deg)) scale(.86, 1.08); }
+  50% { transform: translateY(0) rotate(calc(var(--r) * 180deg)) scale(1.08, .9); }
+  75% { transform: translateY(-5px) rotate(calc(var(--r) * 270deg)) scale(.9, 1.05); }
+  100% { transform: translateY(0) rotate(calc(var(--r) * 360deg)) scale(1); }
+}
+.die.land { animation: land .32s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes land { 0% { transform: scale(1.5) rotate(-20deg); filter: brightness(1.6); } 100% { transform: scale(1) rotate(0); filter: none; } }
+
+/* B: VS mare între două cercuri („masa” unde se aruncă zarurile). Coloanele mici de zaruri nu mai apar. */
+#modal-box .arena.fx-b { gap: 8px; }
+.arena.fx-b .sd { display: none !important; }
+.arena.fx-b .side { gap: 0; }
+.arena.fx-b .vs { display: flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 54px; }
+.arena.fx-b .vs b { font-size: 38px; font-weight: 900; color: #a03a1a; text-shadow: 0 2px 0 #f3d9a8, 0 3px 6px rgba(120, 40, 10, .35); width: 54px; text-align: center; }
+.arena.fx-b .vs .tray { display: block; position: relative; width: 88px; height: 88px; border-radius: 50%; box-sizing: border-box;
+  border: 4px solid #8a5a2b; background: radial-gradient(circle at 50% 40%, #4b7a45, #24432a 70%, #1a2f1d);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, .55), 0 2px 0 #5c3a1a; overflow: visible; }
+.tray .die.xs { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 5px; border-width: 1.5px;
+  transform: translate(var(--x), var(--y)); animation: thrown .62s cubic-bezier(.25, .9, .35, 1) both; animation-delay: var(--d); transition: opacity .35s, transform .35s, filter .35s; }
+.tray .die.xs.monster { background: #f7dede; }
+@keyframes thrown {
+  0% { transform: translate(var(--fx), var(--fy)) rotate(var(--rot)) scale(1.7); opacity: 0; }
+  30% { opacity: 1; }
+  70% { transform: translate(calc(var(--x) * 1.2), calc(var(--y) * 1.2 - 4px)) rotate(calc(var(--rot) * -0.1)) scale(1.05); }
+  100% { transform: translate(var(--x), var(--y)) rotate(0deg) scale(1); opacity: 1; }
+}
+.tray.burn .die.xs { animation: none; opacity: 0; filter: brightness(2.2) sepia(1) saturate(4) hue-rotate(-20deg) drop-shadow(0 0 6px #ff8a1a); transform: translate(var(--x), calc(var(--y) - 10px)) scale(.55); }
+.tray.burn { animation: trayburn .5s ease-out; }
+@keyframes trayburn { 0% { box-shadow: inset 0 3px 10px rgba(0,0,0,.55), 0 2px 0 #5c3a1a; } 40% { box-shadow: inset 0 0 22px #ff8a1a, 0 0 18px #ff7a1a, 0 2px 0 #5c3a1a; } 100% { box-shadow: inset 0 3px 10px rgba(0,0,0,.55), 0 2px 0 #5c3a1a; } }
+.tray .tray-total { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 40px/1 Nunito, sans-serif; color: #fff4dc; text-shadow: 0 2px 0 #3a2210, 0 0 10px rgba(255, 170, 60, .8); opacity: 0; transform: scale(.3); transition: opacity .18s, transform .25s cubic-bezier(.2, 1.7, .4, 1); }
+.tray.show .tray-total { opacity: 1; transform: scale(1); }
+.tray.won { border-color: #f5c542; box-shadow: inset 0 3px 10px rgba(0,0,0,.55), 0 0 18px #ffd36b; }
