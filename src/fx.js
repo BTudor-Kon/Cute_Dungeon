@@ -155,14 +155,14 @@ export function startCharge() { charging = true; kick(); }
 export function stopCharge() { charging = false; }
 
 // ---------- Atacul unei cărți: proiectil cu urmă spre monstru + impact cu undă de șoc, după element și cost (0-5) ----------
-function impact(el, x, y, lvl) {
-  const n = 11 + lvl * 8, big = 14 + lvl * 5;
-  add({ el, c: pickC(el), x, y, shape: 'flash', size: 44 + lvl * 16, life: 0.6, al: 0.4 });
-  add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.9, al: 0.45 });
+function impact(el, x, y, lvl, mul = 1) { // mul < 1: nivelul 1 (cărțile 0-3) are un efect mai mic
+  const n = Math.round((11 + lvl * 8) * mul), big = (14 + lvl * 5) * mul;
+  add({ el, c: pickC(el), x, y, shape: 'flash', size: (44 + lvl * 16) * mul, life: 0.6, al: 0.4 });
+  if (mul >= 1) add({ el, c: COLORS[el][0], x, y, shape: 'ring', size: big, life: 0.9, al: 0.45 });
   if (lvl >= 2) add({ el, c: COLORS[el][1], x, y, shape: 'ring', size: big * 0.7, life: 0.75 });
   for (let i = 0; i < n; i++) {
-    const a = rnd(0, 6.283), sp = rnd(70, 200 + lvl * 55);
-    const o = { el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.5, 1.2 + lvl * 0.1), size: rnd(1.5, 4) * (Math.random() < 0.3 ? 2.2 : 1) + lvl * 0.8, shrink: true, rot: rnd(0, 6), vr: rnd(-7, 7) };
+    const a = rnd(0, 6.283), sp = rnd(70, 200 + lvl * 55) * (0.5 + mul * 0.5);
+    const o = { el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.5, 1.2 + lvl * 0.1), size: (rnd(1.5, 4) * (Math.random() < 0.3 ? 2.2 : 1) + lvl * 0.8) * (0.55 + mul * 0.45), shrink: true, rot: rnd(0, 6), vr: rnd(-7, 7) };
     if (el === 'fire') add({ ...o, vy: o.vy - 120, g: -60, size: o.size * 1.2 });
     else if (el === 'water') add({ ...o, vy: o.vy - 140, g: 520 });
     else if (el === 'grass') add({ ...o, shape: 'leaf', g: 120 });
@@ -238,7 +238,187 @@ function hit(monEl) {
   monEl.classList.remove('struck'); void monEl.offsetWidth; monEl.classList.add('struck');
   setTimeout(() => monEl.classList.remove('struck'), 420);
 }
-// cards: [{ el, cost, rect }] în ordinea jucată. Se rezolvă după ultima lovitură.
+// ---------- Lovituri „wow" (20 Dec, previzualizare): impact mare pe element, pentru cărțile de nivel 3 (6-9) și 4 (10) ----------
+// Variante Fire: A = explozie, B = pilon de foc din pământ, C = meteor. Nivel 3 = aceeași idee, mai mică, fără flash pe ecran.
+export function flyFx(el, fromRect, monEl, lvl) {
+  ensure();
+  const mr = monEl.getBoundingClientRect();
+  return projectile(el, { x: fromRect.left + fromRect.width / 2, y: fromRect.top }, { x: mr.left + mr.width / 2, y: mr.top + mr.height * 0.5 }, lvl, (700 + lvl * 60) * SPD);
+}
+function screenFlash(color, ms = 380, op = 0.45) {
+  const d = document.createElement('div');
+  d.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:9997;background:radial-gradient(ellipse at center, ${color} 0%, transparent 75%);opacity:${op};transition:opacity ${ms}ms ease-out`;
+  document.body.appendChild(d);
+  requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = '0'; }));
+  setTimeout(() => d.remove(), ms + 60);
+}
+function burn(monEl, ms = 900) {
+  monEl.classList.remove('burning'); void monEl.offsetWidth; monEl.classList.add('burning');
+  setTimeout(() => monEl.classList.remove('burning'), ms);
+}
+const smokeP = (x, y, size) => add({ el: 'smoke', c: Math.random() < 0.5 ? '#3a2a22' : '#55453a', x, y, shape: 'flash', size, life: rnd(0.9, 1.5), vx: rnd(-25, 25), vy: rnd(-60, -25), al: 0.35 });
+function fireBurst(x, y, k) {           // k = 1 la nivel 4, ~0.55 la nivel 3
+  add({ el: 'fire', c: '#ffffff', x, y, shape: 'flash', size: 150 * k + 60, life: 0.35, al: 0.8 });
+  add({ el: 'fire', c: '#ff9a2e', x, y, shape: 'flash', size: 230 * k + 60, life: 0.7, al: 0.6 });
+  add({ el: 'fire', c: '#ffdf6b', x, y, shape: 'ring', size: 30 + 30 * k, life: 0.7, al: 0.8 });
+  add({ el: 'fire', c: '#e5532b', x, y, shape: 'ring', size: 20 + 20 * k, life: 1.0, al: 0.6 });
+  for (let i = 0; i < 140 * k; i++) {
+    const a = rnd(0, 6.283), sp = rnd(120, 520 * k + 120);
+    add({ el: 'fire', c: pickC('fire'), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 80, g: -90, life: rnd(0.5, 1.2), size: rnd(5, 13) * (Math.random() < 0.25 ? 1.8 : 1), shrink: true, al: 0.85 });
+  }
+  for (let i = 0; i < 50 * k; i++) add({ el: 'fire', c: Math.random() < 0.5 ? '#ffdf6b' : '#ff9a2e', x: x + rnd(-40, 40), y: y + rnd(-30, 30), vx: rnd(-120, 120), vy: rnd(-260, -60), g: 40, life: rnd(1.2, 2.2), size: rnd(1.2, 2.4), al: 0.9 });
+  setTimeout(() => { for (let i = 0; i < 12 * k; i++) smokeP(x + rnd(-70, 70) * k, y + rnd(-60, 20), rnd(40, 80) * k); kick(); }, 250);
+}
+
+// Impactele mari ale celorlalte elemente (nivel 3 = k 0.55, nivel 4 = k 1). La nivel 4 se așteaptă doar ~0,5 s, restul efectului continuă singur.
+async function wowOther(el, monEl, r, x, y, lvl, k, box) {
+  const big = lvl >= 4, C = COLORS[el];
+  const rain = (n, f) => { for (let i = 0; i < n; i++) f(i); kick(); };
+  const loop = (ms, every, f) => { const t0 = performance.now(); const id = setInterval(() => { f((performance.now() - t0) / ms); kick(); if (performance.now() - t0 > ms) clearInterval(id); }, every); };
+  hit(monEl); shake(box, big ? 6 : 3);
+  if (el === 'water') {
+    screenFlash('rgba(80,160,255,.9)', 500, big ? 0.45 : 0.25);
+    for (let w = 0; w < (big ? 3 : 2); w++) setTimeout(() => { for (let i = 0; i < 90 * k + 20; i++) add({ el, c: pickC(el), x: r.left - rnd(60, 380), y: r.top + rnd(0, 1) * r.height, vx: rnd(700, 1250), vy: rnd(-160, 60), g: 160, life: rnd(0.6, 1.0), size: rnd(6, 15), shrink: true, al: 0.8 }); kick(); }, w * 160);
+    setTimeout(() => { add({ el, c: '#ffffff', x, y, shape: 'flash', size: 220 * k + 60, life: 0.4, al: 0.6 }); add({ el, c: C[1], x, y, shape: 'ring', size: 40 + 30 * k, life: 0.9, al: 0.8 });
+      rain(110 * k + 20, () => add({ el, c: pickC(el), x: x + rnd(-60, 60), y: y + rnd(-20, 40), vx: rnd(-280, 280), vy: -rnd(350, 900), g: 1000, life: rnd(0.7, 1.3), size: rnd(4, 11), shrink: true, al: 0.85 })); }, 280);
+    loop(1000, 40, () => add({ el, c: C[0], x: x + rnd(-0.5, 0.5) * r.width, y: y + rnd(-0.4, 0.4) * r.height, shape: 'bubble', size: rnd(3, 8), vy: -rnd(40, 120), life: 1, al: 0.8 }));
+    await wait(big ? 500 : 800);
+  } else if (el === 'grass') {
+    screenFlash('rgba(120,220,90,.85)', 500, big ? 0.35 : 0.2);
+    const n = big ? 9 : 5;
+    for (let v = 0; v < n; v++) { const a0 = (v / n) * 6.283 + rnd(-0.2, 0.2); setTimeout(() => {
+      const sx = x + Math.cos(a0) * 330, sy = y + Math.sin(a0) * 280, t0 = performance.now();
+      const id = setInterval(() => { const kk = Math.min(1, (performance.now() - t0) / 280), px = sx + (x - sx) * kk + Math.sin(kk * 9 + v) * 22, py = sy + (y - sy) * kk + Math.cos(kk * 9 + v) * 22;
+        add({ el, c: Math.random() < 0.5 ? C[1] : C[2], x: px, y: py, size: rnd(5, 9), life: 0.8, al: 0.9, shrink: true }); add({ el, c: C[0], x: px + rnd(-8, 8), y: py + rnd(-8, 8), shape: 'leaf', size: rnd(3, 6), rot: rnd(0, 6), vr: rnd(-6, 6), life: 0.9, al: 0.9 }); kick(); if (kk >= 1) clearInterval(id); }, 16); }, v * 30); }
+    setTimeout(() => { add({ el, c: '#f2ffc8', x, y, shape: 'flash', size: 200 * k + 60, life: 0.4, al: 0.6 }); add({ el, c: C[0], x, y, shape: 'ring', size: 40 + 25 * k, life: 0.8, al: 0.8 });
+      rain(100 * k + 20, () => { const a = rnd(0, 6.283), sp = rnd(120, 600 * k + 150); add({ el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, g: 260, shape: 'leaf', size: rnd(4, 9), rot: rnd(0, 6), vr: rnd(-9, 9), life: rnd(0.9, 1.7), al: 0.9 }); }); }, 300);
+    await wait(big ? 550 : 850);
+  } else if (el === 'air') {
+    screenFlash('rgba(235,250,255,.9)', 400, big ? 0.4 : 0.2);
+    loop(big ? 900 : 650, 16, (kk) => { for (let i = 0; i < 12 * k + 4; i++) { const a = rnd(0, 6.283) + kk * 14, d = rnd(30, 230) * (0.4 + kk * 0.8);
+      add({ el, c: pickC(el), x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.55 - kk * 100, vx: -Math.sin(a) * 520, vy: Math.cos(a) * 260, shape: 'streak', size: rnd(3, 7), life: 0.35, al: 0.85 }); } });
+    [0, 130, 280].slice(0, big ? 3 : 2).forEach((d, i) => setTimeout(() => { add({ el, c: '#ffffff', x, y, shape: 'ring', size: 40 + i * 25, life: 0.9, al: 0.9 }); add({ el, c: C[2], x, y, shape: 'flash', size: 260 * k + 60, life: 0.4, al: 0.4 }); kick(); }, d));
+    rain(70 * k + 20, () => add({ el, c: pickC(el), x: r.left - rnd(0, 300), y: r.top + rnd(0, 1) * r.height, vx: rnd(900, 1500), vy: rnd(-60, 60), shape: 'streak', size: rnd(3, 6), life: 0.5, al: 0.8 }));
+    await wait(big ? 500 : 800);
+  } else if (el === 'rock') {
+    const n = big ? 5 : 2;
+    for (let b = 0; b < n; b++) setTimeout(() => {
+      const bx = x + (b - (n - 1) / 2) * r.width * 0.22 + rnd(-10, 10), t0 = performance.now(), sy = r.top - 330, ty = y + rnd(-30, 50), sz = rnd(16, 26) * (0.7 + k * 0.5);
+      const id = setInterval(() => { const kk = Math.min(1, (performance.now() - t0) / 230), py = sy + (ty - sy) * kk * kk;
+        add({ el, c: pickC(el), x: bx, y: py, shape: 'rock', size: sz, rot: kk * 6 + b, life: 0.1, al: 1 }); add({ el, c: C[0], x: bx + rnd(-6, 6), y: py - 10, size: 3, life: 0.3, shrink: true, al: 0.5 }); kick();
+        if (kk >= 1) { clearInterval(id);
+          add({ el, c: C[1], x: bx, y: ty, shape: 'flash', size: 130, life: 0.5, al: 0.5 }); add({ el, c: C[0], x: bx, y: ty, shape: 'ring', size: 22, life: 0.6, al: 0.7 });
+          rain(26 * k + 8, () => add({ el, c: pickC(el), x: bx, y: ty, vx: rnd(-380, 380), vy: -rnd(200, 700), g: 1300, shape: 'rock', size: rnd(3, 9), rot: rnd(0, 6), vr: rnd(-12, 12), life: rnd(0.7, 1.3), al: 1 }));
+          for (let i = 0; i < 5; i++) add({ el: 'smoke', c: '#9a8366', x: bx + rnd(-30, 30), y: ty + rnd(-10, 30), shape: 'flash', size: rnd(50, 90), life: rnd(0.9, 1.5), vx: rnd(-60, 60), vy: rnd(-40, -10), al: 0.3 });
+          if (big) screenFlash('rgba(200,170,120,.6)', 260, 0.15); shake(box, big ? 5 : 3); } }, 16); }, b * (big ? 70 : 120));
+    await wait(big ? 520 : 750);
+  } else if (el === 'light') {
+    screenFlash('rgba(255,250,210,1)', big ? 650 : 400, big ? 0.7 : 0.35);
+    loop(big ? 800 : 600, 16, (kk) => { for (let i = 0; i < 22 * k + 6; i++) add({ el, c: pickC(el), x: x + rnd(-1, 1) * (30 + 50 * k), y: rnd(0, y), vx: rnd(-12, 12), vy: rnd(500, 1100), shape: 'streak', size: rnd(3, 8), life: 0.3, al: 0.9 }); add({ el, c: '#ffffff', x, y: y * 0.5, shape: 'flash', size: 120 + 80 * k, life: 0.12, al: 0.6 }); });
+    setTimeout(() => { add({ el, c: '#ffffff', x, y, shape: 'flash', size: 300 * k + 80, life: 0.5, al: 0.9 }); add({ el, c: C[2], x, y, shape: 'ring', size: 40 + 30 * k, life: 1.0, al: 0.9 });
+      for (let i = 0; i < 14 * (big ? 2 : 1); i++) { const a = (i / (14 * (big ? 2 : 1))) * 6.283; for (let d = 0; d < 8; d++) add({ el, c: C[1], x: x + Math.cos(a) * d * 28, y: y + Math.sin(a) * d * 28, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, size: 4 - d * 0.3, life: 0.6, al: 0.8, shrink: true }); }
+      rain(70 * k + 10, () => add({ el, c: pickC(el), x: x + rnd(-40, 40), y: y + rnd(-40, 40), vx: rnd(-90, 90), vy: -rnd(60, 340), life: rnd(1, 2), size: rnd(1.5, 3), al: 0.9 })); }, 300);
+    await wait(big ? 550 : 800);
+  } else { // dark: implozie (gaură neagră), apoi explozie
+    const t0 = performance.now(), dur = big ? 260 : 220;
+    await new Promise((res) => { const id = setInterval(() => { const kk = (performance.now() - t0) / dur;
+      for (let i = 0; i < 16 * k + 6; i++) { const a = rnd(0, 6.283), d = rnd(120, 360), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.85; add({ el, c: pickC(el), x: px, y: py, vx: (x - px) / 0.22, vy: (y - py) / 0.22, life: 0.22, size: rnd(3, 8), shrink: true, al: 0.9 }); }
+      add({ el, c: '#1a0630', x, y, shape: 'flash', size: 60 + kk * 110 * k + 40, life: 0.12, al: 0.9, el2: 1 }); kick(); if (kk >= 1) { clearInterval(id); res(); } }, 16); });
+    screenFlash('rgba(120,40,170,.95)', 600, big ? 0.55 : 0.3);
+    add({ el, c: '#ffffff', x, y, shape: 'flash', size: 120 * k + 40, life: 0.25, al: 0.7 }); add({ el, c: C[1], x, y, shape: 'ring', size: 30 + 30 * k, life: 0.9, al: 0.9 }); if (big) add({ el, c: C[2], x, y, shape: 'ring', size: 70, life: 1.2, al: 0.8 });
+    rain(120 * k + 20, () => { const a = rnd(0, 6.283), sp = rnd(160, 650 * k + 160); add({ el, c: pickC(el), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.6, 1.4), size: rnd(3, 9), shrink: true, al: 0.9 }); });
+    for (let i = 0; i < 8 * k + 2; i++) smokeP(x + rnd(-80, 80), y + rnd(-80, 80), rnd(60, 110));
+    await wait(big ? 500 : 800);
+  }
+}
+export async function wowImpact(el, variant, monEl, lvl, box) {
+  ensure();
+  const r = monEl.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, k = lvl >= 4 ? 1 : 0.55;
+  if (el !== 'fire') { await wowOther(el, monEl, r, x, y, lvl, k, box); return; }
+  if (variant === 'A' && lvl >= 4) {
+    // Nivel 4 (cartea 10): energia e trasă în monstru, apoi explozie uriașă în 3 unde, coloane de foc în jur, flash pe tot ecranul, foc care mai arde după.
+    const t0 = performance.now();
+    await new Promise((res) => {
+      const id = setInterval(() => {
+        const kk = (performance.now() - t0) / 240;
+        for (let i = 0; i < 14; i++) { const a = rnd(0, 6.283), d = rnd(180, 420), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.8;
+          add({ el: 'fire', c: pickC('fire'), x: px, y: py, vx: (x - px) / 0.24, vy: (y - py) / 0.24, life: 0.24, size: rnd(3, 8), shrink: true, al: 0.9 }); }
+        add({ el: 'fire', c: '#ffdf6b', x, y, shape: 'flash', size: 40 + kk * 120, life: 0.12, al: 0.7 });
+        kick(); if (kk >= 1) { clearInterval(id); res(); }
+      }, 16);
+    });
+    screenFlash('rgba(255,255,240,1)', 260, 0.8);
+    setTimeout(() => screenFlash('rgba(255,120,30,.95)', 900, 0.5), 120);
+    fireBurst(x, y, 1.5); hit(monEl); burn(monEl, 1800); shake(box, 7);
+    [0, 140, 300].forEach((d, i) => setTimeout(() => { add({ el: 'fire', c: i ? '#ff9a2e' : '#ffffff', x, y, shape: 'ring', size: 60 + i * 40, life: 1.1, al: 0.85 }); add({ el: 'fire', c: '#e5532b', x, y, shape: 'flash', size: 340 + i * 80, life: 0.8, al: 0.45 }); kick(); }, d));
+    for (let c = 0; c < 7; c++) setTimeout(() => {
+      const cxp = x + rnd(-1.5, 1.5) * r.width * 0.45, base = r.bottom + 10;
+      for (let i = 0; i < 40; i++) add({ el: 'fire', c: pickC('fire'), x: cxp + rnd(-14, 14), y: base - rnd(0, 20), vx: rnd(-30, 30), vy: -rnd(500, 1000), g: 400, life: rnd(0.5, 1.0), size: rnd(6, 14), shrink: true, al: 0.85 });
+      kick(); }, 150 + c * 70);
+    for (let i = 0; i < 60; i++) add({ el: 'rock', c: Math.random() < 0.5 ? '#4a1e10' : '#ff7a2a', x, y, vx: rnd(-560, 560), vy: rnd(-760, -240), g: 1100, life: rnd(0.8, 1.5), size: rnd(4, 10), shape: 'rock', rot: rnd(0, 6), vr: rnd(-12, 12), al: 0.95 });
+    const t1 = performance.now();
+    const id2 = setInterval(() => { for (let i = 0; i < 10; i++) add({ el: 'fire', c: pickC('fire'), x: x + rnd(-0.5, 0.5) * r.width, y: r.bottom - rnd(0, 60), vx: rnd(-25, 25), vy: rnd(-260, -100), life: rnd(0.5, 1.0), size: rnd(5, 11), shrink: true, al: 0.75 }); if (Math.random() < 0.3) smokeP(x + rnd(-0.4, 0.4) * r.width, r.top + rnd(0, r.height), rnd(50, 90)); kick(); if (performance.now() - t1 > 1400) clearInterval(id2); }, 30);
+    await wait(450); // restul (foc, fum) arde mai departe singur, fără să țină următoarea carte
+  } else if (variant === 'A') {
+    fireBurst(x, y, k); hit(monEl); burn(monEl, 900 * k + 300);
+    shake(box, 2); kick();
+    await wait(900);
+  } else if (variant === 'B') {
+    const t0 = performance.now(), dur = 520 + 380 * k;
+    add({ el: 'fire', c: '#ffffff', x, y: r.bottom - 10, shape: 'flash', size: 120 * k + 40, life: 0.4, al: 0.7 });
+    burn(monEl, dur + 400); hit(monEl); shake(box, lvl >= 4 ? 3 : 1);
+    if (lvl >= 4) screenFlash('rgba(255,110,30,.85)', 600, 0.35);
+    await new Promise((res) => {
+      const id = setInterval(() => {
+        const kk = (performance.now() - t0) / dur, w = r.width * (0.35 + 0.35 * k);
+        for (let i = 0; i < 26 * k + 6; i++) {
+          const ox = rnd(-0.5, 0.5) * w * (1 - Math.abs(Math.sin(kk * 3)) * 0.2);
+          add({ el: 'fire', c: pickC('fire'), x: x + ox, y: r.bottom + rnd(-10, 10), vx: -ox * 0.6, vy: -rnd(500, 820 + 250 * k), g: 200, life: rnd(0.45, 0.85), size: rnd(7, 15) * (1 - Math.abs(ox) / w), shrink: true, al: 0.8 });
+        }
+        if (Math.random() < 0.5) add({ el: 'fire', c: '#ffdf6b', x: x + rnd(-w / 2, w / 2), y: r.bottom, vx: rnd(-60, 60), vy: rnd(-900, -600), life: 0.5, size: 2, shape: 'streak' });
+        kick();
+        if (kk >= 1) { clearInterval(id); res(); }
+      }, 16);
+    });
+    fireBurst(x, r.top + 30, k * 0.6);
+    await wait(700);
+  } else {
+    const sx = x + 560, sy = y - 620, ms = 420, t0 = performance.now(), head = 18 + 14 * k;
+    await new Promise((res) => {
+      const id = setInterval(() => {
+        const kk = Math.min(1, (performance.now() - t0) / ms), e = kk * kk;
+        const px = sx + (x - sx) * e, py = sy + (y - sy) * e;
+        add({ el: 'fire', c: '#ffffff', x: px, y: py, shape: 'flash', size: head * 2.4, life: 0.08, al: 0.8 });
+        add({ el: 'fire', c: '#ff9a2e', x: px, y: py, shape: 'flash', size: head * 3.6, life: 0.14, al: 0.6 });
+        for (let i = 0; i < 10; i++) add({ el: 'fire', c: pickC('fire'), x: px + rnd(-head, head) * 0.6, y: py + rnd(-head, head) * 0.6, vx: rnd(60, 220), vy: rnd(-260, -80), g: -40, life: rnd(0.35, 0.8), size: rnd(5, 12), shrink: true, al: 0.85 });
+        smokeP(px + rnd(-8, 8), py + rnd(-8, 8), head * 1.6);
+        kick();
+        if (kk >= 1) { clearInterval(id); res(); }
+      }, 16);
+    });
+    fireBurst(x, y, k); hit(monEl); burn(monEl, 1200);
+    for (let i = 0; i < 26 * k; i++) add({ el: 'rock', c: Math.random() < 0.5 ? '#5e2a18' : '#ff7a2a', x, y, vx: rnd(-420, 420), vy: rnd(-620, -200), g: 1100, life: rnd(0.7, 1.2), size: rnd(4, 9), shape: 'rock', rot: rnd(0, 6), vr: rnd(-12, 12), al: 0.95 });
+    if (lvl >= 4) screenFlash('rgba(255,230,180,.95)', 360, 0.6);
+    shake(box, lvl >= 4 ? 5 : 3);
+    const t1 = performance.now();
+    const id2 = setInterval(() => { for (let i = 0; i < 6 * k + 2; i++) add({ el: 'fire', c: pickC('fire'), x: x + rnd(-0.4, 0.4) * r.width, y: r.bottom - rnd(0, 40), vy: rnd(-200, -90), vx: rnd(-20, 20), life: rnd(0.4, 0.8), size: rnd(3, 6), shrink: true, al: 0.7 }); kick(); if (performance.now() - t1 > 900) clearInterval(id2); }, 30);
+    await wait(1000);
+  }
+}
+
+// Text care apare lângă monstru când elementul e slab/tare: „Critical!" galben (×2) sau „Resistance" roșu (×½). Overlay fix, nu mută nimic.
+export function tagFx(monEl, text, color) {
+  if (!monEl) return;
+  const r = monEl.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.textContent = text;
+  d.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 130}px;top:${r.top + 34}px;width:260px;height:44px;line-height:44px;text-align:center;pointer-events:none;z-index:10000;font:900 34px Nunito,Georgia,sans-serif;letter-spacing:1px;color:${color};text-shadow:0 0 14px ${color},0 0 3px #000,0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000;opacity:0;transform:translateY(14px) scale(.6);transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .15s ease-out`;
+  document.body.appendChild(d);
+  requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = '1'; d.style.transform = 'translateY(0) scale(1)'; }));
+  setTimeout(() => { d.style.transition = 'transform .7s ease-in, opacity .7s ease-in'; d.style.opacity = '0'; d.style.transform = 'translateY(-34px) scale(1)'; }, 850);
+  setTimeout(() => d.remove(), 1650);
+}
+// cards: [{ el, cost, rect, mult }] în ordinea jucată. Se rezolvă după ultima lovitură.
 // SPD: 19 Dec, efectele de atac sunt cu 40% mai rapide (durata x0,6).
 const SPD = 0.6;
 // onHit(k) se cheamă când lovește cartea k; onBonus() după ultima carte (bonusul de dmg).
@@ -253,10 +433,18 @@ export async function attackFx(cards, monEl, onHit = null, onBonus = null) {
   for (const [k, c] of cards.entries()) {
     const lvl = Math.min(5, Math.max(0, c.cost));
     const from = { x: c.rect.left + c.rect.width / 2, y: c.rect.top };
+    const tier = lvl <= 1 ? 1 : lvl === 2 ? 2 : lvl <= 4 ? 3 : 4; // nivel 1: cărțile 0-3, 2: 4-5, 3: 6-9, 4: 10 (mana 0-1 / 2 / 3-4 / 5)
     if (c.el === 'light') await beam(to, lvl, SPD);
-        else await projectile(c.el, from, to, lvl, (700 + lvl * 60) * SPD);
+        else await projectile(c.el, from, to, tier === 1 ? 0 : lvl, (700 + lvl * 60) * (tier >= 4 ? 0.7 : 1) * SPD);
+    if (c.mult === 2) tagFx(monEl, 'Critical!', '#ffd84a'); else if (c.mult === 0.5) tagFx(monEl, 'Resistance', '#ff4a3a');
+    if (tier >= 3) {
+      if (onHit) onHit(k);
+      await wowImpact(c.el, 'A', monEl, tier, box);
+      await wait(120 * SPD);
+      continue;
+    }
     if (c.el === 'water' && lvl >= 4) wave(mr, 3);
-    impact(c.el, to.x, to.y, lvl);
+    impact(c.el, to.x, to.y, tier === 1 ? 0 : lvl, tier === 1 ? 0.5 : 1);
     hit(monEl);
     if (onHit) onHit(k);
     if (lvl >= 5) shake(box, 3); else if (lvl >= 3) shake(box, 1);
@@ -416,6 +604,30 @@ export function fireworksFx() {
 }
 
 // Recompensa apare din fum: câteva puffuri translucide în locul cărții (cartea face fade in).
+// Invers de „burn": cartea nu dispare în scântei, ci se formează din ele (ca la Hunt: Showdown). Doar opacity/filtru: nimic nu schimbă mărimea.
+export function formFx(el, elem, delay = 0) {
+  if (!el) return;
+  ensure();
+  const key = COLORS[elem] ? elem : 'fire';
+  el.style.opacity = '0'; el.style.filter = 'brightness(3) blur(7px)';
+  setTimeout(() => {
+    const r = el.getBoundingClientRect(), cxp = r.left + r.width / 2, cyp = r.top + r.height / 2;
+    el.style.transition = 'opacity .9s ease-in, filter 1s ease-out';
+    el.style.opacity = '1'; el.style.filter = 'none';
+    setTimeout(() => { el.style.transition = ''; el.style.opacity = ''; el.style.filter = ''; }, 1100);
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      const k = (performance.now() - t0) / 800;
+      for (let i = 0; i < 9; i++) {
+        const a = rnd(0, 6.283), d = rnd(90, 230) * (1 - k * 0.5), px = cxp + Math.cos(a) * d * 0.8, py = cyp + Math.sin(a) * d;
+        add({ el: key, c: pickC(key), x: px, y: py, vx: (cxp + rnd(-0.4, 0.4) * r.width - px) / 0.5, vy: (cyp + rnd(-0.4, 0.4) * r.height - py) / 0.5, life: 0.5, size: rnd(1.6, 4), shrink: true, al: 0.85 });
+      }
+      add({ el: key, c: COLORS[key][1], x: cxp, y: cyp, shape: 'flash', size: 70 + k * 90, life: 0.15, al: 0.3 });
+      kick();
+      if (k >= 1) { clearInterval(id); add({ el: key, c: '#ffffff', x: cxp, y: cyp, shape: 'flash', size: 150, life: 0.3, al: 0.55 }); add({ el: key, c: COLORS[key][0], x: cxp, y: cyp, shape: 'ring', size: 26, life: 0.6, al: 0.6 }); kick(); }
+    }, 30);
+  }, delay);
+}
 export function revealFx(el) {
   if (!el) return;
   ensure();

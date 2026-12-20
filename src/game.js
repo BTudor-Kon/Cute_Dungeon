@@ -5,7 +5,7 @@
 import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
-import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx } from './fx.js';
+import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx, formFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 
 const BASE_PET_SLOTS = 3;
@@ -1550,7 +1550,7 @@ function fight(m, bk = null) {
     stopCharge();
     if (HEADLESS) { draw(); return finish(); }
     // Efecte (src/fx.js): fiecare carte lovește monstrul, apoi se arată rezultatul.
-    const cards = [...playEl.querySelectorAll('[data-p]')].map((e) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect() }));
+    const cards = [...playEl.querySelectorAll('[data-p]')].map((e, k) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect(), mult: elementMult(e.dataset.el, m.el) }));
     document.querySelector('#modal-box .sf-btns button')?.setAttribute('disabled', '');
     draw();
     const willLose = total() < m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
@@ -1601,11 +1601,11 @@ function fight(m, bk = null) {
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
         mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
-          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
+          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" data-el="${c.el}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
           <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
         mon.querySelectorAll('.rw-card').forEach((e) => {
           e.querySelectorAll('[title]').forEach((t) => t.removeAttribute('title')); // tooltip-ul nativ vine abia după ~1 s
-          revealFx(e);
+          formFx(e.querySelector('.rw-in') || e, e.dataset.el, +e.dataset.k * 260);
           e.onclick = () => { const c = picks[+e.dataset.k]; back(c); T('spell_pick', { ...who(P), spell: sl(c), spell_el: c.el, slot: +e.dataset.k }); hideModal(); gainSpell(P, c, () => { render(); afterMove(); }); };
         });
         mon.querySelector('.rw-x').onclick = () => { back(null); T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el, none: true }); log('You took none of the 3 spells.'); hideModal(); render(); afterMove(); };
