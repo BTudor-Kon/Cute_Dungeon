@@ -1121,3 +1121,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-ic .ic-rock { width: 26.6px; height: 26.6px; }
 .ec-ic .ic-dark { width: 90%; height: 90%; }
 .sf-wheel .w-ic .ic-dark { width: 25.2px; height: 25.2px; }
+/* Light (soarele) cu 3% mai mare */
+.ec-ic.e-light.xs { font-size: 13.4px; } .ec-ic.e-light.sm { font-size: 15.5px; }
+.ec-ic.e-light.big { font-size: 33px; } .ec-ic.e-light.huge { font-size: 37.1px; }
+.sf-wheel .w-ic.e-light { font-size: 20.6px; }

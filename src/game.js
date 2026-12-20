@@ -1375,7 +1375,7 @@ function elementWheel(zone, monEl) {
     ['rock', 'fire', 10], ['air', 'grass', -10], ['light', 'dark', -14], ['dark', 'light', -14]];
   const defs = Object.keys(pos).map((el) => `<marker id="wa-${el}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${ELEMENTS[el].color}"/></marker>`).join('');
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
-      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic">${elIcon(el)}</div></foreignObject>
+      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
       <g class="w-nm"><rect x="-34" y="${r + 4}" width="68" height="20" rx="5"/><text y="${r + 18}" text-anchor="middle">${ELEMENTS[el].name}</text></g></g>`).join('');
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
     <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs>${defs}</defs>
@@ -1391,7 +1391,7 @@ function elementChart(zone, monEl, unlocked = zone, sel = monEl) {
   const open = ZONE_ELEMENTS[Math.max(zone, unlocked)];
   // Monstrul de acum se compară cu elementele zonei lui; un element ales cu clic, cu tot ce ai deschis.
   const els = sel === monEl ? ZONE_ELEMENTS[zone] : open;
-  const ic = (el, cls = '') => `<span class="ec-ic ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
+  const ic = (el, cls = '') => `<span class="ec-ic e-${el} ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
   const by = (d, m) => els.filter((a) => elementMult(a, d) === m);
   const line = (lab, cls, list) => `<div class="ec-line ${cls}"><span class="ec-lab">${lab}</span>${list.map((a) => ic(a, 'sm')).join('') || '<i>none</i>'}</div>`;
   // Toate cele 7 elemente: sus cele 3 din zona 1, jos Air/Rock (zona 2) și Light/Dark (zona 3).
