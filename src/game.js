@@ -675,7 +675,7 @@ function aroundCells(P) {
 function validCells(h, P = cp()) {
   const roads = handRoads(h);
   const tz = S.mode.free ? 0 : tileById(h.id).zone;
-  return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c) && zoneOf(r, c) >= tz).map(([r, c]) => key(r, c));
+  return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c) && (S.mode.free || zoneOf(r, c) >= tz)).map(([r, c]) => key(r, c));
 }
 
 // Placa nouă trebuie să aibă drum spre placa pe care stai (altfel nu e „pe drumul ei”).
