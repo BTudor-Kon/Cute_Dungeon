@@ -2034,7 +2034,7 @@ function renderBoard() {
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
             const spin = Date.now() - (S.spunAt || 0) < 250 ? ' spin' : '';
-            showTilePop(h, ok);
+            showTilePop(h, ok, !ok && !S.mode.free && tileById(h.id).zone > z);
             cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
@@ -2322,13 +2322,13 @@ function rotateSelected() {
 
 // Fereastra mică din dreapta sus: tile-ul de sub mouse, mai mare. Se rotește cu animație.
 let popAngle = 0, popRot = null, popId = null;
-function showTilePop(h, ok) {
+function showTilePop(h, ok, wrongZone = false) {
   const pop = $('tile-pop');
   if (popId !== h.id) { popId = h.id; popRot = h.rot; popAngle = h.rot * 90; }
   else if (popRot !== h.rot) { popAngle += ((h.rot - popRot + 4) % 4) * 90; popRot = h.rot; }
   pop.className = ok ? 'ok' : 'no';
-  pop.innerHTML = `<div class="tp-pic"><img src="assets/tiles/${h.id}.jpg" style="transform:rotate(${popAngle}deg)"></div>`
-    + '<div class="tp-h">Scroll or R to rotate</div>';
+  pop.innerHTML = `<div class="tp-pic${wrongZone ? ' wrong' : ''}"><img src="assets/tiles/${h.id}.jpg" style="transform:rotate(${popAngle}deg)"></div>`
+    + `<div class="tp-cap">${wrongZone ? '<div class="tp-t">Unmatching zone</div>' : '<div class="tp-h">Scroll or R to rotate</div>'}</div>`;
   const img = pop.querySelector('img');
   img.style.transition = 'none';
   img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 : 0)}deg)`;
