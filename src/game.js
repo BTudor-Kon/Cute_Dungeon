@@ -1344,7 +1344,7 @@ function tame(m, bk = null) {
 }
 
 // Iconița elementului în joc. Grass = o singură frunză (desen), restul emoji.
-const LEAF = '<svg class="ic-leaf" viewBox="0 0 24 24"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const LEAF = '<svg class="ic-leaf" viewBox="3.2 3.2 17.6 16.6"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
 // Rock = un bolovan desenat (contur maro închis, fețe în două nuanțe), se vede mai bine decât emoji-ul pe cercul alb.
 const ROCK = '<svg class="ic-rock" viewBox="0 0 24 24"><path d="M3 18 L5 9 L10 4.5 L17 5.5 L21 11 L20 18 L15 20.5 L7 20.5 Z" fill="#b59a76" stroke="#4a3520" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 4.5 L12 11 L5 9 M12 11 L21 11 M12 11 L15 20.5 M12 11 L7 20.5" fill="none" stroke="#4a3520" stroke-width="1.1" stroke-linejoin="round"/><path d="M10 4.5 L17 5.5 L21 11 L12 11 Z" fill="#d9c3a0"/><path d="M3 18 L5 9 L12 11 L7 20.5 Z" fill="#8c7352"/></svg>';
 // Air = trei linii de vânt (desen), ca să nu semene cu tornada emoji.
