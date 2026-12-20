@@ -1103,3 +1103,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-ic .ic-air { width: 28px; height: 28px; }
 /* Căsuța monstrului în Element chart: auriu cald, nu albastru închis (părea neagră) */
 .ec-pop.dark .ec-cell.mon { background: rgba(255, 211, 107, .22); border-color: #e8b64a; }
+
+/* Alegi o vrajă: pachetul tău apare jos (doar de văzut), hover-ul pe cele 3 cărți răspunde rapid */
+.rw3 .rw-card { transition: filter .04s; }

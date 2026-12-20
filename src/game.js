@@ -1591,13 +1591,18 @@ function fight(m, bk = null) {
         setButtons([]);
         const picks = [sp, drawSpell(m.zone), drawSpell(m.zone)];
         const back = (keep) => { picks.forEach((c) => { if (c !== keep) S.spellDecks[m.zone].unshift({ ...c }); }); };
+        // Jos apare pachetul tău întreg (toate vrăjile pe care le ai), ca să știi ce ai înainte să alegi (20 Dec).
+        { const ds = P.spells, dn = ds.length, dstep = Math.min(122, dn > 1 ? 760 / (dn - 1) : 0);
+          handEl.innerHTML = dn ? ds.map((c, k) => { const off = k - (dn - 1) / 2;
+            return spellCardHtml(c, 'big hc', m.el, '', `--x:${off * dstep}px;--r:${off * 4}deg;--y:${Math.abs(off) ** 2 * 5}px;z-index:${k + 1}`); }).join('') : ''; }
         const mon = document.querySelector('#modal-box .sf-mon');
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
         mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
-          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" title="${spellLabel(c)}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
+          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
           <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
         mon.querySelectorAll('.rw-card').forEach((e) => {
+          e.querySelectorAll('[title]').forEach((t) => t.removeAttribute('title')); // tooltip-ul nativ vine abia după ~1 s
           revealFx(e);
           e.onclick = () => { const c = picks[+e.dataset.k]; back(c); T('spell_pick', { ...who(P), spell: sl(c), spell_el: c.el, slot: +e.dataset.k }); hideModal(); gainSpell(P, c, () => { render(); afterMove(); }); };
         });
