@@ -1299,7 +1299,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box .sfight.choosing .sf-name, #modal-box .sfight.choosing .sf-stats, #modal-box .sfight.choosing .sf-goal, #modal-box .sfight.choosing .sf-mid, #modal-box .sfight.choosing .sf-info, #modal-box .sfight.choosing .result { filter: grayscale(1) brightness(.5); opacity: .6; pointer-events: none; }
 
 /* 21 Dec: la rândurile late (mai multe tipuri de zar) (i) de la jucător ieșea în afara ferestrei și era tăiat. Fereastra nu mai taie pe lateral
-   (mărimea ei rămâne fixă), iar rândul își echilibrează (i) cu un spațiu gol în stânga, ca să stea exact sub poză. */
+   (mărimea ei rămâne fixă). (i) atârnă în afara rândului, deci paranteza ( ... ) stă exact pe mijloc sub poză. */
 #modal-box { overflow-x: hidden; }
 #modal-box .fight { overflow: visible; }
-.frow::before { content: ''; flex: none; width: 8px; }
