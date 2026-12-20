@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Cards form from embers preview</title>
+<link rel="stylesheet" href="../../src/style.css">
+<style>
+  body { margin: 0; background: radial-gradient(ellipse at center, #3a2616 0%, #140b05 100%); width: 1280px; height: 800px; overflow: hidden; }
+  #row { position: absolute; left: 340px; top: 180px; width: 600px; height: 279px; display: flex; gap: 26px; }
+  .c { width: 186px; height: 279px; }
+  .c img { width: 186px; height: 279px; border-radius: 10px; display: block; }
+</style></head><body>
+<div id="row">
+  <div class="c" data-el="fire"><div class="in"><img src="../../assets/spells/fire_7.webp"></div></div>
+  <div class="c" data-el="water"><div class="in"><img src="../../assets/spells/water_5.webp"></div></div>
+  <div class="c" data-el="light"><div class="in"><img src="../../assets/spells/light_8.webp"></div></div>
+</div>
+<script type="module">
+import { formFx } from '../../src/fx.js';
+window.done = false;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => { await wait(500); document.querySelectorAll('.c').forEach((e, k) => formFx(e.querySelector('.in'), e.dataset.el, k * 260)); await wait(2600); window.done = true; })();
+</script></body></html>
