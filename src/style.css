@@ -871,7 +871,12 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box .result .res-l2 small { font-size: 13px; font-weight: normal; opacity: .85; }
 #modal-box .result .res-l2 .ic-die { flex: none; width: 20px; height: 20px; }
 /* Panou: rândurile Bonuses și Tamed monsters au înălțime fixă (gol sau plin, la fel), ca nimic să nu coboare când iei un monstru sau un bonus */
-#bonus-row .slot, #pet-row .slot { height: 80px; min-height: 0; overflow: hidden; }
+#bonus-row .slot, #pet-row .slot { height: 104px; min-height: 0; overflow: hidden; }
+/* Monștrii îmblânziți: fundal + contur după zonă (verde / albastru / mov), ca zarurile */
+#pet-row .slot.full.pz1 { border-color: #3fa23a; background: rgba(63, 162, 58, .22); box-shadow: 0 0 6px rgba(63, 162, 58, .55); }
+#pet-row .slot.full.pz2 { border-color: #2f7fd6; background: rgba(47, 127, 214, .22); box-shadow: 0 0 6px rgba(47, 127, 214, .55); }
+#pet-row .slot.full.pz3 { border-color: #a45cc4; background: rgba(164, 92, 196, .22); box-shadow: 0 0 6px rgba(164, 92, 196, .55); }
+#pet-row .slot .ic-die { width: 22px; height: 22px; }
 
 /* Cutia de ajutor (Drop tile / Back to start / Rotate): ea e mai înaltă ca textul să încapă pe 2 rânduri, cu 5px sus și jos */
 #help-slot { height: 128px; }

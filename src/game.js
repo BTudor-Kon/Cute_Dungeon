@@ -2133,13 +2133,13 @@ function renderPanel() {
   const pet = [1, 2, 3, 'gold'].map((t) => { const l = dice.filter((d) => d.kind === 'pet' && (d.tier || 1) === t); return l.length ? `<span class="die-chip pet t${t}">${l.length}x ${l[0].faces.join('')}</span>` : ''; }).filter(Boolean);
   $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
 
-  const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
-    items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
+  const slots = (cap, items, draw, cls) => Array.from({ length: cap }, (_, i) =>
+    items[i] ? `<div class="slot full${cls ? ' ' + cls(items[i]) : ''}"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
     `<span class="si">${BONUS[b.type].svg || BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
   document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
-    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 ${dieSvg('#fff', '#3a2210', TIER_STROKE[p.zone || 1])}`);
+    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 ${dieSvg('#fff', '#3a2210', TIER_STROKE[p.zone || 1])}`, (p) => 'pz' + (p.zone || 1));
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
   const sc = spellCap(P), sh = Math.min(P.spells.length, sc);
   $('spell-count').textContent = `${sh}/${sc}`;
