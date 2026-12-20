@@ -2093,11 +2093,13 @@ function renderBoard() {
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
             const spin = Date.now() - (S.spunAt || 0) < 250 ? ' spin' : '';
-            showTilePop(h, ok, !ok && !S.mode.free && tileById(h.id).zone > z);
+            const wz = !ok && !S.mode.free && tileById(h.id).zone > z;
+            showTilePop(h, ok, wz);
+            cell.classList.toggle('wrongz', wz); // hașura roșie și pe tile-ul de pe hartă
             cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
-          cell.onmouseleave = () => { if (S.hoverCell === k) { S.hoverCell = null; hideTilePop(); } cell.innerHTML = restore; };
+          cell.onmouseleave = () => { if (S.hoverCell === k) { S.hoverCell = null; hideTilePop(); } cell.classList.remove('wrongz'); cell.innerHTML = restore; };
           if (S.hoverCell === k) showGhost();
         }
         if (arrowSpots.has(k)) {
@@ -2354,16 +2356,22 @@ const STUCK_TIP_KEY = 'cd_stuck_tip_seen';
 function stuckTip(box) {
   if (HEADLESS || $('stuck-tip')) return;
   try { if (localStorage.getItem(STUCK_TIP_KEY)) return; localStorage.setItem(STUCK_TIP_KEY, '1'); } catch (e) { return; }
+  // 20 Dec: dacă inventarul e derulat și opțiunile nu se văd, întâi le aducem în ecran.
   requestAnimationFrame(() => {
+    const pan = $('panel');
+    const scrollable = pan && pan.scrollHeight > pan.clientHeight + 2;
+    { const b0 = box.getBoundingClientRect(), pb = pan.getBoundingClientRect(); if (b0.bottom > pb.bottom - 8) pan.scrollTop += b0.bottom - pb.bottom + 14; } // instant, fără animație
     const r = box.getBoundingClientRect();
     if (!r.width) return;
+    const off = scrollable || r.bottom > innerHeight - 4 || r.top < 0;
     const pad = 8;
     const tip = document.createElement('div');
     tip.id = 'stuck-tip';
     tip.innerHTML = `<div class="stt-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px"></div>
       <div class="stt-arrow" style="left:${r.left - pad - 190}px;top:${r.top + r.height / 2 - 30}px">
         <svg viewBox="0 0 170 60" width="170" height="60"><path d="M6 30 H140" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M122 10 L160 30 L122 50 Z" fill="#fff"/></svg></div>
-      <div class="stt-text" style="left:${r.left - pad - 330}px;top:${r.top + r.height / 2 - 120}px"><b>Stuck?</b> Your options are here:<br>drop a tile, go back to start or rotate the tile you stand on.<i>Click anywhere to continue</i></div>`;
+      <div class="stt-text" style="left:${r.left - pad - 330}px;top:${r.top + r.height / 2 - 120}px"><b>Stuck?</b> Your options are here:<br>drop a tile, go back to start or rotate the tile you stand on.<i>Click anywhere to continue</i></div>
+      <div class="stt-scroll${off ? '' : ' hid'}" style="left:${Math.round(r.left - pad - 150)}px"><b>Scroll down</b><svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 4 V30" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M8 22 L20 36 L32 22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
     tip.onclick = () => tip.remove();
     document.body.appendChild(tip);
   });

@@ -1267,3 +1267,17 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .tray .ember { animation-duration: .55s; animation-timing-function: cubic-bezier(.1, .7, .3, 1); }
 .tray .tray-total { transition: opacity .12s, transform .2s cubic-bezier(.2, 1.7, .4, 1); }
 .pick .cut-line polygon { fill: #b3121a; }
+
+/* 20 Dec: inventarul mai lat (5 vrăji pe un rând și cu bara de scroll din Windows); bara are loc rezervat, nimic nu sare. */
+#panel { width: 400px; scrollbar-gutter: stable; }
+/* tile pus pe zonă greșită: aceeași hașură roșie ca în fereastra din dreapta sus, și pe hartă */
+.cell.wrongz::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: repeating-linear-gradient(45deg, rgba(220, 40, 40, .55) 0 9px, rgba(0, 0, 0, 0) 9px 18px); box-shadow: inset 0 0 0 2px #ff6b6b; }
+/* tutorialul de „blocat”: săgeată „Scroll down” jos, dacă opțiunile încă nu se văd */
+#stuck-tip .stt-scroll { position: fixed; bottom: 14px; width: 140px; height: 70px; display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 16px; animation: sttDown 1s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .6)); }
+#stuck-tip .stt-scroll b { color: #ffe066; }
+#stuck-tip .stt-scroll.hid { visibility: hidden; }
+@keyframes sttDown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+#panel { padding-bottom: 22px; }
+#stuck-tip .stt-scroll { bottom: 12px; flex-direction: row; gap: 6px; width: 140px; height: 40px; justify-content: flex-end; }
+.cell.wrongz::after { background: repeating-linear-gradient(45deg, rgba(220, 40, 40, .6) 0 6%, rgba(0, 0, 0, 0) 6% 12%); }
