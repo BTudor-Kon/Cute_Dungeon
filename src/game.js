@@ -2121,7 +2121,7 @@ function renderPanel() {
   $('hero-class').textContent = `Class ${P.classKey} · ${P.gender}`;
   const ml = maxLives(P);
   $('lives').innerHTML = Array.from({ length: ml }, (_, i) =>
-    `<span title="${i < P.lives ? 'life' : 'lost'}">${i < P.lives ? '❤️' : '🖤'}</span>`).join('');
+    `<span class="ic-cell" title="${i < P.lives ? 'life' : 'lost'}">${i < P.lives ? '❤️' : '🖤'}</span>`).join('');
   const mp = movesPerTurn(P);
   $('moves').innerHTML = Array.from({ length: mp }, (_, i) =>
     `<span class="boot bolt ${i < P.movesLeft ? '' : 'used'}" title="${i < P.movesLeft ? 'energy left: place a tile' : 'used'}"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-12h-6.2z" fill="#9dff7a" stroke="#2f7a1e" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`).join('')
@@ -2129,17 +2129,21 @@ function renderPanel() {
 
   const dice = playerDice(P);
   const used = Math.min(dice.length, MAX_PLAYER_DICE), extra = dice.length - used;
-  const cls = groupDice(P.cls.dice).map((t) => `<span class="die-chip">${t}</span>`);
-  const pet = [1, 2, 3, 'gold'].map((t) => { const l = dice.filter((d) => d.kind === 'pet' && (d.tier || 1) === t); return l.length ? `<span class="die-chip pet t${t}">${l.length}x ${l[0].faces.join('')}</span>` : ''; }).filter(Boolean);
-  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice (${used})</b>${extra ? ` <span class="enum">+${extra} dice over 6 = fixed bonus</span>` : ''}<div class="dice-row">${cls.concat(pet).join('')}</div>`;
+  // Rândul Dice: cuvântul + iconița de zar cu (i); hover = fereastră cu zarurile (2x 211000) și Min / Max / Average.
+  const dg = playerGroups(P);
+  const dmin = dice.slice(0, MAX_PLAYER_DICE).reduce((a, d) => a + Math.min(...d.faces), 0), dmax = dice.slice(0, MAX_PLAYER_DICE).reduce((a, d) => a + Math.max(...d.faces), 0);
+  const davg = dice.slice(0, MAX_PLAYER_DICE).reduce((a, d) => a + d.faces.reduce((x, y) => x + y, 0) / d.faces.length, 0);
+  const dtip = `<span class="tip"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>${dg.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip, g.stroke)}<b>${g.n}x</b> <code>${g.faces.join('')}</code> <small>${g.label}</small></span>`).join('')}${extra ? `<span class="tl">+${extra} dice over 6 = fixed bonus</span>` : ''}
+    <span class="tl tot">Min <b>${dmin}</b> · Max <b>${dmax}</b> · Average <b>${davg.toFixed(1)}</b></span></span>`;
+  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice</b> <span class="dice-i"><b class="dn">${used}x</b>${dieSvg('#fff', '#3a2210')}<span class="info-i">i${dtip}</span></span>`;
 
-  const slots = (cap, items, draw) => Array.from({ length: cap }, (_, i) =>
-    items[i] ? `<div class="slot full"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
+  const slots = (cap, items, draw, cls) => Array.from({ length: cap }, (_, i) =>
+    items[i] ? `<div class="slot full${cls ? ' ' + cls(items[i]) : ''}"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
   $('bonus-row').innerHTML = slots(P.bonusCap, P.bonuses, (b) =>
     `<span class="si">${BONUS[b.type].svg || BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
   document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
-    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<br>+1 ${dieSvg('#fff', '#3a2210', TIER_STROKE[p.zone || 1])}`);
+    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<span class="pdie">1x ${dieSvg('#fff', '#3a2210', TIER_STROKE[p.zone || 1])}</span>`, (p) => 'pz' + (p.zone || 1));
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
   const sc = spellCap(P), sh = Math.min(P.spells.length, sc);
   $('spell-count').textContent = `${sh}/${sc}`;
