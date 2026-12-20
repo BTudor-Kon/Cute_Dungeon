@@ -1112,6 +1112,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-ic { line-height: 0; }
 .sf-wheel .w-ic .ic-dark { width: 28px; height: 28px; }
 /* Frunza: mai mare și centrată în cerc */
-.ec-ic .ic-leaf { width: 68%; height: 68%; display: block; }
-.ec-ic.xs .ic-leaf, .ec-ic.sm .ic-leaf { width: 76%; height: 76%; }
-.sf-wheel .w-ic .ic-leaf, .sf-wheel .w-ic .ic-leaf { width: 34px; height: 34px; }
+.ec-ic .ic-leaf { width: 48%; height: 48%; display: block; }
+.ec-ic.xs .ic-leaf, .ec-ic.sm .ic-leaf { width: 53%; height: 53%; }
+.sf-wheel .w-ic .ic-leaf { width: 24px; height: 24px; }
