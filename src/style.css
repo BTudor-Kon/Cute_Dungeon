@@ -826,6 +826,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-cell.pick:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
 .ec-cell.pick.sel { outline: 3px solid #ffd36b; outline-offset: -3px; }
 .ec-cell.lock { cursor: default; }
+/* .pick { width: max-content } (fereastra de drop) făcea celulele din Element chart înguste: păstrăm cei 130px fixi. */
+.ec-cell.pick { width: 130px; }
 
 /* Fereastra la hover pe un spell sau un tamed monster din panoul din dreapta (40% mai mică). Mărime fixă. */
 #hover-pop { position: fixed; z-index: 60; right: 378px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
