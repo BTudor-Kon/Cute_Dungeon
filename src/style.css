@@ -1071,3 +1071,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #pet-row .slot img { width: 57px; height: 57px; margin-top: 2px; }
 #pet-row .pdie { margin-top: 12px; }
 #dice-row .dn { font-size: 14px; }
+/* Mai joase: 72 x 108 */
+#bonus-row .slot, #pet-row .slot { height: 108px; padding-top: 3px; }
+#pet-row .slot img { margin-top: 0; }
+#pet-row .pdie { margin-top: 4px; }
