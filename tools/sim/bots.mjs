@@ -79,7 +79,13 @@ export function makeBot(kind = 'simple') {
           if (P.heroPos === `${br + 1},${bc}` && (!smart || this.bossReady(P, S))) { cd.bossFight(S.bossPos); return true; }
         }
         if (this.walk(G, S, P)) return true;
-        const best = this.bestPlacement(G, S, P);
+        let best = this.bestPlacement(G, S, P);
+        // Plăcile din zone mai mari nu merg pe zone mai mici (20 Dec): dacă nu încape nimic, încearcă mâna unei zone mai mici.
+        for (let z = P.handZone - 1; !best && z >= 1 && !S.mode.free; z--) {
+          const was = P.handZone; P.handZone = z; P.selected = 0; cd.fillHand(P);
+          best = this.bestPlacement(G, S, P);
+          if (!best) { P.handZone = was; P.selected = 0; }
+        }
         if (best) {
           P.selected = best.hi;
           P.hands[P.handZone][best.hi].rot = best.rot;

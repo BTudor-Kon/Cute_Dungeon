@@ -670,9 +670,12 @@ function aroundCells(P) {
   return [...out.values()].filter(([r, c]) => isFree(r, c));
 }
 
+// Regula (20 Dec): o placă din zona 2 sau 3 nu se pune pe o zonă mai mică (altfel se transforma singură în zona 1).
+// Doar în modurile cu zone fixe. O placă mai mică se poate pune pe o zonă mai mare (primește desenul zonei).
 function validCells(h, P = cp()) {
   const roads = handRoads(h);
-  return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c)).map(([r, c]) => key(r, c));
+  const tz = S.mode.free ? 0 : tileById(h.id).zone;
+  return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c) && zoneOf(r, c) >= tz).map(([r, c]) => key(r, c));
 }
 
 // Placa nouă trebuie să aibă drum spre placa pe care stai (altfel nu e „pe drumul ei”).
