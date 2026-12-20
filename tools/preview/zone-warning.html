@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../src/style.css">
+<style>
+ body { margin: 0; width: 1240px; height: 560px; background: #1b120b; font-family: Nunito, Georgia, sans-serif; color: #f3e6c8; overflow: hidden; }
+ .col { position: absolute; top: 70px; width: 290px; height: 470px; border: 1px solid #5a4126; border-radius: 12px; background: #2a1b10; }
+ .col h2 { position: absolute; left: 0; right: 0; top: -58px; margin: 0; height: 52px; text-align: center; font-size: 19px; line-height: 26px; color: #ffd36b; }
+ .pp { position: absolute !important; left: 70px !important; top: 16px !important; right: auto !important; }
+ #tile-pop .cap { height: 34px; margin-top: 4px; font-size: 12px; line-height: 17px; color: #d9c7a5; overflow: hidden; }
+ .hand-tile { position: absolute; left: 97px; top: 285px; }
+ .tabs { position: absolute; left: 20px; top: 250px; width: 250px; display: flex; gap: 6px; }
+ .tab { flex: 1; height: 26px; line-height: 26px; text-align: center; border-radius: 7px; background: #3a2a1a; font-size: 13px; color: #b9a583; }
+ .tab.on { background: #3b6fb6; color: #fff; }
+ .cell { position: absolute; left: 20px; top: 192px; width: 250px; height: 40px; line-height: 40px; text-align: center; font-size: 13px; color: #d9c7a5; }
+ /* A: hatch */
+ .hatch { position: relative; }
+ .hatch::after { content: ''; position: absolute; inset: 0; border-radius: 6px; background: repeating-linear-gradient(45deg, rgba(220,40,40,.55) 0 9px, rgba(0,0,0,0) 9px 18px); }
+ .xbadge { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #c22; border: 3px solid #fff; color: #fff; font: 900 28px/38px Nunito, sans-serif; text-align: center; z-index: 2; box-shadow: 0 0 10px #000; }
+ /* C: ribbon */
+ .grey img { filter: grayscale(.85) brightness(.6); }
+ .ribbon { position: absolute; left: -12px; right: -12px; top: 50%; height: 30px; margin-top: -15px; transform: rotate(-14deg); background: #b01e1e; color: #fff; font: 900 14px/30px Nunito, sans-serif; letter-spacing: 1.5px; text-align: center; border-top: 2px solid #ff8a8a; border-bottom: 2px solid #ff8a8a; z-index: 2; box-shadow: 0 2px 8px #000; }
+ .zb { position: absolute; right: 2px; top: 2px; min-width: 22px; height: 20px; line-height: 20px; padding: 0 5px; border-radius: 10px; background: #a45cc4; color: #fff; font: 800 12px/20px Nunito, sans-serif; z-index: 3; }
+ .redpic { border-color: #ff6b6b !important; box-shadow: 0 0 12px #ff6b6b !important; }
+ .tab.red { background: #8e2323; color: #fff; box-shadow: 0 0 0 2px #ff6b6b inset; }
+</style></head><body>
+<div class="col" style="left:10px"><h2>0. Acum<br><span style="font-size:14px;color:#d9c7a5">doar celulele roșii, nicio explicație</span></h2>
+ <div id="tile-pop" class="no pp"><div class="tp-pic"><img src="../../assets/tiles/6.4.jpg"></div><div class="cap"><div class="tp-h">Scroll or R to rotate</div></div></div>
+ <div class="tabs"><div class="tab">Zone 1</div><div class="tab">Zone 2</div><div class="tab on">Zone 3</div></div>
+ <div class="hand-tile selected"><div class="pic"><img src="../../assets/tiles/6.4.jpg"></div></div></div>
+
+<div class="col" style="left:315px"><h2>A. Hașură roșie + X<br><span style="font-size:14px;color:#d9c7a5">pe poza tile-ului, text jos</span></h2>
+ <div id="tile-pop" class="no pp"><div class="tp-pic hatch"><img src="../../assets/tiles/6.4.jpg"><span class="xbadge">✕</span></div><div class="cap"><div class="tp-t" style="margin-top:2px">Unmatching zone</div><div class="tp-h">Needs a Zone 3 spot</div></div></div>
+ <div class="tabs"><div class="tab">Zone 1</div><div class="tab">Zone 2</div><div class="tab on">Zone 3</div></div>
+ <div class="hand-tile selected"><div class="pic redpic"><img src="../../assets/tiles/6.4.jpg"></div></div></div>
+
+<div class="col" style="left:620px"><h2>B. Doar text, fără desen peste<br><span style="font-size:14px;color:#d9c7a5">roșu „Unmatching zone"</span></h2>
+ <div id="tile-pop" class="no pp"><div class="tp-pic"><img src="../../assets/tiles/6.4.jpg"></div><div class="cap"><div class="tp-t" style="margin-top:2px">Unmatching zone</div><div class="tp-h">Zone 3 ≠ Zone 2</div></div></div>
+ <div class="tabs"><div class="tab">Zone 1</div><div class="tab">Zone 2</div><div class="tab on">Zone 3</div></div>
+ <div class="hand-tile selected"><div class="pic"><img src="../../assets/tiles/6.4.jpg"></div></div></div>
+
+<div class="col" style="left:925px"><h2>C. Panglică + tile întunecat<br><span style="font-size:14px;color:#d9c7a5">și tile-ul din mână pe roșu</span></h2>
+ <div id="tile-pop" class="no pp"><div class="tp-pic grey" style="position:relative"><img src="../../assets/tiles/6.4.jpg"><span class="ribbon">WRONG ZONE</span></div><div class="cap"><div class="tp-t" style="margin-top:2px">Zone 3 ≠ Zone 2</div><div class="tp-h">Needs a Zone 3 spot</div></div></div>
+ <div class="tabs"><div class="tab">Zone 1</div><div class="tab">Zone 2</div><div class="tab on red">Zone 3</div></div>
+ <div class="hand-tile selected"><div class="pic redpic grey" style="position:relative"><img src="../../assets/tiles/6.4.jpg"><span class="zb">Z3</span></div></div></div>
+</body></html>

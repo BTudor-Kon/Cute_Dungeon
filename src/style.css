@@ -1130,3 +1130,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #modal-box .sf-mon .monster-img.burning, .monster-img.burning { animation: fxBurn .9s ease-out; }
 @keyframes fxBurn { 0% { filter: brightness(2.4) sepia(1) saturate(4) hue-rotate(-20deg); } 25% { filter: brightness(1.6) sepia(.8) saturate(3) hue-rotate(-15deg); } 50% { filter: brightness(1.9) sepia(.7) saturate(3) hue-rotate(-20deg); } 100% { filter: none; } }
 #modal-box .sf-mon .monster-img.burning.struck, .monster-img.burning.struck { animation: fxStruck .4s ease-out, fxBurn .9s ease-out; }
+
+/* 20 Dec: tile din zonă mai mare pe o zonă mai mică: hașură roșie pe poză + „Unmatching zone". Caseta de text are înălțime fixă, fereastra nu se mișcă. */
+#tile-pop .tp-pic { position: relative; }
+#tile-pop .tp-pic.wrong::after { content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; background: repeating-linear-gradient(45deg, rgba(220, 40, 40, .55) 0 9px, rgba(0, 0, 0, 0) 9px 18px); }
+#tile-pop .tp-cap { height: 22px; margin-top: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#tile-pop .tp-cap .tp-t, #tile-pop .tp-cap .tp-h { margin: 0; line-height: 20px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#tile-pop .tp-cap .tp-t { font-size: 13px; letter-spacing: 0; }
