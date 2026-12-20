@@ -1106,3 +1106,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 
 /* Alegi o vrajă: pachetul tău apare jos (doar de văzut), hover-ul pe cele 3 cărți răspunde rapid */
 .rw3 .rw-card { transition: filter .04s; }
+/* Dark: orb desenat, centrat în cerc */
+.ic-dark { width: 1em; height: 1em; vertical-align: -0.1em; display: block; }
+.ec-ic .ic-dark { width: 100%; height: 100%; }
+.ec-ic { line-height: 0; }
+.sf-wheel .w-ic .ic-dark { width: 28px; height: 28px; }
