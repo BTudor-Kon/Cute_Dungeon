@@ -1293,3 +1293,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #music-box:hover #music-bar, #music-box:focus-within #music-bar { opacity: 1; pointer-events: auto; }
 #music-range { flex: none; width: 90px; accent-color: #ffd36b; cursor: pointer; }
 #music-pct { flex: none; width: 36px; font-size: 13px; color: #fff4dc; text-align: right; }
+
+/* Alegi 1 din 3 cărți (20 Dec): tot ce e în jurul cărților noi (rândul de joc, mâna, textele) devine gri și mai întunecat, ca să nu încurce. */
+#modal-box .sfight .sf-name, #modal-box .sfight .sf-stats, #modal-box .sfight .sf-goal, #modal-box .sfight .sf-mid, #modal-box .sfight .sf-info, #modal-box .sfight .result { transition: filter .5s, opacity .5s; }
+#modal-box .sfight.choosing .sf-name, #modal-box .sfight.choosing .sf-stats, #modal-box .sfight.choosing .sf-goal, #modal-box .sfight.choosing .sf-mid, #modal-box .sfight.choosing .sf-info, #modal-box .sfight.choosing .result { filter: grayscale(1) brightness(.5); opacity: .6; pointer-events: none; }
