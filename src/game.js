@@ -1350,7 +1350,7 @@ const ROCK = '<svg class="ic-rock" viewBox="0 0 24 24"><path d="M3 18 L5 9 L10 4
 // Air = trei linii de vânt (desen), ca să nu semene cu tornada emoji.
 const AIR = '<svg class="ic-air" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M3 8.5 H14 a3 3 0 1 0 -3 -3" stroke="#3f8fb5" stroke-width="2.2"/><path d="M3 13 H18 a3.2 3.2 0 1 1 -3.2 3.2" stroke="#6bb6d6" stroke-width="2.2"/><path d="M3 17.5 H9 a2.6 2.6 0 1 1 -2.6 2.6" stroke="#9ed3e8" stroke-width="2.2"/></svg>';
 // Dark = orb întunecat desenat, exact în centru (emoji-ul 🌑 stătea puțin într-o parte).
-const DARK = '<svg class="ic-dark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#26242e" stroke="#7d788c" stroke-width="1.4"/><path d="M12 5.5 a6.5 6.5 0 1 0 6.5 6.5 a5 5 0 1 1 -6.5 -6.5 Z" fill="#4a4757"/><circle cx="9" cy="9" r="1.3" fill="#c2bfd0" opacity=".8"/></svg>';
+const DARK = '<svg class="ic-dark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#26242e" stroke="#7d788c" stroke-width="1.4"/><path d="M12 5.5 a6.5 6.5 0 1 0 6.5 6.5 a5 5 0 1 1 -6.5 -6.5 Z" fill="#8a68c4"/><circle cx="9" cy="9" r="1.3" fill="#d9c9f2" opacity=".8"/></svg>';
 const elIcon = (el) => (el === 'grass' ? LEAF : el === 'rock' ? ROCK : el === 'air' ? AIR : el === 'dark' ? DARK : ELEMENTS[el].icon);
 
 // Cercul cu elemente din dreapta monstrului: săgeata arată cine face 2x dmg cui.
