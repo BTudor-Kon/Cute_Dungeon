@@ -1347,7 +1347,9 @@ function tame(m, bk = null) {
 const LEAF = '<svg class="ic-leaf" viewBox="0 0 24 24"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
 // Rock = un bolovan desenat (contur maro închis, fețe în două nuanțe), se vede mai bine decât emoji-ul pe cercul alb.
 const ROCK = '<svg class="ic-rock" viewBox="0 0 24 24"><path d="M3 18 L5 9 L10 4.5 L17 5.5 L21 11 L20 18 L15 20.5 L7 20.5 Z" fill="#b59a76" stroke="#4a3520" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 4.5 L12 11 L5 9 M12 11 L21 11 M12 11 L15 20.5 M12 11 L7 20.5" fill="none" stroke="#4a3520" stroke-width="1.1" stroke-linejoin="round"/><path d="M10 4.5 L17 5.5 L21 11 L12 11 Z" fill="#d9c3a0"/><path d="M3 18 L5 9 L12 11 L7 20.5 Z" fill="#8c7352"/></svg>';
-const elIcon = (el) => (el === 'grass' ? LEAF : el === 'rock' ? ROCK : ELEMENTS[el].icon);
+// Air = trei linii de vânt (desen), ca să nu semene cu tornada emoji.
+const AIR = '<svg class="ic-air" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M3 8.5 H14 a3 3 0 1 0 -3 -3" stroke="#3f8fb5" stroke-width="2.2"/><path d="M3 13 H18 a3.2 3.2 0 1 1 -3.2 3.2" stroke="#6bb6d6" stroke-width="2.2"/><path d="M3 17.5 H9 a2.6 2.6 0 1 1 -2.6 2.6" stroke="#9ed3e8" stroke-width="2.2"/></svg>';
+const elIcon = (el) => (el === 'grass' ? LEAF : el === 'rock' ? ROCK : el === 'air' ? AIR : ELEMENTS[el].icon);
 
 // Cercul cu elemente din dreapta monstrului: săgeata arată cine face 2x dmg cui.
 // Zona 1: 3 elemente, zona 2: 5, zona 3: aceleași 5 + Light și Dark separat, jos. Elementul monstrului e încercuit.
