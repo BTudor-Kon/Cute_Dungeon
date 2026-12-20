@@ -1039,3 +1039,30 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .pchip .ptro { position: absolute; top: -4px; right: -2px; font-size: 16px; filter: drop-shadow(0 1px 2px #000); }
 /* Rândul de zaruri din panou: o singură linie, înălțime fixă (până la 5 tipuri). */
 #dice-row .dice-row { flex-wrap: nowrap; height: 18px; overflow: hidden; }
+
+/* ---- Panel: aliniere + Dice cu (i) + Tamed + spells mai mari ---- */
+/* Inimile și fulgerele: aceeași celulă fixă, ca să stea pe aceeași linie verticală și orizontală */
+#hero-info #lives, #hero-info #moves { display: flex; align-items: center; gap: 2px; letter-spacing: 0; font-size: 16px; }
+#hero-info .ic-cell, #hero-info .boot.bolt { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; line-height: 1; }
+#hero-info .boot.bolt svg { vertical-align: baseline; }
+#hero-info #moves .enum { margin-left: 6px; }
+/* Dice: cuvânt + zar cu (i); fereastra se deschide dedesubt */
+#dice-row { display: flex; align-items: center; gap: 6px; height: 24px; }
+#dice-row .steps-stat { order: 3; margin-left: auto; float: none; }
+#dice-row .dice-i { display: inline-flex; align-items: center; gap: 4px; }
+#dice-row .dice-i .ic-die { width: 18px; height: 18px; }
+#dice-row .info-i .tip { bottom: auto; top: 26px; left: -70px; transform: none; width: 270px; }
+#dice-row .info-i .tip small { opacity: .75; }
+/* Tamed: „1x” și zarul pe aceeași linie */
+#pet-row .pdie { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; height: 22px; font-weight: bold; font-size: 13px; }
+#pet-row .slot .ic-die { width: 20px; height: 20px; flex: none; }
+/* Spells: cărți cu 40% mai mari (36x54 -> 50x76) */
+#spell-row .slot.spell-card { width: 50px; height: 76px; border-radius: 7px; }
+#spell-row .scard.mini { width: 50px; height: 76px; border-radius: 7px; }
+#spell-row .scard.mini .sc-el { font-size: 21px; margin-top: 8px; }
+#spell-row .scard.mini .sc-dmg { font-size: 19px; }
+#spell-row .scard.mini .sc-mana { width: 18px; height: 18px; font-size: 12px; line-height: 18px; left: 2px; top: 2px; }
+/* Titlul zonei stă exact peste tile-ul lui: tab-urile au lățimea și spațiul tile-urilor */
+#zone-tabs { gap: 10px; width: 308px; }
+.ztab { flex: none; width: 96px; }
+#bonus-row .slot { height: 80px; }
