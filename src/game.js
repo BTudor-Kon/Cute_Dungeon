@@ -2135,7 +2135,7 @@ function renderPanel() {
   const davg = dice.slice(0, MAX_PLAYER_DICE).reduce((a, d) => a + d.faces.reduce((x, y) => x + y, 0) / d.faces.length, 0);
   const dtip = `<span class="tip"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>${dg.map((g) => `<span class="tl">${dieSvg(g.fill, g.pip, g.stroke)}<b>${g.n}x</b> <code>${g.faces.join('')}</code> <small>${g.label}</small></span>`).join('')}${extra ? `<span class="tl">+${extra} dice over 6 = fixed bonus</span>` : ''}
     <span class="tl tot">Min <b>${dmin}</b> · Max <b>${dmax}</b> · Average <b>${davg.toFixed(1)}</b></span></span>`;
-  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice</b> <span class="dice-i">${dieSvg('#fff', '#3a2210')}<span class="info-i">i${dtip}</span></span> <span class="enum">(${used})</span>`;
+  $('dice-row').innerHTML = `<span class="steps-stat" title="Each turn you can first walk up to ${stepsPerTurn(P)} tiles along connected roads">👣 Steps <b>${stepsPerTurn(P)}</b></span><b>Dice</b> <span class="dice-i"><b class="dn">${used}x</b>${dieSvg('#fff', '#3a2210')}<span class="info-i">i${dtip}</span></span>`;
 
   const slots = (cap, items, draw, cls) => Array.from({ length: cap }, (_, i) =>
     items[i] ? `<div class="slot full${cls ? ' ' + cls(items[i]) : ''}"${items[i].rar ? ` style="border-color:${RARITY[items[i].rar].color};box-shadow:0 0 8px ${RARITY[items[i].rar].color}"` : ''}>${draw(items[i])}</div>` : '<div class="slot empty">empty</div>').join('');
