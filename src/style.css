@@ -1115,3 +1115,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-ic .ic-leaf { width: 48%; height: 48%; display: block; }
 .ec-ic.xs .ic-leaf, .ec-ic.sm .ic-leaf { width: 53%; height: 53%; }
 .sf-wheel .w-ic .ic-leaf { width: 24px; height: 24px; }
+/* Rock -5%, Dark -10% */
+.ec-ic .ic-rock { width: 70%; height: 70%; }
+.ec-ic.xs .ic-rock, .ec-ic.sm .ic-rock { width: 78%; height: 78%; }
+.sf-wheel .w-ic .ic-rock { width: 26.6px; height: 26.6px; }
+.ec-ic .ic-dark { width: 90%; height: 90%; }
+.sf-wheel .w-ic .ic-dark { width: 25.2px; height: 25.2px; }
