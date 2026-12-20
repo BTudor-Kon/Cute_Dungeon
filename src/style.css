@@ -1266,3 +1266,4 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 }
 .tray .ember { animation-duration: .55s; animation-timing-function: cubic-bezier(.1, .7, .3, 1); }
 .tray .tray-total { transition: opacity .12s, transform .2s cubic-bezier(.2, 1.7, .4, 1); }
+.pick .cut-line polygon { fill: #b3121a; }

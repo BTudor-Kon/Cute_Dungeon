@@ -973,7 +973,7 @@ const petCardHtml = (p) => `<div class="pcard" style="--ec:${ZONE_GLOW[p.zone ||
 const CUT = [[100, 14], [0, 86]];
 const CUT_TOP = 'polygon(0% 0%, 100% 0%, 100% 14%, 0% 86%)';
 const CUT_BOT = 'polygon(100% 14%, 100% 100%, 0% 100%, 0% 86%)';
-const CUT_SVG = '<svg class="cut-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="106,9.8 51.1,51.4 -6,90.2 48.9,48.6"/></svg>';
+const CUT_SVG = '<svg class="cut-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="106,9.8 50.5,50.65 -6,90.2 49.5,49.35"/></svg>';
 function askDrop(title, kind, olds, newHtml, done) {
   const word = kind === 'spell' ? 'spell' : 'monster';
   showModal(`<div class="drop-box ${kind}"><h2>${title}</h2>
@@ -1099,7 +1099,7 @@ function rollRow(who, roll, cls) {
 }
 
 // Aruncă zarurile: zarurile de lângă monstru și erou se rostogolesc (fără să tremure ecranul), apoi done(player, monster).
-// Efectul de aruncare (20 Dec, în probă: A sau B, utilizatorul alege din poze).
+// Efectul de aruncare (20 Dec). Utilizatorul a ales B; A rămâne doar ca variantă de test (__cd.setDiceFx('a')).
 // A: zarurile se rostogolesc în coloanele de lângă poze (fețe cu puncte, fără cifre), apoi aterizează pe rând și apare cifra.
 // B: VS mare, câte un cerc („masa”) de fiecare parte; zarurile se aruncă în cerc, apoi ard și dispar și apare totalul.
 const DICE_FX = { mode: 'b' };
