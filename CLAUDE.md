@@ -7,3 +7,8 @@
 - Text that does not fit is cut with "…" and never makes the box grow.
 - A row that only shows sometimes keeps its space, invisible, when it is hidden.
 - Always check by comparing two states side by side (for example before and after): they must be the same size, to the pixel.
+
+## Pull requests: Claude never merges
+- Claude (any session, any thread) NEVER merges a pull request, never pushes to main and never changes branch protection.
+- Claude opens the PR and sends the link. The owner always merges it himself on GitHub.
+- Words like "merge", "da merge" or "ok merge" from the owner mean HE will merge. They are never a request for Claude to merge.
