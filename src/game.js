@@ -1549,7 +1549,7 @@ function fight(m, bk = null) {
   // mâna jos, ieșită pe jumătate din ecran (hover o ridică).
   $('modal-box').classList.add('wide');
   $('modal-box').innerHTML = `<div class="sfight">
-    <h2>${ZONE_ICON[m.zone]} Zone ${m.zone}</h2>
+    <h2><span class="sf-zi">${ZONE_ICON[m.zone]}</span>Zone ${m.zone}</h2>
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
       <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
