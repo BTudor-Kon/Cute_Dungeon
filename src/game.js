@@ -1659,6 +1659,7 @@ function fight(m, bk = null) {
         { const ds = P.spells, dn = ds.length, dstep = Math.min(122, dn > 1 ? 760 / (dn - 1) : 0);
           handEl.innerHTML = dn ? ds.map((c, k) => { const off = k - (dn - 1) / 2;
             return spellCardHtml(c, 'big hc', m.el, '', `--x:${off * dstep}px;--r:${off * 4}deg;--y:${Math.abs(off) ** 2 * 5}px;z-index:${k + 1}`); }).join('') : ''; }
+        document.querySelector('#modal-box .sfight')?.classList.add('choosing'); // restul ferestrei devine gri și întunecat
         const mon = document.querySelector('#modal-box .sf-mon');
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
