@@ -973,7 +973,7 @@ const petCardHtml = (p) => `<div class="pcard" style="--ec:${ZONE_GLOW[p.zone ||
 const CUT = [[100, 14], [0, 86]];
 const CUT_TOP = 'polygon(0% 0%, 100% 0%, 100% 14%, 0% 86%)';
 const CUT_BOT = 'polygon(100% 14%, 100% 100%, 0% 100%, 0% 86%)';
-const CUT_SVG = '<svg class="cut-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="106" y1="9.8" x2="-6" y2="90.2"/></svg>';
+const CUT_SVG = '<svg class="cut-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="106,9.8 51.1,51.4 -6,90.2 48.9,48.6"/></svg>';
 function askDrop(title, kind, olds, newHtml, done) {
   const word = kind === 'spell' ? 'spell' : 'monster';
   showModal(`<div class="drop-box ${kind}"><h2>${title}</h2>
@@ -1155,14 +1155,16 @@ function animateRoll(zone, monster, done) {
   const embers = (tray) => tray.querySelectorAll('.die.xs').forEach((d) => {
     const x = parseFloat(d.style.getPropertyValue('--x')) || 0, y = parseFloat(d.style.getPropertyValue('--y')) || 0;
     for (let i = 0; i < 14; i++) {
+      // ca o artificie: din zar în toate direcțiile
+      const a = Math.random() * Math.PI * 2, dist = 26 + Math.random() * 30;
       const e = document.createElement('i');
       e.className = 'ember';
-      e.style.cssText = `--sx:${(x + Math.random() * 16 - 8).toFixed(1)}px;--sy:${(y + Math.random() * 16 - 8).toFixed(1)}px;--tx:${(Math.random() * 40 - 20).toFixed(1)}px;--ty:${(-24 - Math.random() * 34).toFixed(1)}px;--s:${(3 + Math.random() * 4).toFixed(1)}px;--d:${(Math.random() * 0.12).toFixed(2)}s`;
+      e.style.cssText = `--sx:${x.toFixed(1)}px;--sy:${y.toFixed(1)}px;--tx:${(Math.cos(a) * dist).toFixed(1)}px;--ty:${(Math.sin(a) * dist).toFixed(1)}px;--s:${(3 + Math.random() * 4).toFixed(1)}px;--d:${(Math.random() * 0.06).toFixed(2)}s`;
       tray.appendChild(e);
     }
   });
   setTimeout(() => { [tm, tp].forEach((t) => { embers(t); t.classList.add('burn'); }); }, 950);
-  setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('show')); }, 1350);
+  setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('show')); }, 1130);
   setTimeout(() => {
     sm.innerHTML = m.dice.map((d) => `<div class="die sm monster">${d.value}</div>`).join('') + fixedChip(m);
     sp.innerHTML = p.dice.map((d) => `<div class="die sm ${dieCls(d, '')}">${d.value}</div>`).join('') + fixedChip(p);
