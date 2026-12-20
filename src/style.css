@@ -1085,3 +1085,14 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #spell-row .scard.mini .sc-el { font-size: 24px; }
 #spell-row .scard.mini .sc-dmg { font-size: 22px; }
 #spell-row .scard.mini .sc-mana { width: 21px; height: 21px; font-size: 13px; line-height: 21px; }
+
+/* Rock: bolovan desenat, mai vizibil; roata: numele elementului la hover */
+.ic-rock { width: 1em; height: 1em; vertical-align: -0.1em; display: block; }
+.ec-ic .ic-rock { width: 74%; height: 74%; }
+.ec-ic.xs .ic-rock, .ec-ic.sm .ic-rock { width: 82%; height: 82%; }
+.sf-wheel .w-ic .ic-rock { width: 28px; height: 28px; }
+.sf-wheel .w-nm { display: none; pointer-events: none; }
+.sf-wheel .w-n:hover .w-nm { display: block; }
+.sf-wheel .w-n { cursor: help; }
+.sf-wheel .w-nm rect { fill: rgba(30, 18, 9, .92); stroke: var(--ec); stroke-width: 1.5; }
+.sf-wheel .w-nm text { fill: #fff4dc; font: bold 13px sans-serif; }
