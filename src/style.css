@@ -1103,3 +1103,25 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-ic .ic-air { width: 28px; height: 28px; }
 /* Căsuța monstrului în Element chart: auriu cald, nu albastru închis (părea neagră) */
 .ec-pop.dark .ec-cell.mon { background: rgba(255, 211, 107, .22); border-color: #e8b64a; }
+
+/* Alegi o vrajă: pachetul tău apare jos (doar de văzut), hover-ul pe cele 3 cărți răspunde rapid */
+.rw3 .rw-card { transition: filter .04s; }
+/* Dark: orb desenat, centrat în cerc */
+.ic-dark { width: 1em; height: 1em; vertical-align: -0.1em; display: block; }
+.ec-ic .ic-dark { width: 100%; height: 100%; }
+.ec-ic { line-height: 0; }
+.sf-wheel .w-ic .ic-dark { width: 28px; height: 28px; }
+/* Frunza: mai mare și centrată în cerc */
+.ec-ic .ic-leaf { width: 48%; height: 48%; display: block; }
+.ec-ic.xs .ic-leaf, .ec-ic.sm .ic-leaf { width: 53%; height: 53%; }
+.sf-wheel .w-ic .ic-leaf { width: 24px; height: 24px; }
+/* Rock -5%, Dark -10% */
+.ec-ic .ic-rock { width: 70%; height: 70%; }
+.ec-ic.xs .ic-rock, .ec-ic.sm .ic-rock { width: 78%; height: 78%; }
+.sf-wheel .w-ic .ic-rock { width: 26.6px; height: 26.6px; }
+.ec-ic .ic-dark { width: 90%; height: 90%; }
+.sf-wheel .w-ic .ic-dark { width: 25.2px; height: 25.2px; }
+/* Light (soarele) cu 3% mai mare */
+.ec-ic.e-light.xs { font-size: 13.4px; } .ec-ic.e-light.sm { font-size: 15.5px; }
+.ec-ic.e-light.big { font-size: 33px; } .ec-ic.e-light.huge { font-size: 37.1px; }
+.sf-wheel .w-ic.e-light { font-size: 20.6px; }

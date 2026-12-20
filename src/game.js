@@ -1344,12 +1344,14 @@ function tame(m, bk = null) {
 }
 
 // Iconița elementului în joc. Grass = o singură frunză (desen), restul emoji.
-const LEAF = '<svg class="ic-leaf" viewBox="0 0 24 24"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const LEAF = '<svg class="ic-leaf" viewBox="3.2 3.2 17.6 16.6"><path d="M5 19 C4 10 10 4 20 4 C20 13 14 19 5 19 Z" fill="#4caf3f" stroke="#2c6e25" stroke-width="1.4"/><path d="M5 19 L15 9" stroke="#2c6e25" stroke-width="1.4" stroke-linecap="round"/></svg>';
 // Rock = un bolovan desenat (contur maro închis, fețe în două nuanțe), se vede mai bine decât emoji-ul pe cercul alb.
-const ROCK = '<svg class="ic-rock" viewBox="0 0 24 24"><path d="M3 18 L5 9 L10 4.5 L17 5.5 L21 11 L20 18 L15 20.5 L7 20.5 Z" fill="#b59a76" stroke="#4a3520" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 4.5 L12 11 L5 9 M12 11 L21 11 M12 11 L15 20.5 M12 11 L7 20.5" fill="none" stroke="#4a3520" stroke-width="1.1" stroke-linejoin="round"/><path d="M10 4.5 L17 5.5 L21 11 L12 11 Z" fill="#d9c3a0"/><path d="M3 18 L5 9 L12 11 L7 20.5 Z" fill="#8c7352"/></svg>';
+const ROCK = '<svg class="ic-rock" viewBox="0 0 24 24"><defs><linearGradient id="rk-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8780"/><stop offset="1" stop-color="#58666e"/></linearGradient><linearGradient id="rk-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7b7a6"/><stop offset="1" stop-color="#a29488"/></linearGradient><linearGradient id="rk-d" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d857f"/><stop offset="1" stop-color="#4f5d66"/></linearGradient></defs><path d="M3.5 8.5 L8 5 L12 2.3 L15.8 1.8 L21 10 L22.2 15 L21.6 19.5 L15 23 L5 21.5 L1.5 15 Z" fill="#948b85" stroke="#948b85" stroke-width=".8" stroke-linejoin="round"/><path d="M8 5 L12 2.3 L15.8 1.8 L13 4.5 L9.5 6 Z" fill="url(#rk-s)"/><path d="M13 3.8 L15.8 1.8 L21 10 L19.6 10.6 L17.2 12.8 L13 7.8 Z" fill="url(#rk-b)"/><path d="M5.2 10 L11.8 9.2 L11.8 15.8 L9.5 18 L6 13.8 Z" fill="url(#rk-s)"/><path d="M12.6 15 L17 14.2 L22 12.6 L22.2 15.2 L17.2 18.6 L15 17.2 Z" fill="url(#rk-b)"/><path d="M1.5 15 L5.5 12.5 L9.5 18 L11.2 22.2 L5 21.5 Z" fill="url(#rk-d)"/><path d="M15 17.2 L17.2 18.6 L22.2 15.2 L21.6 19.5 L15 23 L11.5 22.2 L12.4 17 Z" fill="url(#rk-d)"/></svg>';
 // Air = trei linii de vânt (desen), ca să nu semene cu tornada emoji.
 const AIR = '<svg class="ic-air" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M3 8.5 H14 a3 3 0 1 0 -3 -3" stroke="#3f8fb5" stroke-width="2.2"/><path d="M3 13 H18 a3.2 3.2 0 1 1 -3.2 3.2" stroke="#6bb6d6" stroke-width="2.2"/><path d="M3 17.5 H9 a2.6 2.6 0 1 1 -2.6 2.6" stroke="#9ed3e8" stroke-width="2.2"/></svg>';
-const elIcon = (el) => (el === 'grass' ? LEAF : el === 'rock' ? ROCK : el === 'air' ? AIR : ELEMENTS[el].icon);
+// Dark = orb întunecat desenat, exact în centru (emoji-ul 🌑 stătea puțin într-o parte).
+const DARK = '<svg class="ic-dark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#26242e" stroke="#7d788c" stroke-width="1.4"/><path d="M12 5.5 a6.5 6.5 0 1 0 6.5 6.5 a5 5 0 1 1 -6.5 -6.5 Z" fill="#8a68c4"/></svg>';
+const elIcon = (el) => (el === 'grass' ? LEAF : el === 'rock' ? ROCK : el === 'air' ? AIR : el === 'dark' ? DARK : ELEMENTS[el].icon);
 
 // Cercul cu elemente din dreapta monstrului: săgeata arată cine face 2x dmg cui.
 // Zona 1: 3 elemente, zona 2: 5, zona 3: aceleași 5 + Light și Dark separat, jos. Elementul monstrului e încercuit.
@@ -1373,7 +1375,7 @@ function elementWheel(zone, monEl) {
     ['rock', 'fire', 10], ['air', 'grass', -10], ['light', 'dark', -14], ['dark', 'light', -14]];
   const defs = Object.keys(pos).map((el) => `<marker id="wa-${el}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${ELEMENTS[el].color}"/></marker>`).join('');
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
-      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic">${elIcon(el)}</div></foreignObject>
+      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
       <g class="w-nm"><rect x="-34" y="${r + 4}" width="68" height="20" rx="5"/><text y="${r + 18}" text-anchor="middle">${ELEMENTS[el].name}</text></g></g>`).join('');
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
     <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs>${defs}</defs>
@@ -1389,7 +1391,7 @@ function elementChart(zone, monEl, unlocked = zone, sel = monEl) {
   const open = ZONE_ELEMENTS[Math.max(zone, unlocked)];
   // Monstrul de acum se compară cu elementele zonei lui; un element ales cu clic, cu tot ce ai deschis.
   const els = sel === monEl ? ZONE_ELEMENTS[zone] : open;
-  const ic = (el, cls = '') => `<span class="ec-ic ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
+  const ic = (el, cls = '') => `<span class="ec-ic e-${el} ${cls}" style="--ec:${ELEMENTS[el].color}" title="${ELEMENTS[el].name}">${elIcon(el)}</span>`;
   const by = (d, m) => els.filter((a) => elementMult(a, d) === m);
   const line = (lab, cls, list) => `<div class="ec-line ${cls}"><span class="ec-lab">${lab}</span>${list.map((a) => ic(a, 'sm')).join('') || '<i>none</i>'}</div>`;
   // Toate cele 7 elemente: sus cele 3 din zona 1, jos Air/Rock (zona 2) și Light/Dark (zona 3).
@@ -1591,13 +1593,18 @@ function fight(m, bk = null) {
         setButtons([]);
         const picks = [sp, drawSpell(m.zone), drawSpell(m.zone)];
         const back = (keep) => { picks.forEach((c) => { if (c !== keep) S.spellDecks[m.zone].unshift({ ...c }); }); };
+        // Jos apare pachetul tău întreg (toate vrăjile pe care le ai), ca să știi ce ai înainte să alegi (20 Dec).
+        { const ds = P.spells, dn = ds.length, dstep = Math.min(122, dn > 1 ? 760 / (dn - 1) : 0);
+          handEl.innerHTML = dn ? ds.map((c, k) => { const off = k - (dn - 1) / 2;
+            return spellCardHtml(c, 'big hc', m.el, '', `--x:${off * dstep}px;--r:${off * 4}deg;--y:${Math.abs(off) ** 2 * 5}px;z-index:${k + 1}`); }).join('') : ''; }
         const mon = document.querySelector('#modal-box .sf-mon');
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
         mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
-          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" title="${spellLabel(c)}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
+          <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
           <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
         mon.querySelectorAll('.rw-card').forEach((e) => {
+          e.querySelectorAll('[title]').forEach((t) => t.removeAttribute('title')); // tooltip-ul nativ vine abia după ~1 s
           revealFx(e);
           e.onclick = () => { const c = picks[+e.dataset.k]; back(c); T('spell_pick', { ...who(P), spell: sl(c), spell_el: c.el, slot: +e.dataset.k }); hideModal(); gainSpell(P, c, () => { render(); afterMove(); }); };
         });
