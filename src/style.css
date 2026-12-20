@@ -1075,3 +1075,13 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #bonus-row .slot, #pet-row .slot { height: 108px; padding-top: 3px; }
 #pet-row .slot img { margin-top: 0; }
 #pet-row .pdie { margin-top: 4px; }
+/* Spells: aceeași mărime ca sloturile de sus, 72 x 108 (2:3) */
+#spell-row .slot.spell-card, #spell-row .scard.mini { width: 72px; height: 108px; border-radius: 9px; }
+#spell-row .scard.mini .sc-el { font-size: 28px; margin-top: 10px; }
+#spell-row .scard.mini .sc-dmg { font-size: 26px; }
+#spell-row .scard.mini .sc-mana { width: 24px; height: 24px; font-size: 15px; line-height: 24px; left: 3px; top: 3px; }
+/* 5 cărți trebuie să încapă pe un rând: 60 x 108 (aproape 9:16), aceeași înălțime ca sloturile de sus */
+#spell-row .slot.spell-card, #spell-row .scard.mini { width: 60px; height: 108px; }
+#spell-row .scard.mini .sc-el { font-size: 24px; }
+#spell-row .scard.mini .sc-dmg { font-size: 22px; }
+#spell-row .scard.mini .sc-mana { width: 21px; height: 21px; font-size: 13px; line-height: 21px; }
