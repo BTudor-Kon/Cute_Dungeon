@@ -75,8 +75,7 @@ export function makeBot(kind = 'simple') {
       if (P.movesLeft > 0 && !P.rotating) {
         // Bossul de lângă tine (după ce ai pierdut o dată): îl ataci din nou.
         if (!S.mode.free && S.bossPos && !S.board.get(S.bossPos).defeated) {
-          const [br, bc] = parse(S.bossPos);
-          if (P.heroPos === `${br + 1},${bc}` && (!smart || this.bossReady(P, S))) { cd.bossFight(S.bossPos); return true; }
+          if (this.nextToBoss(S, P.heroPos) && (!smart || this.bossReady(P, S))) { cd.bossFight(S.bossPos); return true; }
         }
         if (this.walk(G, S, P)) return true;
         let best = this.bestPlacement(G, S, P);
@@ -155,9 +154,16 @@ export function makeBot(kind = 'simple') {
     },
 
     target(S) {
-      // Bossul se atacă doar de pe placa de sub el (intrarea dinspre sud), deci acolo țintim.
-      if (S.bossPos) { const [r, c] = parse(S.bossPos); return [r + 1, c]; }
+      // 21 Dec: bossul are 4 drumuri, se atacă de pe orice placă lipită de el, deci țintim bossul însuși.
+      if (S.bossPos) return parse(S.bossPos);
       return [S.N >> 1, S.N >> 1];
+    },
+    // Placa k e lipită de boss și are drum spre el (de acolo îl poți ataca).
+    nextToBoss(S, k) {
+      if (!S.bossPos) return false;
+      const [br, bc] = parse(S.bossPos), [r, c] = parse(k), a = S.board.get(k);
+      const d = [[-1, 0], [0, 1], [1, 0], [0, -1]].findIndex(([dr, dc]) => r + dr === br && c + dc === bc);
+      return d >= 0 && !!a && !!a.roads[d];
     },
 
     // Cea mai bună placă de pus acum: cât mai aproape de boss.
@@ -180,8 +186,11 @@ export function makeBot(kind = 'simple') {
           h.rot = rot;
           for (const k of cd.validCells(h, P)) {
             const [r, c] = parse(k);
-            // Pe intrarea bossului pune doar o placă cu drum spre boss (altfel îl zidește).
-            if (r === br && c === bc && S.bossPos && !rotate(TILES.find((t) => t.id === h.id).roads, rot)[0]) continue;
+            // Lângă boss pune doar o placă cu drum spre el (altfel îl zidește pe partea aceea).
+            if (S.bossPos && !S.mode.free) {
+              const q = [[-1, 0], [0, 1], [1, 0], [0, -1]].findIndex(([dr, dc]) => r + dr === br && c + dc === bc);
+              if (q >= 0 && !rotate(TILES.find((t) => t.id === h.id).roads, rot)[q]) continue;
+            }
             let d = distTo(r, c) + Math.random() * 0.5;
             if (S.mode.free) {
               // Free for all: alege placa cu cele mai multe drumuri care ies spre locuri libere (nu te închizi).
@@ -200,13 +209,12 @@ export function makeBot(kind = 'simple') {
 
     // Distanța pe drumuri (prin plăcile legate) de la fiecare placă până la intrarea bossului.
     roadDist(S) {
-      const [tr, tc] = this.target(S);
-      const start = `${tr},${tc}`;
-      const dist = new Map();
-      if (!S.board.has(start)) return dist;
-      dist.set(start, 0);
+      // Pornim din toate plăcile lipite de boss care au drum spre el (bossul are 4 intrări din 21 Dec).
+      const [br, bc] = parse(S.bossPos);
       const D = [[-1, 0], [0, 1], [1, 0], [0, -1]];
-      let front = [start];
+      const dist = new Map();
+      let front = D.map(([dr, dc]) => `${br + dr},${bc + dc}`).filter((k) => S.board.has(k) && this.nextToBoss(S, k));
+      front.forEach((k) => dist.set(k, 0));
       while (front.length) {
         const next = [];
         for (const k of front) {

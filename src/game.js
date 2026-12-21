@@ -494,7 +494,7 @@ function startGame(picks, modeId, startKind = 'middle') {
 
 function setupGridBoard() {
   // Dragonul stă în centrul hărții, cu drumul spre sud.
-  S.board.set(S.bossPos, { id: '6.10', rot: 0, roads: [0, 0, 1, 0], zone: 3, special: 'boss', owner: -1 });
+  S.board.set(S.bossPos, { id: '6.11', rot: 0, roads: [1, 1, 1, 1], zone: 3, special: 'boss', owner: -1 }); // 4 drumuri (21 Dec)
   S.players.forEach((P, i) => {
     const st = S.starts[i];
     const t = tileById(st.tile);
@@ -1955,9 +1955,12 @@ function bossTarget(P) {
     const cell = S.board.get(P.heroPos);
     return cell && cell.special === 'boss' && !cell.defeated ? P.heroPos : null;
   }
+  // 21 Dec: bossul din mijloc are 4 drumuri, deci îl poți ataca de pe orice placă lipită de el care are drum spre el.
   const boss = S.board.get(S.bossPos);
-  const [br, bc] = S.bossPos.split(',').map(Number);
-  return P.heroPos === key(br + 1, bc) && !boss.defeated ? S.bossPos : null;
+  if (boss.defeated) return null;
+  const [br, bc] = parse(S.bossPos), [hr, hc] = parse(P.heroPos), cell = S.board.get(P.heroPos);
+  const d = DIRS.findIndex(([dr, dc]) => hr + dr === br && hc + dc === bc);
+  return d >= 0 && cell && cell.roads[d] && boss.roads[(d + 2) % 4] ? S.bossPos : null;
 }
 
 // Pătratul din mijloc: fiecare latură are culoarea jucătorului care stă acolo.
