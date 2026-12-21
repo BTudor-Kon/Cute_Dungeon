@@ -48,7 +48,8 @@ export const ZONES = [
   // 19 Dec: zona 1 fix 0 + 1-2 zaruri (erou fara peti ~44/64/77%), zona 2 fix 1.
   { id: 1, fixed: [0, 1], monsterDice: [1, 2], playerBonus: 0 },
   { id: 2, fixed: [1, 2], monsterDice: [1, 3], playerBonus: 1 },
-  { id: 3, fixed: [2, 3], monsterDice: [1, 1], playerBonus: 3 },
+  // 21 Dec: zona 3 are monștri variați: fiecare primește la întâmplare una din perechile [fix, zaruri] (media ~40% la tame).
+  { id: 3, fixed: [2, 3], monsterDice: [1, 1], profiles: [[3, 1], [2, 1], [2, 2], [1, 2], [1, 3]], playerBonus: 3 },
 ];
 
 export const DEFEAT = { cooldownTurns: 1, spellLossPercent: 50, livesAfter: 1 };
