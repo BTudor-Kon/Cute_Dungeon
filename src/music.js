@@ -1,8 +1,8 @@
-// Muzică de fundal (20 Dec): The Wandering Dorian, în buclă, volum 40% la început.
+// Muzică de fundal (20 Dec): The Wandering Dorian, în buclă. 21 Dec: volum 3% la început (cheie nouă, ca toți să pornească de la 3%).
 // Iconiță fixă sus-stânga: clic = mute, hover = bară de volum. Browserul pornește sunetul abia după prima atingere.
-const KEY = 'cd_music';
+const KEY = 'cd_music_v2';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-let vol = typeof saved.vol === 'number' ? saved.vol : 0.4;
+let vol = typeof saved.vol === 'number' ? saved.vol : 0.03;
 let muted = !!saved.muted;
 
 const audio = new Audio('assets/audio/The_Wandering_Dorian.mp3');
@@ -28,7 +28,7 @@ function apply() {
 }
 function start() { if (audio.paused) audio.play().catch(() => {}); }
 
-btn.onclick = () => { muted = !muted; if (!muted && vol === 0) vol = 0.4; apply(); start(); };
+btn.onclick = () => { muted = !muted; if (!muted && vol === 0) vol = 0.03; apply(); start(); };
 range.oninput = () => { vol = range.value / 100; muted = vol === 0; apply(); start(); };
 
 // Prima atingere a paginii pornește muzica (regula browserului: fără sunet înainte de un clic).

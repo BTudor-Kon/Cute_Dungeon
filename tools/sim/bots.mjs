@@ -80,13 +80,16 @@ export function makeBot(kind = 'simple') {
         }
         if (this.walk(G, S, P)) return true;
         let best = this.bestPlacement(G, S, P);
-        // Plăcile din zone mai mari nu merg pe zone mai mici (20 Dec): dacă nu încape nimic, încearcă mâna unei zone mai mici.
-        for (let z = P.handZone - 1; !best && z >= 1 && !S.mode.free; z--) {
+        // O placă merge doar pe zona ei (21 Dec, toate modurile în afară de Free for all):
+        // dacă nu încape nimic, încearcă mâinile celorlalte zone deschise.
+        for (const z of [3, 2, 1]) {
+          if (best || S.mode.free || z === P.handZone || z > P.zoneReached + 1) continue;
           const was = P.handZone; P.handZone = z; P.selected = 0; cd.fillHand(P);
           best = this.bestPlacement(G, S, P);
           if (!best) { P.handZone = was; P.selected = 0; }
         }
         if (best) {
+          if (best.hz !== P.handZone) P.handZone = best.hz;
           P.selected = best.hi;
           P.hands[P.handZone][best.hi].rot = best.rot;
           cd.placeTile(best.r, best.c);
@@ -169,8 +172,9 @@ export function makeBot(kind = 'simple') {
       const net = !rd.has(P.heroPos) && rd.size > 1 ? [...rd.keys()].map(parse) : null;
       const distTo = (r, c) => (S.mode.free ? -(Math.abs(r - br) + Math.abs(c - bc)) : net ? Math.min(...net.map(([a, b]) => Math.abs(a - r) + Math.abs(b - c))) : Math.abs(r - br) + Math.abs(c - bc));
       let best = null;
-      const hand = P.hands[P.handZone] || [];
-      hand.forEach((h, hi) => {
+      // Regula de zonă (21 Dec): fiecare zonă are mâna ei, așa că ne uităm la mâinile tuturor zonelor deschise (ca un om care schimbă tabul).
+      const zones = S.mode.free ? [P.handZone] : [1, 2, 3].filter((z) => z === P.handZone || (z <= P.zoneReached + 1 && (P.hands[z] || []).length));
+      for (const hz of zones) (P.hands[hz] || []).forEach((h, hi) => {
         const r0 = h.rot;
         for (let rot = 0; rot < 4; rot++) {
           h.rot = rot;
@@ -185,7 +189,7 @@ export function makeBot(kind = 'simple') {
               const open = [[-1, 0], [0, 1], [1, 0], [0, -1]].filter(([dr, dc], q) => roads[q] && r + dr >= 0 && c + dc >= 0 && r + dr < S.N && c + dc < S.N && !S.board.has(`${r + dr},${c + dc}`)).length;
               d = -open * 3 + Math.random();
             }
-            if (!best || d < best.d) best = { d, hi, rot, r, c };
+            if (!best || d < best.d) best = { d, hi, rot, r, c, hz };
           }
         }
         h.rot = r0;

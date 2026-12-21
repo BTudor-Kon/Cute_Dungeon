@@ -566,7 +566,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-hand .scard.hc { position: absolute; left: 50%; bottom: -40px; margin-left: -50px; transform: translateX(var(--x)) translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 120%; transition: transform .15s, box-shadow .15s; }
 .sf-hand .scard.hc.can { cursor: pointer; }
 .sf-hand .scard.hc:hover { transform: translateX(var(--x)) translateY(-70px) scale(1.18); z-index: 50 !important; box-shadow: 0 12px 28px rgba(0,0,0,.6); }
-.sf-hand .scard.hc.off { filter: grayscale(.8) brightness(.8); }
+.sf-hand .scard.hc.off { filter: grayscale(.75) brightness(.8); } /* 21 Dec: doar cărțile pe care nu le poți plăti sunt gri (25% culoare) */
 .sf-empty { position: absolute; bottom: 30px; width: 100%; text-align: center; opacity: .6; }
 
 /* Cartea de vrajă provizorie: simbolul elementului, dmg mare, costul de mana în colț. */
@@ -1289,8 +1289,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #music-box { position: fixed; left: 12px; top: 12px; z-index: 200; width: 44px; height: 44px; }
 #music-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffd36b; }
 #music-bar { position: absolute; left: 52px; top: 0; width: 170px; height: 44px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 10px;
-  background: rgba(30, 18, 10, .92); border: 2px solid #8a5a2b; border-radius: 22px; opacity: 0; pointer-events: none; transition: opacity .15s; }
-#music-box:hover #music-bar, #music-box:focus-within #music-bar { opacity: 1; pointer-events: auto; }
+  background: rgba(30, 18, 10, .92); border: 2px solid #8a5a2b; border-radius: 22px; opacity: 0; visibility: hidden; transition: opacity .15s 1.5s, visibility 0s 1.65s; }
+/* 21 Dec: bara rămâne încă 1,5 s după ce mouse-ul pleacă de pe iconiță, ca să ajungi la ea. */
+#music-box:hover #music-bar, #music-box:focus-within #music-bar { opacity: 1; visibility: visible; transition: opacity .15s, visibility 0s; }
 #music-range { flex: none; width: 90px; accent-color: #ffd36b; cursor: pointer; }
 #music-pct { flex: none; width: 36px; font-size: 13px; color: #fff4dc; text-align: right; }
 
