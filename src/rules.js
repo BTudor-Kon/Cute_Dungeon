@@ -6,6 +6,8 @@ export const PET_DIE = [1, 1, 1, 0, 0, 0]; // zarul de la un animal imblanzit di
 export const PET_DICE = { 1: [1, 1, 1, 0, 0, 0], 2: [2, 1, 1, 1, 0, 0], 3: [3, 2, 1, 1, 0, 0] };
 export const GOLD_DIE = [2, 2, 2, 1, 1, 1]; // carte legendara din cufar
 export const MONSTER_DIE = [1, 1, 1, 0, 0, 0];
+// 21 Dec: monștrii aruncă același zar ca cel pe care îl primești când îi îmblânzești (zona 1: 111000, zona 2: 211100, zona 3: 321100).
+export const monsterDieFor = (zone) => PET_DICE[zone] || MONSTER_DIE;
 export const MAX_PLAYER_DICE = 6; // peste 6 zaruri devine bonus fix
 export const HAND_SIZE = 3; // plăci in mana
 export const TILE_CM = 5; // marimea fizica a unei placi
@@ -45,8 +47,8 @@ export const CLASSES = {
 export const ZONES = [
   // 19 Dec: zona 1 fix 0 + 1-2 zaruri (erou fara peti ~44/64/77%), zona 2 fix 1.
   { id: 1, fixed: 0, monsterDice: [1, 2], playerBonus: 0 },
-  { id: 2, fixed: 1, monsterDice: [1, 4], playerBonus: 1 },
-  { id: 3, fixed: 2, monsterDice: [2, 4], playerBonus: 3 },
+  { id: 2, fixed: 0, monsterDice: [1, 4], playerBonus: 1 },
+  { id: 3, fixed: 0, monsterDice: [2, 3], playerBonus: 3 },
 ];
 
 export const DEFEAT = { cooldownTurns: 1, spellLossPercent: 50, livesAfter: 1 };
@@ -55,8 +57,8 @@ const roll = (die) => die[Math.floor(Math.random() * die.length)];
 const rollAll = (dice) => dice.reduce((sum, d) => sum + roll(d), 0);
 
 // Incercare de imblanzire: castiga jucatorul doar daca totalul lui e MAI MARE (egalitate = pierde).
-export function tameAttempt({ playerDice, playerBonus = 0, monsterFixed, monsterDiceCount }) {
-  const monsterDice = Array.from({ length: monsterDiceCount }, () => MONSTER_DIE);
+export function tameAttempt({ playerDice, playerBonus = 0, monsterFixed, monsterDiceCount, zone = 1 }) {
+  const monsterDice = Array.from({ length: monsterDiceCount }, () => monsterDieFor(zone));
   const player = rollAll(playerDice) + playerBonus;
   const monster = monsterFixed + rollAll(monsterDice);
   return { player, monster, tamed: player > monster };

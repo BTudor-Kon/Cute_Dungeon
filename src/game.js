@@ -2,7 +2,7 @@
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
-import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, MONSTER_DIE, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
+import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, monsterDieFor, MAX_PLAYER_DICE, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx, formFx } from './fx.js';
@@ -1088,7 +1088,8 @@ function rollFor(P, zone) {
 }
 
 function rollMonster(m) {
-  const dice = Array.from({ length: m.dice }, () => ({ faces: MONSTER_DIE, kind: 'monster', value: pick(MONSTER_DIE) }));
+  const face = monsterDieFor(m.zone);
+  const dice = Array.from({ length: m.dice }, () => ({ faces: face, kind: 'monster', value: pick(face) }));
   return { dice, fixed: m.fixed, total: dice.reduce((a, d) => a + d.value, 0) + m.fixed };
 }
 
@@ -1331,7 +1332,7 @@ function monsterHtml(m, horror, text) {
   const pGroups = playerGroups(P);
   const pBonus = playerBonusIn(P, m.zone);
   const monStat = `<div class="fstat"><span class="fz">${m.name}${horror ? ' (angry)' : ''}</span>
-      ${diceRow([{ n: m.dice, faces: MONSTER_DIE, fill: '#fff', pip: '#3a2210', label: 'monster dice' }], m.fixed, 'fixed')}</div>`;
+      ${diceRow([{ n: m.dice, faces: monsterDieFor(m.zone), fill: '#fff', pip: '#3a2210', stroke: TIER_STROKE[m.zone], label: `zone ${m.zone} monster dice` }], m.fixed, 'fixed')}</div>`;
   const heroStat = `<div class="fstat"><span class="fz">${P.name}</span>
       ${diceRow(pGroups, pBonus, 'bonus')}</div>`;
   const monSrc = m.boss && !horror && m.cuteImg ? m.cuteImg : `assets/monsters/${m.boss ? m.key : m.key + (horror ? '_horror' : '_cute')}.webp`;
