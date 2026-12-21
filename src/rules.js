@@ -42,13 +42,13 @@ export const CLASSES = {
   },
 };
 
-// Zone (regiuni). fixed = numarul fix al monstrului, monsterDice = [min, max] zaruri.
+// Zone (regiuni). fixed = [min, max]: numarul fix al fiecarui monstru, ales la intamplare intre cele doua (21 Dec). monsterDice = [min, max] zaruri.
 // playerBonus = bonus fix al jucatorului pentru zarurile peste plafon.
 export const ZONES = [
   // 19 Dec: zona 1 fix 0 + 1-2 zaruri (erou fara peti ~44/64/77%), zona 2 fix 1.
-  { id: 1, fixed: 0, monsterDice: [1, 2], playerBonus: 0 },
-  { id: 2, fixed: 0, monsterDice: [1, 4], playerBonus: 1 },
-  { id: 3, fixed: 0, monsterDice: [2, 3], playerBonus: 3 },
+  { id: 1, fixed: [0, 1], monsterDice: [1, 2], playerBonus: 0 },
+  { id: 2, fixed: [1, 2], monsterDice: [1, 3], playerBonus: 1 },
+  { id: 3, fixed: [2, 3], monsterDice: [1, 1], playerBonus: 3 },
 ];
 
 export const DEFEAT = { cooldownTurns: 1, spellLossPercent: 50, livesAfter: 1 };

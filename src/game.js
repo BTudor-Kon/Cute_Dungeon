@@ -1270,7 +1270,7 @@ function makeMonster(zone) {
   const base = pick(MONSTERS[zone]);
   let dice = rand(z.monsterDice[0], z.monsterDice[1]);
   if (z.rareExtra && Math.random() < 0.1) dice = z.rareExtra;
-  return { ...base, zone, fixed: z.fixed, dice };
+  return { ...base, zone, fixed: rand(z.fixed[0], z.fixed[1]), dice };
 }
 
 const diceWord = (n) => (n === 1 ? '1 die' : `${n} dice`);
