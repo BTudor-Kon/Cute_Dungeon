@@ -599,7 +599,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-ic { width: 28px; height: 28px; font-size: 20px; line-height: 28px; text-align: center; }
 .sf-wheel .w-ic { display: flex; align-items: center; justify-content: center; }
 .sf-wheel .w-ic .ic-leaf { display: block; vertical-align: 0; width: 18px; height: 18px; }
-.sf-wheel .w-l { height: 20px; font-size: 12px; opacity: .8; }
+.sf-wheel .w-l { height: 20px; margin-top: 4px; font-size: 12px; opacity: .8; }
 /* Cercul v2: săgeți curbate în culoarea atacatorului; butonul Element chart sub cerc */
 .sf-wheel { height: 400px; }
 .sf-wheel .w-ar { stroke-width: 2.4; opacity: .95; fill: none; }
@@ -1302,3 +1302,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
    (mărimea ei rămâne fixă). (i) atârnă în afara rândului, deci paranteza ( ... ) stă exact pe mijloc sub poză. */
 #modal-box { overflow-x: hidden; }
 #modal-box .fight { overflow: visible; }
+
+/* 21 Dec: numele elementului monstrului la hover pe cercul din dreapta jos al pozei (același stil ca la roată). */
+.sf-el { cursor: help; }
+.sf-el-nm { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 68px; height: 20px; line-height: 17px; box-sizing: border-box; border-radius: 5px; background: rgba(30, 18, 9, .92); border: 1.5px solid var(--ec); color: #fff4dc; font: bold 13px sans-serif; text-align: center; pointer-events: none; z-index: 5; }
+.sf-el:hover .sf-el-nm { display: block; }

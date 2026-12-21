@@ -1425,7 +1425,7 @@ function elementWheel(zone, monEl) {
   const W = 260, cx = 130, cy = 118, R = 84, r = 23;
   const pos = {};
   ring.forEach((el, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / ring.length; pos[el] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
-  if (zone >= 3) { pos.light = [cx - 52, 268]; pos.dark = [cx + 52, 268]; }
+  if (zone >= 3) { pos.light = [cx - 52, 262]; pos.dark = [cx + 52, 262]; }
   // Săgeată curbată, în culoarea elementului care atacă (stilul B), pe așezarea din A.
   const arrow = (a, b, bend) => {
     if (!pos[a] || !pos[b]) return '';
@@ -1438,11 +1438,16 @@ function elementWheel(zone, monEl) {
   const pairs = [['fire', 'grass', 14], ['grass', 'water', 14], ['water', 'fire', 10], ['fire', 'air', -14], ['water', 'rock', 14],
     ['rock', 'fire', 10], ['air', 'grass', -10], ['light', 'dark', -14], ['dark', 'light', -14]];
   const defs = Object.keys(pos).map((el) => `<marker id="wa-${el}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${ELEMENTS[el].color}"/></marker>`).join('');
+  // Numele la hover, sub cerc. Desenul e destul de înalt ca și numele de sub Light/Dark să încapă (nu mai e tăiat).
+  const nameTag = (el) => {
+    const y = r + 4;
+    return `<g class="w-nm"><rect x="-34" y="${y}" width="68" height="20" rx="5"/><text y="${y + 14}" text-anchor="middle">${ELEMENTS[el].name}</text></g>`;
+  };
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
       <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
-      <g class="w-nm"><rect x="-34" y="${r + 4}" width="68" height="20" rx="5"/><text y="${r + 18}" text-anchor="middle">${ELEMENTS[el].name}</text></g></g>`).join('');
+      ${nameTag(el)}</g>`).join('');
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
-    <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs>${defs}</defs>
+    <svg viewBox="0 0 ${W} 312" width="${W}" height="312"><defs>${defs}</defs>
     ${pairs.map(([a, b, k]) => arrow(a, b, k)).join('')}${nodes}</svg>
     <div class="w-l"><b>→</b> 2× damage · the other way ½</div>
     <button class="w-btn">📖 Element chart</button></div>`;
@@ -1553,7 +1558,7 @@ function fight(m, bk = null) {
   $('modal-box').innerHTML = `<div class="sfight">
     <h2><span class="sf-zi">${ZONE_ICON[m.zone]}</span>Zone ${m.zone}</h2>
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
-      <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
+      <span class="sf-el" style="--ec:${E.color}">${elIcon(m.el)}<span class="sf-el-nm">${E.name}</span></span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsDark()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
     <div class="sf-goal">Deal at least <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
