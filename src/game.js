@@ -223,7 +223,7 @@ const BONUS = {
   spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 zone 1, +2 zone 2, +3 zone 3)' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
   revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
-  reroll: { icon: '🎲', svg: '<svg class="ic-reroll" viewBox="0 0 32 32" width="1.15em" height="1.15em"><defs><mask id="rr-cut"><rect width="32" height="32" fill="#fff"/><rect x="6.4" y="6.4" width="19.2" height="19.2" rx="4.4" fill="#000" transform="rotate(-12 16 16)"/></mask></defs><g mask="url(#rr-cut)" fill="#5ab0ff"><path d="M3.6 13.5 A12.6 12.6 0 0 1 25.6 6.6" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M28.6 2.6 L27.9 10.6 L20.6 8.2 Z"/><path d="M28.4 18.5 A12.6 12.6 0 0 1 6.4 25.4" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M3.4 29.4 L4.1 21.4 L11.4 23.8 Z"/></g><g transform="rotate(-12 16 16)"><rect x="8.2" y="8.2" width="15.6" height="15.6" rx="3.4" fill="#fff" stroke="#3a2a1a" stroke-width="1.3"/><g fill="#3a2a1a"><circle cx="11.9" cy="11.9" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="20.1" cy="20.1" r="1.6"/></g></g></svg>', name: 'Taming reroll', text: 'when taming fails, roll all dice again (2 times, then the card is used up)' },
+  reroll: { icon: '🎲', svg: '<svg class="ic-reroll" viewBox="0 0 32 32" width="1.15em" height="1.15em"><defs><mask id="rr-cut"><rect width="32" height="32" fill="#fff"/><rect x="6.4" y="6.4" width="19.2" height="19.2" rx="4.4" fill="#000" transform="rotate(-12 16 16)"/></mask></defs><g mask="url(#rr-cut)" fill="#5ab0ff"><path d="M3.6 13.5 A12.6 12.6 0 0 1 25.6 6.6" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M28.6 2.6 L27.9 10.6 L20.6 8.2 Z"/><path d="M28.4 18.5 A12.6 12.6 0 0 1 6.4 25.4" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M3.4 29.4 L4.1 21.4 L11.4 23.8 Z"/></g><g transform="rotate(-12 16 16)"><rect x="8.2" y="8.2" width="15.6" height="15.6" rx="3.4" fill="#fff" stroke="#3a2a1a" stroke-width="1.3"/><g fill="#3a2a1a"><circle cx="11.9" cy="11.9" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="20.1" cy="20.1" r="1.6"/></g></g></svg>', name: 'Taming reroll', text: 'when taming fails, roll all dice again once (every tame, the card stays)' },
   shield: { icon: '🛡️', name: 'Shield', text: 'the next fight you lose costs no life (used once)' },
 };
 const RARITY = {
@@ -231,7 +231,7 @@ const RARITY = {
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDARY', color: '#ffb81c' },
 };
 // Pachet de 100 de lăzi (Tudor, 16 Dec; fără extra sloturi, fișa are 3+3 locuri fixe).
-// comun: viață 59 | rar: zar 9, spell slots 9 | epic: mutare 5, full HP 5, +2 Steps 5 | legendar (2 din fiecare): revive, daune, 2x reroll, shield.
+// comun: viață 59 | rar: zar 9, spell slots 9 | epic: mutare 5, full HP 5, +2 Steps 5 | legendar (2 din fiecare): revive, daune, reroll (permanent, 1x la fiecare tame), shield.
 const CHEST_TABLE = [
   { w: 59, type: 'hp', r: 'common' },
   { w: 9, type: 'die', r: 'rare' }, { w: 9, type: 'spellslot', r: 'rare' },
@@ -241,7 +241,7 @@ const CHEST_TABLE = [
   { w: 2, type: 'gdie', r: 'legendary' }, // 19 Dec: zar de aur 222111 (pachetul fizic are acum 102 cărți)
 ];
 const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
-const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.uses ? ' ×' + b.uses : ''}`;
+const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.type === 'reroll' ? ' 1x' : ''}`;
 const bonusLabel = (b) => `${BONUS[b.type].icon} ${bonusName(b)}`;
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
@@ -494,7 +494,7 @@ function startGame(picks, modeId, startKind = 'middle') {
 
 function setupGridBoard() {
   // Dragonul stă în centrul hărții, cu drumul spre sud.
-  S.board.set(S.bossPos, { id: '6.10', rot: 0, roads: [0, 0, 1, 0], zone: 3, special: 'boss', owner: -1 });
+  S.board.set(S.bossPos, { id: '6.11', rot: 0, roads: [1, 1, 1, 1], zone: 3, special: 'boss', owner: -1 }); // 4 drumuri (21 Dec)
   S.players.forEach((P, i) => {
     const st = S.starts[i];
     const t = tileById(st.tile);
@@ -670,12 +670,12 @@ function aroundCells(P) {
   return [...out.values()].filter(([r, c]) => isFree(r, c));
 }
 
-// Regula (20 Dec): o placă din zona 2 sau 3 nu se pune pe o zonă mai mică (altfel se transforma singură în zona 1).
-// Doar în modurile cu zone fixe. O placă mai mică se poate pune pe o zonă mai mare (primește desenul zonei).
+// Regula (21 Dec, înlocuiește regula din 20 Dec): o placă se pune DOAR pe zona ei (zona 1 pe verde, 2 pe albastru, 3 pe mov),
+// în toate modurile în afară de Free for all.
+const zoneOk = (h, r, c) => S.mode.free || zoneOf(r, c) === tileById(h.id).zone;
 function validCells(h, P = cp()) {
   const roads = handRoads(h);
-  const tz = S.mode.free ? 0 : tileById(h.id).zone;
-  return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c) && (S.mode.free || zoneOf(r, c) >= tz)).map(([r, c]) => key(r, c));
+  return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c) && zoneOk(h, r, c)).map(([r, c]) => key(r, c));
 }
 
 // Placa nouă trebuie să aibă drum spre placa pe care stai (altfel nu e „pe drumul ei”).
@@ -688,11 +688,17 @@ function hasLinkToHero(P, roads, r, c) {
   return false;
 }
 
-function anyMovePossible(P, hand = handOf(P)) {
-  return hand.some((h) => [0, 1, 2, 3].some((rot) => {
+// Poți pune vreo placă? Cu regula de zonă (21 Dec) ne uităm la mâinile tuturor zonelor deschise:
+// o mână goală (tab neatins încă) contează ca posibilă dacă există un loc liber de zona ei.
+function anyMovePossible(P, hand = null) {
+  const cells = candidateCells(P);
+  const fitsHand = (hd) => hd.some((h) => [0, 1, 2, 3].some((rot) => {
     const roads = rotate(tileById(h.id).roads, rot);
-    return candidateCells(P).some(([r, c]) => fitsFor(P, roads, r, c));
+    return cells.some(([r, c]) => fitsFor(P, roads, r, c) && zoneOk(h, r, c));
   }));
+  if (hand) return fitsHand(hand);
+  if (S.mode.free) return fitsHand(handOf(P));
+  return [1, 2, 3].some((z) => zoneTabOpen(P, z) && (P.hands[z].length ? fitsHand(P.hands[z]) : cells.some(([r, c]) => zoneOf(r, c) === z)));
 }
 
 // Dacă pui o placă în altă zonă decât cea din care a fost trasă, primește desenul zonei respective
@@ -1063,7 +1069,6 @@ function openChest(zone) {
   stOf(P).chests++;
   T('chest', { ...who(P), item: entry.type, rarity: entry.r });
   if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
-  if (entry.type === 'reroll') b.uses = 2;
   open('Chest!', `<b>${BONUS[b.type].svg || BONUS[b.type].icon} ${bonusName(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
@@ -1367,7 +1372,8 @@ function meetMonster(zone) {
     [['Tame', () => tame(m)]]);
 }
 
-function tame(m, bk = null) {
+// rerolled = ai folosit deja reroll-ul la tame-ul ăsta (21 Dec: cardul Taming reroll e permanent, 1 reroll la fiecare tame).
+function tame(m, bk = null, rerolled = false) {
   const P = cp();
   setButtons([]);
   animateRoll(m.zone, m, (p, mo) => {
@@ -1398,9 +1404,8 @@ function tame(m, bk = null) {
       log(`${m.name} could not be tamed. Fight!`);
       const rr = P.bonuses.findIndex((b) => b.type === 'reroll');
       const btns = [['Fight!', () => fight(m, bk)]];
-      if (rr >= 0) btns.unshift([`Reroll (${P.bonuses[rr].uses} left)`, () => {
-        if (--P.bonuses[rr].uses <= 0) removeBonus(P, rr);
-        log('Taming reroll used.'); render(); tame(m, bk);
+      if (rr >= 0 && !rerolled) btns.unshift(['Reroll (1x)', () => {
+        log('Taming reroll used.'); render(); tame(m, bk, true);
       }]);
       setButtons(btns);
     }
@@ -1425,7 +1430,7 @@ function elementWheel(zone, monEl) {
   const W = 260, cx = 130, cy = 118, R = 84, r = 23;
   const pos = {};
   ring.forEach((el, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / ring.length; pos[el] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
-  if (zone >= 3) { pos.light = [cx - 52, 268]; pos.dark = [cx + 52, 268]; }
+  if (zone >= 3) { pos.light = [cx - 52, 262]; pos.dark = [cx + 52, 262]; }
   // Săgeată curbată, în culoarea elementului care atacă (stilul B), pe așezarea din A.
   const arrow = (a, b, bend) => {
     if (!pos[a] || !pos[b]) return '';
@@ -1438,11 +1443,16 @@ function elementWheel(zone, monEl) {
   const pairs = [['fire', 'grass', 14], ['grass', 'water', 14], ['water', 'fire', 10], ['fire', 'air', -14], ['water', 'rock', 14],
     ['rock', 'fire', 10], ['air', 'grass', -10], ['light', 'dark', -14], ['dark', 'light', -14]];
   const defs = Object.keys(pos).map((el) => `<marker id="wa-${el}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${ELEMENTS[el].color}"/></marker>`).join('');
+  // Numele la hover, sub cerc. Desenul e destul de înalt ca și numele de sub Light/Dark să încapă (nu mai e tăiat).
+  const nameTag = (el) => {
+    const y = r + 4;
+    return `<g class="w-nm"><rect x="-34" y="${y}" width="68" height="20" rx="5"/><text y="${y + 14}" text-anchor="middle">${ELEMENTS[el].name}</text></g>`;
+  };
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
       <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
-      <g class="w-nm"><rect x="-34" y="${r + 4}" width="68" height="20" rx="5"/><text y="${r + 18}" text-anchor="middle">${ELEMENTS[el].name}</text></g></g>`).join('');
+      ${nameTag(el)}</g>`).join('');
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
-    <svg viewBox="0 0 ${W} 300" width="${W}" height="300"><defs>${defs}</defs>
+    <svg viewBox="0 0 ${W} 312" width="${W}" height="312"><defs>${defs}</defs>
     ${pairs.map(([a, b, k]) => arrow(a, b, k)).join('')}${nodes}</svg>
     <div class="w-l"><b>→</b> 2× damage · the other way ½</div>
     <button class="w-btn">📖 Element chart</button></div>`;
@@ -1499,17 +1509,12 @@ const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
 // Cartea provizorie (până vine grafica): simbolul elementului, dmg mare, costul de mana în colț.
 // size: 'mini' (panou) sau 'big' (luptă). vs = elementul monstrului, ca să arate ×2 / ×½.
-// Cu cât costă mai multă mana, cu atât poza e mai gri (0-1 mana: culori pline, 5 mana: aproape gri).
-function spellGrey(cost) {
-  const sat = [1, 1, .85, .65, .45, .25][Math.min(5, cost)], br = [1, 1, .98, .95, .92, .88][Math.min(5, cost)];
-  return sat < 1 ? `filter:saturate(${sat}) brightness(${br})` : '';
-}
 function spellCardHtml(c, size, vs = null, extra = '', css = '') {
   const E = ELEMENTS[c.el];
   const m = vs ? elementMult(c.el, vs) : 1;
   const badge = m === 2 ? '<span class="sc-x up">×2</span>' : m === 0.5 ? '<span class="sc-x down">×½</span>' : '';
   const img = spellImg(c);
-  if (img) return `<div class="scard img ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}><img src="assets/spells/${img}.webp" alt="" draggable="false" style="${spellGrey(c.cost)}">${badge}</div>`;
+  if (img) return `<div class="scard img ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}><img src="assets/spells/${img}.webp" alt="" draggable="false">${badge}</div>`;
   return `<div class="scard ${size}" style="--ec:${E.color};${css}" title="${spellLabel(c)}" ${extra}>
     <span class="sc-mana">${c.cost}</span><span class="sc-zone">${'•'.repeat(c.zone)}</span>
     <span class="sc-el">${elIcon(c.el)}</span><span class="sc-dmg">${c.dmg}</span><span class="sc-name">${E.name}</span>${badge}</div>`;
@@ -1553,7 +1558,7 @@ function fight(m, bk = null) {
   $('modal-box').innerHTML = `<div class="sfight">
     <h2><span class="sf-zi">${ZONE_ICON[m.zone]}</span>Zone ${m.zone}</h2>
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
-      <span class="sf-el" style="--ec:${E.color}" title="${E.name}">${elIcon(m.el)}</span></div>${elementWheel(m.zone, m.el)}
+      <span class="sf-el" style="--ec:${E.color}">${elIcon(m.el)}<span class="sf-el-nm">${E.name}</span></span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsDark()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${m.mana}</b></span></div>
     <div class="sf-goal">Deal at least <b>${m.power}</b> damage. Use spells worth up to <b>${m.mana}</b> mana.</div>
@@ -1950,9 +1955,12 @@ function bossTarget(P) {
     const cell = S.board.get(P.heroPos);
     return cell && cell.special === 'boss' && !cell.defeated ? P.heroPos : null;
   }
+  // 21 Dec: bossul din mijloc are 4 drumuri, deci îl poți ataca de pe orice placă lipită de el care are drum spre el.
   const boss = S.board.get(S.bossPos);
-  const [br, bc] = S.bossPos.split(',').map(Number);
-  return P.heroPos === key(br + 1, bc) && !boss.defeated ? S.bossPos : null;
+  if (boss.defeated) return null;
+  const [br, bc] = parse(S.bossPos), [hr, hc] = parse(P.heroPos), cell = S.board.get(P.heroPos);
+  const d = DIRS.findIndex(([dr, dc]) => hr + dr === br && hc + dc === bc);
+  return d >= 0 && cell && cell.roads[d] && boss.roads[(d + 2) % 4] ? S.bossPos : null;
 }
 
 // Pătratul din mijloc: fiecare latură are culoarea jucătorului care stă acolo.
@@ -2096,7 +2104,7 @@ function renderBoard() {
           else cell.onclick = (e) => { e.stopPropagation(); };
           const showGhost = () => {
             const spin = Date.now() - (S.spunAt || 0) < 250 ? ' spin' : '';
-            const wz = !ok && !S.mode.free && tileById(h.id).zone > z;
+            const wz = !ok && !S.mode.free && tileById(h.id).zone !== z;
             showTilePop(h, ok, wz);
             cell.classList.toggle('wrongz', wz); // hașura roșie și pe tile-ul de pe hartă
             cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;

@@ -38,6 +38,8 @@ export const TILES = [
   { id: '6.8', zone: 3, roads: [0, 1, 1, 1] },
   { id: '6.9', zone: 3, roads: [0, 0, 1, 0] },
   { id: '6.10', zone: 3, roads: [0, 0, 1, 0], special: 'boss' },
+  // 21 Dec: bossul din mijloc (hărțile cu zone fixe) are 4 drumuri, se poate intra din orice parte.
+  { id: '6.11', zone: 3, roads: [1, 1, 1, 1], special: 'boss' },
 ];
 
 // Forma unei plăci, indiferent de rotație: 1 = fundătură, 2s = drept, 2c = curbă, 3 = T, 4 = cruce.
