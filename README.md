@@ -70,3 +70,11 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 - Harta Diamond: zonele noi (varianta G): verde 60 / albastru 68 / mov 41 pătrățele.
 - Animația cu săgeată + fața personajului apare și la prima mutare (toate modurile).
 - Cu un tile ales, toate locurile libere din jurul tile-ului tău sunt colorate: verde = intră, roșu = nu intră. Pe hover vezi tile-ul, iar rotița mouse-ului îl rotește (devine verde când intră).
+
+## Online co-op (22 Dec)
+- Menu on the left: **Online co-op** opens a room and shows a link (`?room=CODE`). Send it to the other players.
+- The host (P1) picks the number of players, the map, and presses Start. Seats above the chosen number are locked.
+- Each guest picks their own hero on their own computer. The map and players are greyed out for guests.
+- The game runs in the host's browser. Guests see a live copy of the host's screen and can click only on their own turn.
+- Connection: PeerJS (`src/vendor/peerjs.min.js`, MIT). The free PeerJS server only introduces the browsers; after that they talk directly (WebRTC). If the host closes the page, the game ends.
+- Local test on one PC: open `?net=bc` in two tabs of the same browser (BroadcastChannel instead of PeerJS).

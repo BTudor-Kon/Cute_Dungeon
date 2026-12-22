@@ -1,0 +1,268 @@
+// Online co-op (22 Dec). Gazda (cel care invită) rulează jocul în browserul lui; ceilalți se conectează direct la el
+// (WebRTC prin PeerJS: serverul gratuit PeerJS doar face legătura la început, mutările merg direct între browsere).
+// În lobby: gazda alege câți jucători, harta și apasă Start; fiecare invitat își alege eroul pe calculatorul lui.
+// În joc: gazda trimite ce se vede pe ecran (HTML-ul jocului), invitații îl văd la fel, iar click-urile lor (doar când
+// e tura lor) ajung la gazdă și se apasă acolo. Așa jocul de pe un calculator rămâne neatins.
+import morphdom from './vendor/morphdom-esm.js';
+
+const PREFIX = 'cute-dungeon-room-';
+const qs = new URLSearchParams(location.search);
+// Pentru teste pe un singur calculator: ?net=bc folosește BroadcastChannel în loc de PeerJS.
+const LOCAL = qs.get('net') === 'bc';
+
+export const NET = { role: null, code: null, mySlot: 0, conns: [], ready: false, status: '', onMsg: null, onPeers: null };
+
+// ---------- Transportul ----------
+let peerLib = null;
+function loadPeer() {
+  if (peerLib) return peerLib;
+  peerLib = new Promise((res, rej) => {
+    if (window.Peer) return res(window.Peer);
+    const s = document.createElement('script');
+    s.src = 'src/vendor/peerjs.min.js';
+    s.onload = () => res(window.Peer);
+    s.onerror = () => rej(new Error('PeerJS did not load'));
+    document.head.appendChild(s);
+  });
+  return peerLib;
+}
+const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+
+// O conexiune, la fel pentru PeerJS și BroadcastChannel: { id, send(obj), close() }.
+function bcLink(code, me, onData, onOpen) {
+  const ch = new BroadcastChannel(PREFIX + code);
+  const links = new Map();
+  ch.onmessage = (e) => {
+    const m = e.data;
+    if (m.to && m.to !== me) return;
+    if (m.kind === 'hello' && NET.role === 'host') {
+      const link = { id: m.from, send: (d) => ch.postMessage({ kind: 'data', from: me, to: m.from, d }), close() {} };
+      links.set(m.from, link);
+      ch.postMessage({ kind: 'welcome', from: me, to: m.from });
+      onOpen(link);
+    } else if (m.kind === 'welcome' && NET.role === 'guest') {
+      const link = { id: m.from, send: (d) => ch.postMessage({ kind: 'data', from: me, to: m.from, d }), close() {} };
+      links.set(m.from, link);
+      onOpen(link);
+    } else if (m.kind === 'data') {
+      const link = links.get(m.from);
+      if (link) onData(link, m.d);
+    } else if (m.kind === 'bye') {
+      const link = links.get(m.from);
+      if (link) { links.delete(m.from); onData(link, { t: '_closed' }); }
+    }
+  };
+  addEventListener('pagehide', () => ch.postMessage({ kind: 'bye', from: me }));
+  return ch;
+}
+
+export async function hostRoom(onMsg, onPeers) {
+  NET.role = 'host'; NET.mySlot = 0; NET.onMsg = onMsg; NET.onPeers = onPeers; NET.conns = [];
+  NET.code = newCode();
+  NET.status = 'Opening the room…';
+  const opened = (link) => {
+    NET.conns.push(link);
+    onPeers();
+  };
+  const data = (link, d) => {
+    if (d && d.t === '_closed') { NET.conns = NET.conns.filter((c) => c !== link); onPeers(); return; }
+    onMsg(d, link);
+  };
+  if (LOCAL) {
+    bcLink(NET.code, 'host', data, opened);
+    NET.ready = true; NET.status = ''; onPeers();
+    return;
+  }
+  try {
+    const Peer = await loadPeer();
+    const peer = new Peer(PREFIX + NET.code);
+    NET.peer = peer;
+    peer.on('open', () => { NET.ready = true; NET.status = ''; onPeers(); });
+    peer.on('error', (e) => { NET.status = `Connection problem: ${e.type || e.message}`; onPeers(); });
+    peer.on('connection', (c) => {
+      const link = { id: c.peer, send: (d) => { try { c.send(d); } catch (e) { /* închisă */ } }, close: () => c.close(), raw: c };
+      c.on('open', () => opened(link));
+      c.on('data', (d) => data(link, d));
+      c.on('close', () => data(link, { t: '_closed' }));
+    });
+  } catch (e) { NET.status = 'Could not start online play (PeerJS did not load).'; onPeers(); }
+}
+
+export async function joinRoom(code, onMsg, onState) {
+  NET.role = 'guest'; NET.code = code; NET.onMsg = onMsg; NET.status = 'Connecting to the host…'; onState();
+  const opened = (link) => { NET.host = link; NET.ready = true; NET.status = ''; link.send({ t: 'hello', name: '' }); onState(); };
+  const data = (link, d) => {
+    if (d && d.t === '_closed') { NET.ready = false; NET.status = 'The host left. The game is over.'; onState(); return; }
+    onMsg(d);
+  };
+  if (LOCAL) {
+    const me = 'g' + Math.random().toString(36).slice(2, 8);
+    const ch = bcLink(code, me, data, opened);
+    ch.postMessage({ kind: 'hello', from: me });
+    return;
+  }
+  try {
+    const Peer = await loadPeer();
+    const peer = new Peer();
+    NET.peer = peer;
+    peer.on('open', () => {
+      const c = peer.connect(PREFIX + code, { reliable: true });
+      const link = { id: code, send: (d) => { try { c.send(d); } catch (e) { /* închisă */ } }, close: () => c.close(), raw: c };
+      c.on('open', () => opened(link));
+      c.on('data', (d) => data(link, d));
+      c.on('close', () => data(link, { t: '_closed' }));
+    });
+    peer.on('error', (e) => {
+      NET.status = e.type === 'peer-unavailable' ? 'Room not found. Ask the host for a new link.' : `Connection problem: ${e.type || e.message}`;
+      onState();
+    });
+  } catch (e) { NET.status = 'Could not start online play (PeerJS did not load).'; onState(); }
+}
+
+export const toHost = (d) => { if (NET.host) NET.host.send(d); };
+export const toAll = (d) => NET.conns.forEach((c) => c.send(d));
+export const roomLink = () => `${location.origin}${location.pathname}?room=${NET.code}${LOCAL ? '&net=bc' : ''}`;
+
+// ---------- Oglinda jocului (gazda → invitați) ----------
+// Ce NU se trimite: lucrurile locale ale fiecăruia (sunet, setări, consola de admin, ecranul de start).
+const SKIP = new Set(['music-box', 'settings-win', 'admin-box', 'bots-box', 'select-screen', 'net-mirror', 'net-banner', 'cd-notice']);
+const mirrorRoots = () => [...document.body.children].filter((e) => !SKIP.has(e.id) && !['SCRIPT', 'CANVAS', 'STYLE', 'LINK'].includes(e.tagName) && !e.classList.contains('net-skip'));
+const pathOf = (el, roots) => {
+  const path = [];
+  let x = el;
+  while (x && !roots.includes(x)) { const p = x.parentElement; if (!p) return null; path.unshift([...p.children].indexOf(x)); x = p; }
+  if (!x) return null;
+  path.unshift(roots.indexOf(x));
+  return path;
+};
+const byPath = (path, roots) => {
+  if (!path) return null;
+  let x = roots[path[0]];
+  for (let i = 1; x && i < path.length; i++) x = x.children[path[i]];
+  return x || null;
+};
+
+let hostObs = null, hostTimer = null, lastHtml = '';
+// Gazda: la fiecare schimbare din pagină (cel mult o dată la 90 ms) trimite HTML-ul jocului.
+export function startHostMirror(getTurnSlot, names = []) {
+  stopHostMirror();
+  // La gazdă: o bandă sus care spune cine e la rând (nu se trimite invitaților, ei au banda lor).
+  let ban = document.getElementById('net-banner');
+  if (!ban) { ban = document.createElement('div'); ban.id = 'net-banner'; document.body.appendChild(ban); }
+  ban.classList.remove('hidden');
+  const banner = (t) => {
+    const mine = t === 0, txt = t == null || t < 0 ? '' : mine ? 'Your turn!' : `${names[t] || 'Player ' + (t + 1)} is playing…`;
+    if (ban.classList.contains('my-turn') !== mine) ban.classList.toggle('my-turn', mine);
+    if (ban.textContent !== txt) ban.textContent = txt; // doar dacă s-a schimbat (altfel observatorul ar porni iar)
+  };
+  const push = () => {
+    hostTimer = null;
+    const html = mirrorRoots().map((e) => e.outerHTML).join('');
+    const panel = document.getElementById('panel');
+    const msg = { t: 'dom', w: innerWidth, h: innerHeight, turn: getTurnSlot(), sp: panel ? panel.scrollTop : 0, bc: document.body.className.replace(/\bnet-\S+/g, '').trim() };
+    banner(msg.turn);
+    if (html !== lastHtml) { msg.html = html; lastHtml = html; }
+    toAll(msg);
+  };
+  NET.pushNow = () => { lastHtml = ''; push(); };
+  hostObs = new MutationObserver(() => { if (!hostTimer) hostTimer = setTimeout(push, 90); });
+  hostObs.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  push();
+}
+export function stopHostMirror() {
+  const ban = document.getElementById('net-banner'); if (ban) ban.classList.add('hidden'); if (hostObs) hostObs.disconnect(); hostObs = null; clearTimeout(hostTimer); hostTimer = null; lastHtml = ''; }
+
+// Gazda: apasă în pagina ei ce a apăsat invitatul.
+let hovEl = null;
+export function applyRemote(d) {
+  const roots = mirrorRoots();
+  if (d.t === 'key') { document.dispatchEvent(new KeyboardEvent('keydown', { key: d.key, code: d.code, bubbles: true })); return; }
+  const el = byPath(d.path, roots);
+  if (d.t === 'hover') {
+    if (hovEl && hovEl !== el) {
+      hovEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: el }));
+      for (let x = hovEl; x && !(el && x.contains(el)); x = x.parentElement) x.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+    }
+    if (el && hovEl !== el) {
+      const prev = hovEl;
+      el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: prev }));
+      const chain = [];
+      for (let x = el; x && !(prev && x.contains(prev)); x = x.parentElement) chain.unshift(x);
+      chain.forEach((x) => x.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })));
+    }
+    hovEl = el;
+    return;
+  }
+  if (!el) return;
+  if (d.t === 'click') el.click();
+  else if (d.t === 'ctx') el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  else if (d.t === 'wheel') el.dispatchEvent(new WheelEvent('wheel', { deltaY: d.dy, bubbles: true, cancelable: true }));
+  else if (d.t === 'input') { el.value = d.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+
+// ---------- Invitatul: vede oglinda și trimite ce apasă ----------
+// Copia stă într-un iframe cât ecranul gazdei (așa vh / vw și ferestrele „fixed” se potrivesc), micșorat să încapă.
+let wrapEl = null, frame = null, fdoc = null, hostSize = { w: 1600, h: 900 }, myTurn = false, lastHover = null, pending = null;
+function fit() {
+  if (!frame) return;
+  const k = Math.min(innerWidth / hostSize.w, innerHeight / hostSize.h);
+  frame.style.width = hostSize.w + 'px'; frame.style.height = hostSize.h + 'px';
+  frame.style.transform = `translate(${(innerWidth - hostSize.w * k) / 2}px, ${(innerHeight - hostSize.h * k) / 2}px) scale(${k})`;
+}
+export function showGuestMirror(on) {
+  if (!on) { if (wrapEl) wrapEl.remove(); wrapEl = null; frame = null; fdoc = null; document.body.classList.remove('net-watching'); return; }
+  if (wrapEl) return;
+  document.body.classList.add('net-watching');
+  wrapEl = document.createElement('div');
+  wrapEl.id = 'net-mirror';
+  wrapEl.innerHTML = '<iframe class="nm-frame" title="Game"></iframe><div class="nm-wait"></div>';
+  document.body.appendChild(wrapEl);
+  frame = wrapEl.querySelector('iframe');
+  const base = location.href.replace(/[^/]*$/, '');
+  const css = [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
+  frame.srcdoc = `<!DOCTYPE html><html><head><base href="${base}">${css}</head><body></body></html>`;
+  frame.onload = () => {
+    fdoc = frame.contentDocument;
+    const send = (d) => { if (myTurn) toHost(d); };
+    const roots = () => [...fdoc.body.children];
+    fdoc.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); send({ t: 'click', path: pathOf(e.target, roots()) }); }, true);
+    fdoc.addEventListener('contextmenu', (e) => { e.preventDefault(); send({ t: 'ctx', path: pathOf(e.target, roots()) }); }, true);
+    fdoc.addEventListener('wheel', (e) => { e.preventDefault(); send({ t: 'wheel', dy: e.deltaY, path: pathOf(e.target, roots()) }); }, { passive: false, capture: true });
+    fdoc.addEventListener('mouseover', (e) => {
+      const p = pathOf(e.target, roots());
+      const s = JSON.stringify(p);
+      if (s === lastHover) return;
+      lastHover = s;
+      send({ t: 'hover', path: p });
+    }, true);
+    fdoc.addEventListener('mousedown', (e) => e.preventDefault(), true); // fără selectare de text / tragere
+    fdoc.addEventListener('keydown', guestKey);
+    fit();
+    if (pending) { const d = pending; pending = null; guestDom(d, ...pendingArgs); }
+  };
+  addEventListener('resize', fit);
+  addEventListener('keydown', guestKey);
+}
+const KEYS = ['r', 'R', '1', '2', '3', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+function guestKey(e) { if (wrapEl && myTurn && KEYS.includes(e.key)) { e.preventDefault(); toHost({ t: 'key', key: e.key, code: e.code }); } }
+let pendingArgs = [];
+export function guestDom(d, mySlot, names) {
+  if (!wrapEl) return;
+  if (!fdoc) { // iframe-ul încă se încarcă: păstrăm ultima stare (cu tot HTML-ul)
+    pending = pending && d.html == null ? { ...d, html: pending.html } : d; pendingArgs = [mySlot, names]; return;
+  }
+  if (d.w && (d.w !== hostSize.w || d.h !== hostSize.h)) { hostSize = { w: d.w, h: d.h }; fit(); }
+  if (d.html != null) {
+    const next = fdoc.createElement('body');
+    next.innerHTML = d.html;
+    morphdom(fdoc.body, next, { onBeforeElUpdated: (a, b) => !a.isEqualNode(b) });
+  }
+  if (d.bc != null && fdoc.body.className !== d.bc) fdoc.body.className = d.bc;
+  const panel = fdoc.getElementById('panel');
+  if (panel && d.sp != null) panel.scrollTop = d.sp;
+  myTurn = d.turn === mySlot;
+  wrapEl.classList.toggle('my-turn', myTurn);
+  const w = wrapEl.querySelector('.nm-wait');
+  if (w.classList.contains('gone')) return;
+  w.textContent = myTurn ? 'Your turn!' : d.turn == null || d.turn < 0 ? '' : `${names[d.turn] || 'Player ' + (d.turn + 1)} is playing…`;
+}

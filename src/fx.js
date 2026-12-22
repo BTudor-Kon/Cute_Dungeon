@@ -1,3 +1,4 @@
+import { sfx } from './music.js';
 // Efecte vizuale pentru lupta cu vrăji (18 Dec): particule în sloturi ("gata de tras"), atacul fiecărui element
 // (foc, apă/tsunami, frunze, aer, pietre, lumină, întuneric) după costul cărții, și lovitura monstrului (slash + inimă spartă).
 // Totul se desenează pe un canvas deasupra ferestrei (position: fixed, pointer-events: none): nu schimbă nicio mărime sau poziție.
@@ -437,6 +438,7 @@ export async function attackFx(cards, monEl, onHit = null, onBonus = null) {
     if (c.el === 'light') await beam(to, lvl, SPD);
         else await projectile(c.el, from, to, tier === 1 ? 0 : lvl, (700 + lvl * 60) * (tier >= 4 ? 0.7 : 1) * SPD);
     if (c.mult === 2) tagFx(monEl, 'Critical!', '#ffd84a'); else if (c.mult === 0.5) tagFx(monEl, 'Resistance', '#ff4a3a');
+    sfx(c.el + tier); // 22 Dec: sunetul vrăjii, pe nivel (1-4), în momentul impactului
     if (tier >= 3) {
       if (onHit) onHit(k);
       await wowImpact(c.el, 'A', monEl, tier, box);
@@ -468,6 +470,9 @@ export async function loseFx(img, color, shield) {
       : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
   document.body.appendChild(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
+  // 22 Dec: întâi ghearele monstrului, apoi tăietura pe inimă / scut.
+  setTimeout(() => sfx('claw'), 380);
+  setTimeout(() => sfx(shield ? 'shield' : 'heart'), 640);
   await wait(600); // personajul apare
   {
     // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
@@ -579,10 +584,12 @@ export async function bossIntroFx(name) {
   d.innerHTML = `<div class="fb-s">A boss appears</div><div class="fb-n"></div>`;
   d.querySelector('.fb-n').textContent = name;
   document.body.appendChild(d);
+  const snd = sfx('boss'); // 22 Dec: sună cât e scrisul roșu, apoi se stinge încet
   await wait(1700);
   d.classList.add('out');
   await wait(350);
   d.remove();
+  snd.fade(1500);
 }
 // Victorie la boss: artificii de mărimi și tipuri diferite (floare mare, salcie, inel, sclipici, scântei mici, fântână), translucide.
 export function fireworksFx() {

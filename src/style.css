@@ -1313,12 +1313,21 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 /* Muzică: iconiță fixă sus-stânga (mărime fixă). Sub consola de admin (z 9999), deasupra jocului. */
 #music-box { position: fixed; left: 12px; top: 12px; z-index: 200; width: 44px; height: 44px; }
 #music-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffd36b; }
-#music-bar { position: absolute; left: 52px; top: 0; width: 170px; height: 44px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 10px;
-  background: rgba(30, 18, 10, .92); border: 2px solid #8a5a2b; border-radius: 22px; opacity: 0; visibility: hidden; transition: opacity .15s .3s, visibility 0s .45s; }
-/* 21 Dec: bara rămâne încă 0,3 s după ce mouse-ul pleacă de pe iconiță, ca să ajungi la ea. */
-#music-box:hover #music-bar, #music-box:focus-within #music-bar { opacity: 1; visibility: visible; transition: opacity .15s, visibility 0s; }
-#music-range { flex: none; width: 90px; accent-color: #ffd36b; cursor: pointer; }
-#music-pct { flex: none; width: 36px; font-size: 13px; color: #fff4dc; text-align: right; }
+/* 22 Dec: mini meniul de sunet, sub iconiță: Master / Music / Sound effects. Hover sau clic îl deschide, rămâne 0,3 s după ce pleacă mouse-ul. */
+#music-bar { position: absolute; left: 0; top: 52px; width: 330px; height: 132px; box-sizing: border-box; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; box-shadow: 0 8px 30px #000; opacity: 0; visibility: hidden; transition: opacity .15s .3s, visibility 0s .45s; }
+#music-box:hover #music-bar, #music-box:focus-within #music-bar, #music-box.pinned #music-bar { opacity: 1; visibility: visible; transition: opacity .15s, visibility 0s; }
+.vol-row { display: grid; grid-template-columns: 112px 1fr 42px; align-items: center; gap: 10px; height: 30px; color: #fff4dc; font-size: 14px; cursor: pointer; }
+.vol-row input { width: 100%; margin: 0; accent-color: #ffd36b; cursor: pointer; }
+.vol-row .vr-p { text-align: right; font-size: 13px; }
+.vol-row .vr-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#settings-win { position: fixed; inset: 0; z-index: 9000; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; }
+#settings-win.hidden { display: none; }
+#settings-win .sw-box { width: 440px; height: 300px; box-sizing: border-box; padding: 18px 24px; border-radius: 14px; border: 3px solid #8a6a3a; background: linear-gradient(#4a311f, #332216); color: #fff4dc; box-shadow: 0 10px 40px #000; display: flex; flex-direction: column; }
+#settings-win h3 { margin: 0 0 18px; text-align: center; color: #ffd36b; font-size: 21px; }
+#settings-win .sw-rows { display: flex; flex-direction: column; gap: 16px; }
+#settings-win .vol-row { grid-template-columns: 130px 1fr 46px; font-size: 15px; }
+#settings-win .sw-close { margin: auto auto 0; width: 120px; }
 
 /* Alegi 1 din 3 cărți (20 Dec): tot ce e în jurul cărților noi (rândul de joc, mâna, textele) devine gri și mai întunecat, ca să nu încurce. */
 #modal-box .sfight .sf-name, #modal-box .sfight .sf-stats, #modal-box .sfight .sf-goal, #modal-box .sfight .sf-mid, #modal-box .sfight .sf-info, #modal-box .sfight .result { transition: filter .5s, opacity .5s; }
@@ -1346,3 +1355,57 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-ic.e-light { transform: translateY(1.5px); } .sf-wheel .w-ic.e-fire { transform: translateY(1px); } .sf-wheel .w-ic.e-water { transform: translateY(0.9px); }
 .sf-wheel .w-ic .ic-dark { width: 32.3px; height: 32.3px; flex: none; }
 .sf-wheel .w-ic .ic-leaf { width: 22.7px; height: 22.7px; } /* 25.2px - 10% (user 22 Dec) */
+
+/* 22 Dec: meniul din stânga pe ecranul de start (mărime fixă). */
+#main-menu { position: fixed; left: 40px; top: 160px; width: 230px; display: flex; flex-direction: column; gap: 12px; z-index: 50; }
+#select-screen.hidden #main-menu, #select-screen.hidden #lobby { display: none; }
+#main-menu .mm-b { height: 58px; width: 230px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 10px; border: 3px solid #8a6a3a;
+  background: linear-gradient(#4a311f, #332216); color: #fff4dc; font-size: 18px; font-weight: bold; box-shadow: 0 4px 14px #000a; cursor: pointer; text-align: left; }
+#main-menu .mm-b:hover { border-color: #c9a25a; }
+#main-menu .mm-b.on { border-color: #ffd36b; background: linear-gradient(#7a5326, #4a311f); color: #ffd36b; box-shadow: 0 0 14px #ffd36b66; }
+#main-menu .mm-b i { font-style: normal; font-size: 22px; width: 28px; text-align: center; }
+/* Ecranul de start are zoom .6; meniul și camera online rămân la mărime normală. */
+#main-menu, #lobby { zoom: 1.6667; }
+
+/* ---------- Co-op online (22 Dec): panoul „Online room”, alegerile blocate la invitat, ecranul copiat de la gazdă ---------- */
+#lobby { position: fixed; right: 24px; top: 120px; width: 210px; height: 352px; text-align: left; box-sizing: border-box; padding: 10px 10px 8px; z-index: 50;
+  background: linear-gradient(#4a3020, #2e1d13); border: 3px solid #8a6a3a; border-radius: 12px; box-shadow: 0 6px 20px #0009; color: #f3e2c0; overflow: hidden; }
+#lobby h3 { margin: 0 0 8px; height: 22px; line-height: 22px; text-align: center; font-size: 17px; color: #ffd36b; }
+#lobby .lb-link { display: flex; gap: 5px; height: 26px; margin-bottom: 8px; }
+#lobby .lb-link.ghost { visibility: hidden; }
+#lobby .lb-link input { flex: 1; min-width: 0; height: 26px; box-sizing: border-box; padding: 0 6px; font: 11px monospace; color: #f3e2c0; background: #1e130c; border: 1px solid #8a6a3a; border-radius: 5px; text-overflow: ellipsis; }
+#lobby .lb-copy { width: 56px; height: 26px; padding: 0; font-size: 12px; background: #3f9a52; border-color: #bfe8c6; color: #fff; border-radius: 5px; }
+#lobby .lb-cell { position: relative; display: flex; align-items: center; gap: 8px; height: 50px; box-sizing: border-box; margin-bottom: 6px; padding: 0 8px;
+  border: 2px solid #5a4330; border-radius: 8px; background: #3a271a; }
+#lobby .lb-cell.in { border-color: var(--pc); }
+#lobby .lb-cell.empty { border: 2px dashed var(--pc); opacity: .85; }
+#lobby .lb-cell.locked { background: #241811; border-color: #3a2a1e; filter: grayscale(1) brightness(.6); }
+#lobby .lb-cell.me { box-shadow: 0 0 10px var(--pc); }
+#lobby .lb-face, #lobby .lb-ring, #lobby .lb-lock { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; }
+#lobby .lb-face { border: 2px solid var(--pc); background-repeat: no-repeat; }
+#lobby .lb-ring { border: 2px solid var(--pc); opacity: .7; }
+#lobby .lb-lock { display: flex; align-items: center; justify-content: center; border: 2px solid #6a5440; font-size: 16px; line-height: 1; }
+#lobby .lb-t { display: flex; flex-direction: column; min-width: 0; flex: 1; padding-right: 12px; text-align: left; }
+#lobby .lb-t b, #lobby .lb-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lobby .lb-t b { font-size: 13px; }
+#lobby .lb-t small { font-size: 11px; opacity: .75; }
+#lobby .lb-dot { position: absolute; right: 8px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #4fd06a; box-shadow: 0 0 6px #4fd06a; }
+#lobby .lb-foot { margin: 4px 0 0; height: 30px; overflow: hidden; font-size: 11px; line-height: 15px; text-align: center; opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* La invitat: numărul de jucători și harta le alege gazda, deci sunt mai gri și mai închise. */
+#select-screen .net-locked { filter: grayscale(1) brightness(.45); cursor: not-allowed; pointer-events: none; }
+#select-screen .net-locked.active { filter: grayscale(.6) brightness(.62); }
+/* Start are mărime fixă (aceeași la Start și la „Waiting for the host…”). */
+#start-btn { width: 300px; height: 62px; box-sizing: border-box; padding: 0 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#start-btn.net-wait:disabled { opacity: .75; font-size: 21px; letter-spacing: 0; }
+/* Invitatul în joc: copia ecranului gazdei, micșorată să încapă. */
+body.net-watching { overflow: hidden; }
+#net-mirror { position: fixed; inset: 0; z-index: 900; background: #120c08; overflow: hidden; }
+#net-mirror .nm-frame { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #120c08; }
+#net-banner, #net-mirror .nm-wait { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: 300px; height: 30px; line-height: 30px; text-align: center; border-radius: 15px;
+  background: #000a; color: #f3e2c0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 2; }
+#net-banner { z-index: 950; }
+#net-banner.hidden, #net-banner:empty { display: none; }
+#net-banner.my-turn, #net-mirror.my-turn .nm-wait { background: #3f9a52dd; color: #fff; }
+#net-mirror .nm-wait:empty { visibility: hidden; }
+#net-mirror .nm-wait.gone { background: #a31c14dd; color: #fff; }
+
