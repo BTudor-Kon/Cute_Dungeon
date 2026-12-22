@@ -934,12 +934,12 @@ function startRotate() {
   P.retrace = false;
   render();
 }
-function rotateHere() {
+function rotateHere(dir = 1) {
   const P = cp();
   if (!P.rotating) return;
   const c = S.board.get(P.heroPos);
-  c.rot = (c.rot + 1) % 4;
-  c.roads = rotate(c.roads, 1);
+  c.rot = (c.rot + dir + 4) % 4;
+  c.roads = rotate(c.roads, (dir + 4) % 4);
   render();
 }
 function finishRotate(ok) {
@@ -2125,7 +2125,7 @@ function renderBoard() {
             const wz = !ok && !S.mode.free && tileById(h.id).zone !== z;
             showTilePop(h, ok, wz);
             cell.classList.toggle('wrongz', wz); // hașura roșie și pe tile-ul de pe hartă
-            cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+            cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;--sd:${S.spinDir || 1};transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
           cell.onmouseleave = () => { if (S.hoverCell === k) { S.hoverCell = null; hideTilePop(); } cell.classList.remove('wrongz'); cell.innerHTML = restore; };
@@ -2406,13 +2406,14 @@ function stuckTip(box) {
   });
 }
 
-function rotateSelected() {
+// dir 1 = spre dreapta (ca acele ceasului), -1 = spre stânga. Rotița: în sus = dreapta, în jos = stânga.
+function rotateSelected(dir = 1) {
   const P = cp();
-  if (P.rotating) return rotateHere();
+  if (P.rotating) return rotateHere(dir);
   const h = handOf(P)[P.selected];
   if (!h) return;
-  h.rot = (h.rot + 1) % 4;
-  S.spunAt = Date.now();
+  h.rot = (h.rot + dir + 4) % 4;
+  S.spunAt = Date.now(); S.spinDir = dir;
   render();
 }
 
@@ -2421,13 +2422,13 @@ let popAngle = 0, popRot = null, popId = null;
 function showTilePop(h, ok, wrongZone = false) {
   const pop = $('tile-pop');
   if (popId !== h.id) { popId = h.id; popRot = h.rot; popAngle = h.rot * 90; }
-  else if (popRot !== h.rot) { popAngle += ((h.rot - popRot + 4) % 4) * 90; popRot = h.rot; }
+  else if (popRot !== h.rot) { const d = (h.rot - popRot + 4) % 4; popAngle += (d === 3 ? -1 : d) * 90; popRot = h.rot; }
   pop.className = ok ? 'ok' : 'no';
   pop.innerHTML = `<div class="tp-pic${wrongZone ? ' wrong' : ''}"><img src="assets/tiles/${h.id}.jpg" style="transform:rotate(${popAngle}deg)"></div>`
     + `<div class="tp-cap">${wrongZone ? '<div class="tp-t">Unmatching zone</div>' : '<div class="tp-h">Scroll or R to rotate</div>'}</div>`;
   const img = pop.querySelector('img');
   img.style.transition = 'none';
-  img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 : 0)}deg)`;
+  img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 * (S.spinDir || 1) : 0)}deg)`;
   requestAnimationFrame(() => { img.style.transition = ''; img.style.transform = `rotate(${popAngle}deg)`; });
 }
 function hideTilePop() { $('tile-pop').className = 'hidden'; }
@@ -2582,7 +2583,7 @@ $('board-wrap').addEventListener('wheel', (e) => {
   // Cu mouse-ul peste un loc din jurul plăcii tale, rotița rotește tile-ul ales (în loc de zoom).
   if (S.hoverCell) {
     e.preventDefault();
-    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(); }
+    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(e.deltaY < 0 ? 1 : -1); }
     return;
   }
   if (S.view !== 'zoom') return;
