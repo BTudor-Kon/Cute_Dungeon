@@ -463,12 +463,13 @@ export async function loseFx(img, color, shield) {
   const dim = document.createElement('div');
   dim.className = 'fx-dim';
   dim.innerHTML = `<div class="fx-hero${shield ? ' shield' : ''}" style="--pc:${color}"><img src="${img}" alt=""></div>
-    <div class="fx-heart${shield ? ' shield' : ''}">${shield ? '<span class="h">🛡️</span><b>Blocked!</b>'
+    <div class="fx-heart${shield ? ' shield' + (shield.to <= 0 ? ' broke' : '') : ''}">${shield
+      ? `<span class="h l">🛡️</span><span class="h r">🛡️</span><i class="cut"></i><i class="sx">${shield.from}x</i><b>Blocked!</b>`
       : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
   document.body.appendChild(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
   await wait(600); // personajul apare
-  if (!shield) {
+  {
     // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
     const cx0 = hero.left + hero.width / 2, cy0 = hero.top + hero.height / 2;
     [-1, 0, 1].forEach((o) => {
@@ -478,8 +479,10 @@ export async function loseFx(img, color, shield) {
     kick();
     dim.classList.add('slashed');
   }
-  shake(document.querySelector('#modal-box .sfight'), shield ? 1 : 3);
-  await wait(shield ? 800 : 1500);
+  // 22 Dec: cu scut, tăietura lovește scutul (nu inima) și în timpul ei 3x devine 2x (dreapta jos pe scut).
+  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 750);
+  shake(document.querySelector('#modal-box .sfight'), shield ? 2 : 3);
+  await wait(1500);
   dim.classList.add('out');
   await wait(300);
   dim.remove();
