@@ -1341,6 +1341,6 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 /* 22 Dec (roata din lupta): cutia iconiței 36px; soarele și luna mai mari și centrate, frunza cu 10% mai mică,
    cercul elementului monstrului are aceeași grosime ca restul (se vede după glow). */
 .sf-wheel .w-ic { width: 36px; height: 36px; line-height: 1; }
-.sf-wheel .w-ic.e-light { font-size: 27px; line-height: 1; padding-top: 1px; box-sizing: border-box; }
-.sf-wheel .w-ic .ic-dark { width: 31px; height: 31px; }
+.sf-wheel .w-ic.e-light { font-size: 24.3px; line-height: 1; padding-top: 1px; box-sizing: border-box; }
+.sf-wheel .w-ic .ic-dark { width: 34px; height: 34px; flex: none; }
 .sf-wheel .w-ic .ic-leaf { width: 25.2px; height: 25.2px; }
