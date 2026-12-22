@@ -603,8 +603,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-t { height: 22px; font-size: 14px; font-weight: bold; color: #ffd36b; letter-spacing: .5px; }
 .sf-wheel svg { display: block; }
 .sf-wheel .w-ar { stroke-width: 2.2; opacity: .85; }
-.sf-wheel .w-n circle { fill: #fff4dc; stroke: var(--ec); stroke-width: 3; }
-.sf-wheel .w-n.mon circle { stroke-width: 5; filter: drop-shadow(0 0 6px var(--ec)); }
+.sf-wheel .w-n > circle { fill: #fff4dc; stroke: var(--ec); stroke-width: 3; }
+.sf-wheel .w-n.mon > circle { stroke-width: 5; filter: drop-shadow(0 0 6px var(--ec)); }
 .sf-wheel .w-ic { width: 28px; height: 28px; font-size: 20px; line-height: 28px; text-align: center; }
 .sf-wheel .w-ic { display: flex; align-items: center; justify-content: center; }
 .sf-wheel .w-ic .ic-leaf { display: block; vertical-align: 0; width: 18px; height: 18px; }
