@@ -470,9 +470,10 @@ export async function loseFx(img, color, shield) {
       : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
   document.body.appendChild(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
-  // 23 Dec: întâi ghearele monstrului (sunetul lor ține ~0,7 s), apoi, după 0,1 s, apare inima / scutul tăiat cu sunetul lui.
+  // 22 Dec: întâi ghearele monstrului, apoi tăietura pe inimă / scut.
+  setTimeout(() => sfx('claw'), 380);
+  setTimeout(() => sfx(shield ? 'shield' : 'heart'), 640);
   await wait(600); // personajul apare
-  sfx('claw');
   {
     // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
     const cx0 = hero.left + hero.width / 2, cy0 = hero.top + hero.height / 2;
@@ -484,12 +485,9 @@ export async function loseFx(img, color, shield) {
     dim.classList.add('slashed');
   }
   // 22 Dec: cu scut, tăietura lovește scutul (nu inima) și în timpul ei 3x devine 2x (dreapta jos pe scut).
+  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 750);
   shake(document.querySelector('#modal-box .sfight'), shield ? 2 : 3);
-  await wait(770);
-  dim.classList.add('hit');
-  sfx(shield ? 'shield' : 'heart');
-  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 500);
-  await wait(1600);
+  await wait(1500);
   dim.classList.add('out');
   await wait(300);
   dim.remove();
