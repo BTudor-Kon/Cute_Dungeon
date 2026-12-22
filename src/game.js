@@ -2406,7 +2406,7 @@ function stuckTip(box) {
   });
 }
 
-// dir 1 = spre dreapta (ca acele ceasului), -1 = spre stânga. Rotița: în sus = dreapta, în jos = stânga.
+// dir 1 = spre dreapta (ca acele ceasului), -1 = spre stânga. Rotița: în jos = dreapta, în sus = stânga.
 function rotateSelected(dir = 1) {
   const P = cp();
   if (P.rotating) return rotateHere(dir);
@@ -2583,7 +2583,7 @@ $('board-wrap').addEventListener('wheel', (e) => {
   // Cu mouse-ul peste un loc din jurul plăcii tale, rotița rotește tile-ul ales (în loc de zoom).
   if (S.hoverCell) {
     e.preventDefault();
-    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(e.deltaY < 0 ? 1 : -1); }
+    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(e.deltaY > 0 ? 1 : -1); }
     return;
   }
   if (S.view !== 'zoom') return;
