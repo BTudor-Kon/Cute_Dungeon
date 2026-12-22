@@ -224,7 +224,7 @@ const BONUS = {
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
   revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
   reroll: { icon: '🎲', svg: '<svg class="ic-reroll" viewBox="0 0 32 32" width="1.15em" height="1.15em"><defs><mask id="rr-cut"><rect width="32" height="32" fill="#fff"/><rect x="6.4" y="6.4" width="19.2" height="19.2" rx="4.4" fill="#000" transform="rotate(-12 16 16)"/></mask></defs><g mask="url(#rr-cut)" fill="#5ab0ff"><path d="M3.6 13.5 A12.6 12.6 0 0 1 25.6 6.6" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M28.6 2.6 L27.9 10.6 L20.6 8.2 Z"/><path d="M28.4 18.5 A12.6 12.6 0 0 1 6.4 25.4" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M3.4 29.4 L4.1 21.4 L11.4 23.8 Z"/></g><g transform="rotate(-12 16 16)"><rect x="8.2" y="8.2" width="15.6" height="15.6" rx="3.4" fill="#fff" stroke="#3a2a1a" stroke-width="1.3"/><g fill="#3a2a1a"><circle cx="11.9" cy="11.9" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="20.1" cy="20.1" r="1.6"/></g></g></svg>', name: 'Taming reroll', text: 'when taming fails, roll all dice again once (every tame, the card stays)' },
-  shield: { icon: '🛡️', name: 'Shield', text: 'the next fight you lose costs no life (used once)' },
+  shield: { icon: '🛡️', name: 'Shield', text: 'blocks the next 3 fights you lose: no life lost (3x, each block uses 1)' },
 };
 const RARITY = {
   common: { name: 'COMMON', color: '#c5cbd3' }, rare: { name: 'RARE', color: '#4a8cff' },
@@ -241,8 +241,10 @@ const CHEST_TABLE = [
   { w: 2, type: 'gdie', r: 'legendary' }, // 19 Dec: zar de aur 222111 (pachetul fizic are acum 102 cărți)
 ];
 const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
-const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.type === 'reroll' ? ' 1x' : ''}`;
+const SHIELD_CHARGES = 3; // 22 Dec: scutul are 3 bariere (3x), fiecare luptă pierdută consumă una
+const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.type === 'reroll' ? ' 1x' : ''}${b.type === 'shield' ? ` ${b.charges ?? SHIELD_CHARGES}x` : ''}`;
 const bonusLabel = (b) => `${BONUS[b.type].icon} ${bonusName(b)}`;
+const shLeft = (P) => { const b = P.bonuses.find((x) => x.type === 'shield'); return b ? b.charges ?? SHIELD_CHARGES : 0; };
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
 const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
@@ -1069,6 +1071,7 @@ function openChest(zone) {
   stOf(P).chests++;
   T('chest', { ...who(P), item: entry.type, rarity: entry.r });
   if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
+  if (entry.type === 'shield') b.charges = SHIELD_CHARGES;
   open('Chest!', `<b>${BONUS[b.type].svg || BONUS[b.type].icon} ${bonusName(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
 }
 
@@ -1625,7 +1628,8 @@ function fight(m, bk = null) {
     const cards = [...playEl.querySelectorAll('[data-p]')].map((e, k) => ({ el: e.dataset.el, cost: +e.dataset.cost, rect: e.getBoundingClientRect(), mult: elementMult(e.dataset.el, m.el) }));
     document.querySelector('#modal-box .sf-btns button')?.setAttribute('disabled', '');
     draw();
-    const willLose = total() < m.power, shielded = P.bonuses.some((b) => b.type === 'shield');
+    const willLose = total() < m.power, shB = P.bonuses.find((b) => b.type === 'shield');
+    const shielded = shB ? { from: shB.charges ?? SHIELD_CHARGES, to: (shB.charges ?? SHIELD_CHARGES) - 1 } : null;
     // Puterea scade live cu fiecare lovitură (dmg-ul cărții cu elementul), iar bonusul lovește la final.
     const powEl = document.querySelector('#modal-box .sf-pow b');
     let left = m.power;
@@ -1688,12 +1692,13 @@ function fight(m, bk = null) {
     } else {
       res.className = 'result lose';
       const sh = P.bonuses.findIndex((b) => b.type === 'shield');
-      if (sh >= 0) removeBonus(P, sh); else P.lives--;
+      // Scutul (3x) pierde o barieră; la 0 cartea dispare.
+      if (sh >= 0) { const sb = P.bonuses[sh]; sb.charges = (sb.charges ?? SHIELD_CHARGES) - 1; if (sb.charges <= 0) removeBonus(P, sh); } else P.lives--;
       P.lastFoe = m.name;
       // Monstrul rămâne pe placă (token pe hartă): te poți întoarce la el mai târziu (18 Dec).
       if (!isBoss && S.board.get(P.heroPos)) S.board.get(P.heroPos).foe = m;
       fightLog(false, sh >= 0);
-      res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? 'Your Shield took the hit: no life lost.' : '-1 life.'}`;
+      res.textContent = `Not enough (${fmt(t)} to ${m.power}). ${sh >= 0 ? (shLeft(P) ? `Your Shield took the hit: no life lost (${shLeft(P)}x left).` : 'Your Shield took the last hit and broke. No life lost.') : '-1 life.'}`;
       log((used.length ? `You cast ${used.length} spell${used.length > 1 ? 's' : ''}, ${fmt(t)} dmg. ` : '')
         + (sh >= 0 ? `${m.name} hit your Shield. No life lost.` : `${m.name} hurt you. ${Math.max(P.lives, 0)} ${P.lives === 1 ? 'life' : 'lives'} left.`));
       if (P.lives <= 0) setButtons([['Continue', () => { hideModal(); knockedOut(); }]]);
@@ -2607,8 +2612,11 @@ function wireHoverPop(rowId, build) {
     if (!b) return hideHoverPop();
     let h = $('hover-pop');
     if (!h) { h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h); }
-    h.innerHTML = `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
-    // Un singur loc fix pentru ambele: la mijloc între rândul Tamed monsters și rândul Spells.
+    h.className = b.desc ? 'bon' : '';
+    h.innerHTML = b.desc
+      ? `<div class="hp-ic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-r" style="color:${b.color}">${b.sub}</div><div class="hp-d">${b.desc}</div>`
+      : `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
+    // Un singur loc fix pentru toate (spells, tamed, bonusuri): la mijloc între rândul Tamed monsters și rândul Spells.
     const a = $('pet-row').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
     const mid = (a.top + a.height / 2 + c.top + c.height / 2) / 2;
     h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
@@ -2619,6 +2627,26 @@ function wireHoverPop(rowId, build) {
 wireHoverPop('spell-row', (i) => {
   const c = cp().spells[i];
   return c && { pic: spellCardHtml(c, 'zoom'), title: `${ELEMENTS[c.el].name} spell`, sub: `Mana ${c.cost} · Damage ${c.dmg}` };
+});
+// Hover pe un bonus (22 Dec): ce face cartea, cu valorile ei (ex. Damage +3).
+const BONUS_DESC = {
+  hp: () => '+1 max life while you keep this card.',
+  die: () => '+1 die <b>1 1 1 0 0 0</b> on every taming roll.',
+  gdie: () => '+1 golden die <b>2 2 2 1 1 1</b> on every taming roll.',
+  move: () => '+1 energy every turn: you can place one more tile.',
+  steps: () => '+2 steps every turn: you can walk 2 more tiles.',
+  fullhp: () => 'Press <b>Drink</b> any time to heal to full life. Then the card is discarded.',
+  spellslot: (b) => `+${b.val} spell slot${b.val > 1 ? 's' : ''}: you can hold and play more spells.`,
+  dmg: (b) => `+${b.val} on every taming roll and +${b.val} damage in every spell fight.`,
+  revive: () => 'When you lose all your lives, you get up with 1 life and do not skip a turn. Used once.',
+  reroll: () => 'When a taming fails, roll all dice again once. Works on every tame, the card stays.',
+  shield: (b) => `Blocks the next <b>${b.charges ?? SHIELD_CHARGES}</b> fight${(b.charges ?? SHIELD_CHARGES) > 1 ? 's' : ''} you lose: no life lost. Each block uses 1 (starts at 3x).`,
+};
+wireHoverPop('bonus-row', (i) => {
+  const b = cp().bonuses[i];
+  if (!b) return null;
+  const R = RARITY[b.rar] || RARITY.common;
+  return { pic: BONUS[b.type].svg || BONUS[b.type].icon, title: bonusName(b), sub: R.name, color: R.color, desc: BONUS_DESC[b.type](b) };
 });
 wireHoverPop('pet-row', (i) => {
   const p = cp().pets[i];

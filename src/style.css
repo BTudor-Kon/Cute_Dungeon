@@ -839,6 +839,13 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #hover-pop { position: fixed; z-index: 60; right: 378px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
   background: rgba(30, 20, 12, .96); border: 2px solid #ffd36b; box-shadow: 0 6px 20px rgba(0,0,0,.65); text-align: center; pointer-events: none; }
 #hover-pop.hidden { display: none; }
+/* Bonus (22 Dec): iconița mare, numele, raritatea și ce face. Aceeași mărime fixă 175x298; textul lung se taie. */
+#hover-pop.bon .hp-ic { height: 96px; margin-top: 18px; font-size: 64px; line-height: 96px; }
+#hover-pop.bon .hp-ic svg { width: 72px; height: 72px; vertical-align: middle; }
+#hover-pop.bon .hp-t { margin-top: 10px; height: 18px; line-height: 18px; font-size: 14px; }
+#hover-pop.bon .hp-r { height: 14px; line-height: 14px; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+#hover-pop.bon .hp-d { margin-top: 12px; height: 102px; overflow: hidden; font-size: 12px; line-height: 17px; color: #f0e2c4; text-align: center; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; }
+#hover-pop.bon .hp-d b { color: #ffd36b; }
 #hover-pop .hp-pic { width: 157px; height: 236px; display: flex; align-items: center; justify-content: center; }
 #hover-pop .hp-pic img { max-width: 100%; max-height: 100%; display: block; border-radius: 5px; }
 #hover-pop .hp-pic .scard { width: 157px; height: 236px; }
@@ -969,7 +976,15 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .fx-heart .cut { position: absolute; left: -62px; top: -1px; width: 124px; height: 3px; background: #fff; box-shadow: 0 0 12px 3px #ff3a2a; transform: rotate(-45deg) scaleX(0); opacity: 0; }
 .fx-dim.slashed .fx-heart .cut { animation: cutLine .5s .7s ease-out forwards; }
 .fx-heart b { position: absolute; left: -60px; top: 44px; width: 120px; text-align: center; font: 900 30px Nunito, sans-serif; color: #ff6b5e; text-shadow: 0 2px 6px #000; opacity: 0; animation: heartTxt 1.4s .9s ease-out forwards; }
-.fx-heart.shield b { color: #8cc8ff; animation-delay: .4s; }
+.fx-heart.shield b { color: #8cc8ff; top: 50px; }
+/* Scut (22 Dec): tăietura trece peste scut; el rămâne întreg (doar tresare) dacă mai are bariere, altfel se rupe ca inima. */
+.fx-heart.shield .h { filter: drop-shadow(0 0 14px rgba(80, 160, 255, .95)); }
+.fx-heart.shield .cut { box-shadow: 0 0 12px 3px #5ab0ff; }
+.fx-dim.slashed .fx-heart.shield:not(.broke) .h.l, .fx-dim.slashed .fx-heart.shield:not(.broke) .h.r { animation: heartPop .5s .35s ease-out forwards, shHit .45s .75s ease-out; }
+@keyframes shHit { 0% { transform: none; } 30% { transform: translate(-5px, 3px) rotate(-6deg) scale(.94); filter: drop-shadow(0 0 22px #fff) brightness(1.6); } 100% { transform: none; } }
+.fx-heart .sx { position: absolute; left: 18px; top: 8px; min-width: 50px; height: 34px; padding: 0 7px; box-sizing: border-box; border-radius: 17px; background: #1a2c48; border: 2px solid #8cc8ff; font: 900 21px/30px Nunito, sans-serif; font-style: normal; color: #fff; text-align: center; box-shadow: 0 2px 6px #000; opacity: 0; animation: heartPop .5s .45s ease-out forwards; }
+.fx-heart .sx.tick { animation: sxTick .5s ease-out forwards; }
+@keyframes sxTick { 0% { opacity: 1; background: #2f7ae0; border-color: #e0f0ff; box-shadow: 0 0 14px #5ab0ff; } 100% { opacity: 1; } }
 @keyframes heartPop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes cutLine { 0% { transform: rotate(-45deg) scaleX(0); opacity: 1; } 40% { transform: rotate(-45deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-45deg) scaleX(1); opacity: 0; } }
 @keyframes cutL { to { transform: translate(-22px, 70px) rotate(-30deg); opacity: 0; } }
@@ -1317,3 +1332,5 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-el:hover .sf-el-nm { display: block; }
 /* 21 Dec: în fereastra "Monsters full" conturul fiecărui monstru e în culoarea zonei lui (verde / albastru / mov). */
 .drop-box .pcard { border-color: var(--ec); }
+/* Cu scut nu pierzi viață: personajul se colorează albastru, nu roșu. */
+.fx-dim.slashed .fx-hero.shield::after { background: rgba(70, 150, 255, .45); }
