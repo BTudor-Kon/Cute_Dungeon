@@ -8,7 +8,6 @@ export const GOLD_DIE = [2, 2, 2, 1, 1, 1]; // carte legendara din cufar
 export const MONSTER_DIE = [1, 1, 1, 0, 0, 0];
 // 21 Dec: monștrii aruncă același zar ca cel pe care îl primești când îi îmblânzești (zona 1: 111000, zona 2: 211100, zona 3: 321100).
 export const monsterDieFor = (zone) => PET_DICE[zone] || MONSTER_DIE;
-export const MAX_PLAYER_DICE = 6; // peste 6 zaruri devine bonus fix
 export const HAND_SIZE = 3; // plăci in mana
 export const TILE_CM = 5; // marimea fizica a unei placi
 export const MAP_CM = 65; // marimea fizica a hartii
@@ -43,13 +42,12 @@ export const CLASSES = {
 };
 
 // Zone (regiuni). fixed = [min, max]: numarul fix al fiecarui monstru, ales la intamplare intre cele doua (21 Dec). monsterDice = [min, max] zaruri.
-// playerBonus = bonus fix al jucatorului pentru zarurile peste plafon.
 export const ZONES = [
   // 19 Dec: zona 1 fix 0 + 1-2 zaruri (erou fara peti ~44/64/77%), zona 2 fix 1.
-  { id: 1, fixed: [0, 1], monsterDice: [1, 2], playerBonus: 0 },
-  { id: 2, fixed: [1, 2], monsterDice: [1, 3], playerBonus: 1 },
+  { id: 1, fixed: [0, 1], monsterDice: [1, 2] },
+  { id: 2, fixed: [1, 2], monsterDice: [1, 3] },
   // 21 Dec: zona 3 are monștri variați: fiecare primește la întâmplare una din perechile [fix, zaruri] (media ~40% la tame).
-  { id: 3, fixed: [2, 3], monsterDice: [1, 1], profiles: [[3, 1], [2, 1], [2, 2], [1, 2], [1, 3]], playerBonus: 3 },
+  { id: 3, fixed: [2, 3], monsterDice: [1, 1], profiles: [[3, 1], [2, 1], [2, 2], [1, 2], [1, 3]] },
 ];
 
 export const DEFEAT = { cooldownTurns: 1, spellLossPercent: 50, livesAfter: 1 };

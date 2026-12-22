@@ -29,7 +29,7 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 - **Tura 0 (Free)**: fiecare jucător are 3 săgeți gri (Forward, Left, Right). Alege una și un loc lângă pătratul 3x3. Acolo pune prima placă, iar drumul ei trebuie să iasă în direcția săgeții.
 - **Free**: deasupra plăcilor din mână sunt 3 tab-uri Zone 1 / 2 / 3. Fiecare zonă are mâna ei de 3 tiles, păstrată când schimbi.
 - O placă nouă se leagă prin **cel puțin 1 drum** (de placa pe care stai), nu mai trebuie să se potrivească cu toți vecinii.
-- **Blocat**: arunci placa aleasă (gratis), te întorci la start, pe o placă veche sau rotești placa pe care stai (ultimele trei consumă mutarea).
+- **Opțiunile din dreapta** (mereu acolo, le folosești și când nu ești blocat): arunci placa aleasă (prima pe tură e gratis), te întorci la start (1 energie) sau rotești placa pe care stai (1 energie; orice placă, mai puțin piața din mijloc și bossul; fiecare apăsare = 90° în sensul acelor de ceas). **Blocat de tot**: apare și „Old tile” (mergi pe o placă veche de-a ta).
 - **Pașii turei**, jos la mijloc: 1. Place a tile → 2. Fight / Explore (sau Skip) → 3. End turn (cu 15 secunde).
 - Jos în dreapta: **3 pachete** (Forest 60, Mountain 40, Cave 30) cu câte cărți au rămas; teancul scade la fiecare 5%.
 - **Tura 0 (regulă strânsă)**: fiecare pune săgeata pe cele 3 locuri de pe latura altui jucător (P1 roșu pune pe latura lui P4 portocaliu, P2 pe a lui P1, P3 pe a lui P2, P4 pe a lui P3). Prima placă a acelui jucător se pune în fața săgeții, în direcția în care arată (nu peste ea).
@@ -42,9 +42,10 @@ Starea acum: **prototip jucabil în browser** (textele din joc sunt în engleză
 - **Lupta** (17 Dec): dacă monstrul nu se lasă îmblânzit, se întoarce pe fața horror și te lupți cu **vrăjile** din mână (Putere, Mana, elemente). Totul în [SPELLS.md](SPELLS.md). Cărțile de vrăji sunt provizorii: simbolul elementului, dmg-ul și costul de mana.
 - **Bossul** (Dragonul): 4 fix + 5 zaruri, nu poate fi îmblânzit. Dacă pierzi, rămâne acolo și poți încerca din nou. E foarte greu pentru un personaj fără bonusuri.
 - **Panou**: vieți, energy, zaruri (ex. `3x 111100`), până la **3 bonusuri**, până la **3 monștri îmblânziți** (fiecare dă +1 zar) și vrăji. Dacă nu mai ai loc, alegi ce lași în urmă.
-- **Comorile** (pachet de 100 de cărți, 16 Dec; fișa are 3 locuri de bonus și 3 de monștri, fixe, fără extra sloturi): **comun** 59 +1 viață maximă; **rar** 9 zar, 9 Spell slots (+1 / +2 / +3 locuri de vrajă în zona 1 / 2 / 3); **epic** 5 mutare, 5 poțiune full HP (stă într-un slot; apeși Drink când vrei, te vindecă complet și cartea se aruncă), 5 +2 Steps (5 pași pe tură); **legendar** câte 2 din: Revive (revii cu 1 viață, fără tură pierdută), Daune +1/+2/+3 (zona 1/2/3), Taming reroll (2 reluări ale zarurilor la îmblânzire), Shield (prima luptă pierdută nu costă o viață).
+- **Comorile** (pachet de 105 cărți; fișa are 3 locuri de bonus și 3 de monștri, fixe, fără extra sloturi): **comun** 59 +1 viață maximă; **rar** 9 zar, 9 Spell slots (+1 / +2 / +3 locuri de vrajă în zona 1 / 2 / 3); **epic** 5 mutare, 5 poțiune full HP (stă într-un slot; apeși Drink când vrei, te vindecă complet și cartea se aruncă), 3 +1 flat, 5 +2 Steps (5 pași pe tură); **legendar** câte 2 din: Revive (revii cu 1 viață, fără tură pierdută), Daune +1/+2/+3 (zona 1/2/3), Taming reroll (2 reluări ale zarurilor la îmblânzire), Shield (prima luptă pierdută nu costă o viață).
 - **Ce găsești pe o placă** (16 Dec): pe drumuri 69% monstru, 16% comoară, 3% fântână, 12% nimic; la fundături 55% monstru, 45% comoară (risc/recompensă). Media: ~67% monstru, ~20% comoară, ~3% fântână, ~10% nimic. Castelele vindecă, peștera din zona 2 are mereu comoară.
-- **Zarurile peste 6**: fiecare zar în plus devine bonus fix (+1 în zona 2, +3 în zona 3).
+- **Zarurile nu au maxim**: arunci toate zarurile pe care le ai.
+- **Dmg flat** vine doar din cărți: **Damage** (legendară, +1 / +2 / +3 după zona cufărului) și **+1 flat** (epică, 3 cărți în pachet, +1 în toate zonele). Se adună.
 - Plăcile trase sunt din cea mai înaltă zonă la care ai ajuns. Dacă o pui în altă zonă, primește desenul zonei aceleia.
 - **Jucători multipli**: pe rând, la același calculator. Online (fiecare de pe calculatorul lui) nu se poate încă.
 

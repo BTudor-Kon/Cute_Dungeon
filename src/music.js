@@ -10,6 +10,7 @@ const V = {
   master: typeof saved.master === 'number' ? saved.master : 0.8,
   music: typeof saved.music === 'number' ? saved.music : (typeof OLD.vol === 'number' ? OLD.vol : 0.03),
   sfx: typeof saved.sfx === 'number' ? saved.sfx : 0.6,
+  back: saved.back || 0.8, // volumul Master de dinainte de mute
 };
 
 // În simulatorul de boți (jsdom) nu există Audio: folosim un obiect gol, care nu face nimic.
@@ -19,6 +20,7 @@ audio.loop = true;
 
 // ---------- SFX: toate fișierele au fost aduse la aceeași tărie (-18 LUFS), deci volumul e același pentru toate ----------
 const SFX_NAMES = ['tile', 'dice', 'claw', 'heart', 'shield', 'boss',
+  'chest_common', 'chest_rare', 'chest_epic', 'chest_legendary', 'tame_lost', 'tame_win', 'fireworks',
   ...['fire', 'water', 'grass', 'air', 'rock', 'light', 'dark'].flatMap((el) => [1, 2, 3, 4].map((l) => el + l))];
 const pool = {};
 function sfxAudio(name) {
@@ -81,9 +83,13 @@ function apply() {
 }
 function start() { if (audio.paused && !QUIET) audio.play().catch(() => {}); }
 
-// Clic pe iconiță: mini meniul rămâne deschis (pinned) până dai clic în afară. Hover: se deschide și el.
-btn.onclick = (e) => { e.stopPropagation(); box.classList.toggle('pinned'); start(); };
-addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) box.classList.remove('pinned'); });
+// Clic pe iconiță = mute (cu X pe iconiță), alt clic = sunetul de dinainte. Mini meniul se deschide la hover.
+btn.onclick = (e) => {
+  e.stopPropagation();
+  if (V.master > 0) { V.back = V.master; V.master = 0; } else V.master = V.back || 0.8;
+  btn.blur(); // altfel focusul ține meniul deschis
+  apply(); start();
+};
 
 // Fereastra Settings: mărime fixă, aceleași bare.
 export function openSettings() {

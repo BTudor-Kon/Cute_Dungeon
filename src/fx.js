@@ -470,10 +470,9 @@ export async function loseFx(img, color, shield) {
       : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
   document.body.appendChild(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
-  // 22 Dec: întâi ghearele monstrului, apoi tăietura pe inimă / scut.
-  setTimeout(() => sfx('claw'), 380);
-  setTimeout(() => sfx(shield ? 'shield' : 'heart'), 640);
+  // 23 Dec: întâi ghearele monstrului (sunetul lor ține ~0,7 s), apoi, după 0,3 s, apare inima / scutul tăiat cu sunetul lui.
   await wait(600); // personajul apare
+  sfx('claw');
   {
     // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
     const cx0 = hero.left + hero.width / 2, cy0 = hero.top + hero.height / 2;
@@ -485,9 +484,12 @@ export async function loseFx(img, color, shield) {
     dim.classList.add('slashed');
   }
   // 22 Dec: cu scut, tăietura lovește scutul (nu inima) și în timpul ei 3x devine 2x (dreapta jos pe scut).
-  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 750);
   shake(document.querySelector('#modal-box .sfight'), shield ? 2 : 3);
-  await wait(1500);
+  await wait(950);
+  dim.classList.add('hit');
+  sfx(shield ? 'shield' : 'heart');
+  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 500);
+  await wait(1600);
   dim.classList.add('out');
   await wait(300);
   dim.remove();
@@ -594,6 +596,7 @@ export async function bossIntroFx(name) {
 // Victorie la boss: artificii de mărimi și tipuri diferite (floare mare, salcie, inel, sclipici, scântei mici, fântână), translucide.
 export function fireworksFx() {
   ensure();
+  sfx('fireworks');
   const cols = [['#ffe27a', '#ffffff'], ['#ff8a6a', '#ffd0c0'], ['#7cc4ff', '#dff2ff'], ['#c27de6', '#ecd0ff'], ['#8fd05a', '#e0ffc0'], ['#ff7ab8', '#ffd6ea']];
   const burst = (type, x, y, c, S) => {
     add({ el: 'light', c: c[1], x, y, shape: 'flash', size: 40 + S * 50, life: 0.5, al: 0.3 });
