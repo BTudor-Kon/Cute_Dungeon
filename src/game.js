@@ -2063,7 +2063,7 @@ function renderBoard() {
             : t === 'chest' ? '<img class="badge pend" src="assets/items/chest.png">' : '<span class="badge pend">⛲</span>';
         }
         if (P.rotating && k === P.heroPos) cell.classList.add('rotating');
-        if (k === bt) { cell.style.cursor = 'pointer'; cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
+        if (k === bt) { cell.classList.add('walk', 'boss-target'); cell.style.setProperty('--pc', P.color); cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
         if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
         else if (walk.has(k) && k !== bt) {
           cell.classList.add('walk');
@@ -2357,7 +2357,7 @@ function renderStuck(P) {
   const stuck = active && (S.testStuck || !anyMovePossible(P));
   if (!stuck && !P.retrace) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
+  box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (bossTarget(P) ? 'No tile fits here. Click the boss to fight it, or:' : walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
   if (!P.retrace) stuckTip(box);
   if (P.retrace) { stuckCards(bb, [{ icon: ST_IC.cancel, name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
@@ -2596,7 +2596,9 @@ addEventListener('mousemove', (e) => {
   S.pan = { x: drag.px + dx, y: drag.py + dy };
   render();
 });
-addEventListener('mouseup', () => { drag = null; });
+// Clickul care vine imediat după tragere e înghițit o singură dată. Dacă browserul nu trimite acel click
+// (placa de sub mouse e redesenată în timpul tragerii), steagul se șterge oricum, ca să nu mănânce următorul click (ex. End turn).
+addEventListener('mouseup', () => { drag = null; if (dragMoved) setTimeout(() => { dragMoved = false; }, 0); });
 // După o tragere nu vrem să se pună o placă din greșeală.
 addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preventDefault(); dragMoved = false; } }, true);
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });

@@ -373,6 +373,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .cell.walk { cursor: pointer; }
 .cell.walk::after { content: ''; position: absolute; inset: 3px; border: 2px dashed var(--pc); border-radius: 4px; opacity: .75; pointer-events: none; }
 .cell.walk:hover::after { opacity: 1; border-width: 3px; }
+/* Bossul lângă tine: chenar punctat ca la mers, care pulsează, ca să se vadă că poți da click să te lupți. */
+.cell.boss-target::after { animation: bossTgt 1.2s ease-in-out infinite; }
+@keyframes bossTgt { 0%, 100% { opacity: .55; } 50% { opacity: 1; border-width: 3px; } }
 #board .walk-path { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
 .steps-stat { float: right; font-size: 14px; color: #ffe3a6; }
 .steps-stat b { color: #fff; }
