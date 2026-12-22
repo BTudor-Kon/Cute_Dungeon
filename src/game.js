@@ -52,7 +52,7 @@ function faceStyle(P) {
 // T = trimite un eveniment. Dacă s-a folosit consola de admin în partidă, partida nu mai trimite nimic.
 let GAMES = 0, GAMES_END = 0;
 const T = (ev, d) => {
-  if (S && (ADM.tele || ADM.easy || ADM.die20)) S.cheated = true;
+  if (S && (ADM.tele || ADM.easy || ADM.die20 || ADM.luck)) S.cheated = true;
   if (S && S.cheated) return;
   if (globalThis.__cdTrack) globalThis.__cdTrack(ev, d); // boții din tools/sim citesc aceleași statistici
   if (HEADLESS) return; // partidele boților nu ajung în Google Sheet
@@ -248,7 +248,8 @@ const shLeft = (P) => { const b = P.bonuses.find((x) => x.type === 'shield'); re
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
 const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
-const spellCap = (P) => SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
+// Admin Easy fights: în mână ai doar cele 7 vrăji de admin, deci 7 locuri.
+const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
 const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
@@ -813,7 +814,7 @@ function skipPending() {
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
 // Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
-const ADM = { tele: false, easy: false, die20: false };
+const ADM = { tele: false, easy: false, die20: false, luck: false };
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
@@ -1054,8 +1055,10 @@ function gainPet(m, next) {
 
 function openChest(zone) {
   const P = cp();
-  let x = Math.random() * CHEST_TOTAL;
-  const entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
+  // Admin Luck: din cufăr iese mereu o carte legendară (aleasă după aceleași șanse, doar dintre cele legendare).
+  const table = ADM.luck ? CHEST_TABLE.filter((e) => e.r === 'legendary') : CHEST_TABLE;
+  let x = Math.random() * table.reduce((a, e) => a + e.w, 0);
+  const entry = table.find((e) => (x -= e.w) < 0) || table[0];
   const R = RARITY[entry.r];
   const tier = ['common', 'rare', 'epic', 'legendary'].indexOf(entry.r);
   const chest = `<img class="chest-img" src="assets/items/chest.png" style="width:110px;--gl:${[10, 26, 42, 64][Math.max(0, tier)]}px;--gc:${R.color}">`;
@@ -1525,6 +1528,8 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
 
 function gainSpell(P, c, next) {
   T('spell_gain', { ...who(P), spell: sl(c), spell_el: c.el, have: P.spells.length, cap: spellCap(P), full: P.spells.length >= spellCap(P) });
+  // Admin Easy fights: vrăjile câștigate merg în pachetul tău adevărat (cel pus deoparte), dacă are loc.
+  if (ADM.easy && P.admStash) { if (P.admStash.length < SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0)) P.admStash.push(c); return next(); }
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
   askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
     T('drop', { ...who(P), kind: 'spell', took_new: !!sel, new_item: sl(c), dropped: sel ? sel.map((i) => sl(P.spells[i])) : [] });
@@ -2455,8 +2460,8 @@ function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const m
 // ---------- Consola de admin (tasta ~) ----------
 function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
 function adminClear() {
-  ADM.tele = false; ADM.easy = false; ADM.die20 = false;
-  if (S) { S.players.forEach((P) => { P.spells = P.spells.filter((c) => !c.admin); }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
+  if (S) { S.players.forEach((P) => { P.spells = P.admStash || P.spells.filter((c) => !c.admin); P.admStash = null; }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
 }
 function adminRender() {
   const box = $('admin-box');
@@ -2464,8 +2469,9 @@ function adminRender() {
   const row = (id, ic, name, sub, on) => `<button class="ad-b${on ? ' on' : ''}" data-a="${id}"><span class="ad-ic">${ic}</span><span class="ad-t"><b>${name}</b><i>${sub}</i></span><span class="ad-on">${on ? 'ON' : ''}</span></button>`;
   box.innerHTML = `<div class="ad-h"><b>Admin / test</b><span>~ to close</span></div>
     ${row('tele', '🌀', 'Old tile Teleport', 'Click, then pick any of your tiles (free)', ADM.tele)}
-    ${row('easy', '⚔️', 'Easy fights', 'Monster mana 0 + a 20 dmg spell of every element', ADM.easy)}
+    ${row('easy', '⚔️', 'Easy fights', 'Mana 0, only 7 spells of 20 dmg', ADM.easy)}
     ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
+    ${row('luck', '🍀', 'Luck', 'Every chest gives a legendary card', ADM.luck)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
     <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
   box.querySelectorAll('.ad-b').forEach((b) => {
@@ -2477,9 +2483,14 @@ function adminRender() {
       if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
       if (a === 'easy') {
         ADM.easy = !ADM.easy;
-        S.players.forEach((Q) => { Q.spells = Q.spells.filter((c) => !c.admin); if (ADM.easy) Q.spells.push(...adminSpells()); });
+        // ON: vrăjile tale sunt puse deoparte și ai doar cele 7 de admin. OFF: îți revin exact vrăjile tale.
+        S.players.forEach((Q) => {
+          if (ADM.easy) { Q.admStash = Q.spells.filter((c) => !c.admin); Q.spells = adminSpells(); }
+          else { Q.spells = Q.admStash || Q.spells.filter((c) => !c.admin); Q.admStash = null; }
+        });
       }
       if (a === 'die') ADM.die20 = !ADM.die20;
+      if (a === 'luck') ADM.luck = !ADM.luck;
       if (a === 'clear') adminClear();
       render(); adminRender();
     };

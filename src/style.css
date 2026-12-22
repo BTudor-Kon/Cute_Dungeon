@@ -744,7 +744,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-bolt { width: 13px; height: 13px; }
 #stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
 /* Consola de admin (~): mărime fixă, nimic nu sare */
-#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 356px; box-sizing: border-box; padding: 10px;
+#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 416px; box-sizing: border-box; padding: 10px;
   background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
 #admin-box.hidden { display: none; }
 #admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
