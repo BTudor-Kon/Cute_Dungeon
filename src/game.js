@@ -443,6 +443,8 @@ function renderSelect() {
 
 // ---------- Începutul jocului ----------
 function startGame(picks, modeId, startKind = 'middle') {
+  // 22 Dec: fiecare meci nou pornește cu consola de admin resetată (nimic activ din meciul trecut).
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
   const mode = modeFor(modeId);
   const n = picks.length;
   const sides = SIDE_ORDER[n];
@@ -1893,6 +1895,7 @@ function victory() {
 function backToSelect() {
   if (S && !S.over) endReport('quit');
   clearTimer();
+  adminClear(); adminRender(); // înapoi în meniu: consola de admin se resetează
   resetSlots();
   renderSelect();
   $('game-screen').classList.add('hidden');
