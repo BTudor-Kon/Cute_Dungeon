@@ -554,6 +554,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-mid { position: relative; width: 900px; height: 166px; margin-top: 8px; }
 .sf-play { height: 166px; width: 900px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border-radius: 14px; background: rgba(255, 230, 180, .08); border: 1px solid rgba(255, 220, 160, .18); box-sizing: border-box; }
 #modal-box .sf-btns { position: absolute; left: 920px; top: 0; height: 166px; width: 260px; margin: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
+/* Butonul Attack stă peste zona invizibilă a mâinii de cărți (în ferestre mici îi prindea clickul). */
+#modal-box .sf-btns { z-index: 60; }
 #modal-box .sf-btns button { font-size: 20px; padding: 12px 26px; }
 .sf-op { width: 14px; text-align: center; font-size: 22px; font-weight: bold; color: #ffd36b; }
 .sf-op.dim { opacity: .2; }
