@@ -1570,6 +1570,7 @@ function fight(m, bk = null) {
   const infoEl = document.querySelector('#modal-box .sf-info');
   const manaUsed = () => F.played.reduce((a, i) => a + P.spells[i].cost, 0);
   const total = () => F.played.reduce((a, i) => a + P.spells[i].dmg * elementMult(P.spells[i].el, m.el), 0) + bonus;
+  const overkill = (t) => m.power > 0 && t >= 2 * m.power;
   const castMax = Math.max(1, spellCap(P)); // câte cărți ai în mână (5/5, 6/6 ...)
   playEl.style.setProperty('--cz', Math.min(1, (802 / castMax - 22) / 100).toFixed(3));
   const canPlay = (i) => !F.done && !F.played.includes(i) && F.played.length < castMax && manaUsed() + P.spells[i].cost <= m.mana;
@@ -1583,7 +1584,9 @@ function fight(m, bk = null) {
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
     }).join('');
     const t = total();
-    playEl.innerHTML = `${slots}<span class="sf-op">=</span><span class="sf-total ${F.played.length ? (t >= m.power ? 'ok' : 'no') : ''}">${fmt(t)}</span>`;
+    // 22 Dec: roșu = nu ajunge, verde = ajunge, verde cu contur galben + „Overkill” = cel puțin dublul Puterii (recompensă 1 din 4).
+    const cls = F.played.length ? (t >= m.power ? (overkill(t) ? 'ok over' : 'ok') : 'no') : '';
+    playEl.innerHTML = `${slots}<span class="sf-op">=</span><span class="sf-total ${cls}">${fmt(t)}<span class="sf-ok">Overkill</span></span>`;
     infoEl.innerHTML = `<span><i class="mdot"></i> Mana used <b>${manaUsed()}/${m.mana}</b></span>`
       + `<span>Cards <b>${F.played.length}/${castMax}</b></span>`
       + `<span class="${bonus ? '' : 'inv'}">${swordsSvg()} Bonus <b>+${bonus}</b></span>`;
@@ -1627,7 +1630,8 @@ function fight(m, bk = null) {
     const powEl = document.querySelector('#modal-box .sf-pow b');
     let left = m.power;
     const dmgs = F.played.map((i) => P.spells[i].dmg * elementMult(P.spells[i].el, m.el));
-    const dropPow = (d) => { left = Math.max(0, left - d); if (powEl) { powEl.textContent = fmt(left); powEl.classList.remove('pow-hit'); void powEl.offsetWidth; powEl.classList.add('pow-hit'); } };
+    // 22 Dec: sub 0 Puterea arată cu roșu cât ai dat peste (ex. -10).
+    const dropPow = (d) => { left -= d; if (powEl) { powEl.textContent = left < 0 ? '-' + fmt(-left) : fmt(left); powEl.classList.toggle('neg', left < 0); powEl.classList.remove('pow-hit'); void powEl.offsetWidth; powEl.classList.add('pow-hit'); } };
     attackFx(cards, document.querySelector('#modal-box .sf-mon .monster-img'), (k) => dropPow(dmgs[k]), bonus ? () => dropPow(bonus) : null).catch(() => {})
       // Dacă monstrul câștigă: 1,5 s pauză după efecte, apoi personajul pe ecran cu slash + inimă tăiată, abia apoi Leave.
       .then(() => willLose ? new Promise((r) => setTimeout(r, 1500)).then(() => loseFx(P.img, P.color, shielded)).catch(() => {})
@@ -1645,7 +1649,7 @@ function fight(m, bk = null) {
       F.played.forEach((i) => { const el = P.spells[i].el; k.casts[el] = (k.casts[el] || 0) + 1; });
       if (win) { k.fightWins++; if (m.fights === 1) k.fightFirst++; } else if (!shield) k.lifeLost++;
       T('spell_fight', { ...who(P), boss: isBoss, monster: m.name, m_el: m.el, power: m.power, mana: m.mana, spells: F.played.map((i) => sl(P.spells[i])), n_cards: F.played.length,
-        mana_used: manaUsed(), dmg: t, bonus, win, try: m.fights, hand: P.spells.length, shield: !!shield });
+        mana_used: manaUsed(), dmg: t, bonus, win, overkill: win && overkill(t), try: m.fights, hand: P.spells.length, shield: !!shield });
     };
     if (t >= m.power) {
       res.className = 'result win';
@@ -1661,6 +1665,7 @@ function fight(m, bk = null) {
         // Cele nealese se întorc sub pachetul zonei. La tame rămâne 1 carte, ca înainte.
         setButtons([]);
         const picks = [sp, drawSpell(m.zone), drawSpell(m.zone)];
+        if (overkill(t)) picks.push(drawSpell(m.zone)); // Overkill: 4 cărți de ales în loc de 3
         const back = (keep) => { picks.forEach((c) => { if (c !== keep) S.spellDecks[m.zone].unshift({ ...c }); }); };
         // Jos apare pachetul tău întreg (toate vrăjile pe care le ai), ca să știi ce ai înainte să alegi (20 Dec).
         { const ds = P.spells, dn = ds.length, dstep = Math.min(122, dn > 1 ? 760 / (dn - 1) : 0);
@@ -1670,7 +1675,7 @@ function fight(m, bk = null) {
         const mon = document.querySelector('#modal-box .sf-mon');
         mon.querySelector('.sf-el')?.style.setProperty('opacity', '0');
         document.querySelector('#modal-box .sf-wheel')?.style.setProperty('visibility', 'hidden');
-        mon.insertAdjacentHTML('beforeend', `<div class="rw rw3"><div class="rw-t">Choose 1 card</div>
+        mon.insertAdjacentHTML('beforeend', `<div class="rw rw3${picks.length > 3 ? ' rw4' : ''}"><div class="rw-t">Choose 1 card</div>
           <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" data-el="${c.el}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
           <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
         mon.querySelectorAll('.rw-card').forEach((e) => {
@@ -1678,7 +1683,7 @@ function fight(m, bk = null) {
           formFx(e.querySelector('.rw-in') || e, e.dataset.el, +e.dataset.k * 260);
           e.onclick = () => { const c = picks[+e.dataset.k]; back(c); T('spell_pick', { ...who(P), spell: sl(c), spell_el: c.el, slot: +e.dataset.k }); hideModal(); gainSpell(P, c, () => { render(); afterMove(); }); };
         });
-        mon.querySelector('.rw-x').onclick = () => { back(null); T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el, none: true }); log('You took none of the 3 spells.'); hideModal(); render(); afterMove(); };
+        mon.querySelector('.rw-x').onclick = () => { back(null); T('spell_discard', { ...who(P), spell: sl(sp), spell_el: sp.el, none: true }); log(`You took none of the ${picks.length} spells.`); hideModal(); render(); afterMove(); };
       }
     } else {
       res.className = 'result lose';

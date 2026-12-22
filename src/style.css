@@ -542,7 +542,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-stats > span { display: inline-flex; align-items: center; gap: 6px; }
 .sf-stats b { font-size: 22px; color: #ffd36b; }
 /* Puterea scade live în timpul atacului: lățime fixă ca să nu sară rândul (ex. 17 -> 4.5 -> 0) */
-.sf-pow b { display: inline-block; width: 48px; text-align: center; }
+.sf-pow b { display: inline-block; width: 64px; text-align: center; }
+.sf-pow b.neg { color: #ff5a4a; }
 .sf-pow b.pow-hit { animation: powhit .35s ease-out; }
 @keyframes powhit { 0% { transform: scale(1.45); color: #ff5a4a; } 100% { transform: scale(1); color: #ffd36b; } }
 .mdot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #2f6fd6 60%, #173c80); border: 1px solid #10306a; vertical-align: middle; }
@@ -555,6 +556,11 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-op.dim { opacity: .2; }
 .sf-total { width: 74px; text-align: center; font-size: 38px; font-weight: bold; color: #fff4dc; }
 .sf-total.ok { color: #6be07a; } .sf-total.no { color: #ff6a5a; }
+/* Overkill (22 Dec): numărul galben + „Overkill” dedesubt. Eticheta își ține locul (ascunsă) ca să nu sară nimic. */
+.sf-total { position: relative; }
+.sf-total.over { color: #ffd23c; line-height: 38px; transform: translateY(-5px); text-shadow: 0 0 12px rgba(255, 200, 50, .6), 0 2px 3px #000; }
+.sf-total .sf-ok { position: absolute; left: 50%; top: 38px; transform: translateX(-50%); font: 800 8px Nunito, sans-serif; color: #ffd23c; text-shadow: 0 1px 3px #000, 0 0 6px rgba(255, 190, 40, .6); letter-spacing: .3px; visibility: hidden; pointer-events: none; white-space: nowrap; }
+.sf-total.over .sf-ok { visibility: visible; }
 .sf-info { height: 26px; display: flex; gap: 26px; align-items: center; font-size: 14px; margin-top: 6px; }
 .sf-info > span { display: inline-flex; align-items: center; gap: 5px; }
 .sf-info .inv { visibility: hidden; }
@@ -990,6 +996,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .rw3 .rw-t { height: 30px; line-height: 30px; font-size: 21px; color: #ffe066; text-shadow: 0 0 10px rgba(255, 210, 60, .55), 0 1px 3px #000; }
 .rw3 .rw-row { display: flex; gap: 26px; height: 279px; align-items: center; }
 .rw3 .rw-x { height: 32px; padding: 0 26px; font: 700 15px Nunito, sans-serif; border-radius: 8px; border: 2px solid #e0705a; background: #9b2a1c; color: #fff4dc; box-shadow: 0 3px 0 #4a120a; }
+.rw.rw3.rw4 { width: 860px; }
 .rw3 .rw-x:hover { background: #b8361f; border-color: #ffb09a; color: #fff; }
 .rw3 .rw-card, .rw3 .rw-front, .rw3 .rw-front .scard { width: 186px; height: 279px; }
 /* Hover: contur mic, puțin glow, în culoarea elementului cărții */
