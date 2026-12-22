@@ -8,6 +8,7 @@ import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from '.
 import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx, formFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 import { sfx, openSettings } from './music.js';
+import * as NETW from './online.js';
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
@@ -258,6 +259,9 @@ const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) 
 const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', size: 'physical', samples: {} };
 // Modul ales, cu mărimea aleasă (hărțile Casual au Physical 13 x 13 sau Digital, mai mare).
 const modeFor = (id) => (SEL.size === 'digital' && DIGITAL_MODES[id] ? DIGITAL_MODES[id] : MODES[id]);
+// Co-op online (vezi mai jos, „Co-op online”).
+const ONL = { on: false, role: null, my: 0, seats: [null, null, null, null], playing: false, names: [], status: '' };
+const isGuest = () => ONL.on && ONL.role === 'guest';
 const resetSlots = () => { SEL.slots = Array(SEL.n).fill(null); };
 
 function groupDice(list) {
@@ -316,6 +320,10 @@ function miniMap(m) {
 }
 
 function renderSelect() {
+  // Online: nu redesenăm cât timp jucătorul își scrie numele (s-ar pierde caseta); redesenăm la ieșirea din ea.
+  const ae = document.activeElement;
+  if (ONL.on && ae && ae.classList && ae.classList.contains('nm-in')) { ONL.dirty = true; return; }
+  ONL.dirty = false;
   const mr = $('mode-row');
   mr.innerHTML = '';
   document.querySelectorAll('.start-row').forEach((e) => e.remove());
@@ -334,7 +342,8 @@ function renderSelect() {
     const b = document.createElement('button');
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
     b.innerHTML = `${miniMap(modeFor(m.id))}<span class="mname">${m.short}</span>`;
-    b.onclick = () => { SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
+    b.onclick = () => { if (isGuest()) return; SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
+    if (isGuest()) b.classList.add('net-locked');
     groups[i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
   });
   // Rândul de sub hărți apare mereu (ascuns la Free for all), ca textul și butonul Start să nu se mute.
@@ -351,7 +360,8 @@ function renderSelect() {
       const b = document.createElement('button');
       b.className = 'start-btn' + (SEL[opts.key] === k ? ' active' : '');
       b.textContent = label;
-      b.onclick = () => { SEL[opts.key] = k; if (opts.key === 'start') delete SEL.samples[k]; renderSelect(); };
+      b.onclick = () => { if (isGuest()) return; SEL[opts.key] = k; if (opts.key === 'start') delete SEL.samples[k]; renderSelect(); };
+      if (isGuest()) b.classList.add('net-locked');
       sr.appendChild(b);
     });
     mr.parentNode.insertBefore(sr, $('mode-desc'));
@@ -363,16 +373,29 @@ function renderSelect() {
     const b = document.createElement('button');
     b.textContent = i;
     b.className = 'count-btn' + (i === SEL.n ? ' active' : '');
-    b.onclick = () => { SEL.n = i; resetSlots(); renderSelect(); };
+    b.onclick = () => {
+      if (isGuest()) return;
+      // Online: alegerile celor care rămân în joc se păstrează când gazda schimbă numărul de jucători.
+      if (ONL.on) SEL.slots = Array.from({ length: i }, (_, j) => SEL.slots[j] || null); else { SEL.n = i; resetSlots(); }
+      SEL.n = i; renderSelect();
+    };
+    if (isGuest()) b.classList.add('net-locked');
     cr.appendChild(b);
   }
-  const k = SEL.slots.indexOf(null) + 1;
-  const full = k === 0;
-  $('select-title').textContent = full ? 'Ready, press Start.'
-    : (SEL.n === 1 ? 'Choose your character.' : `Player ${k} of ${SEL.n}: choose your character.`);
+  // Online: fiecare își alege doar eroul lui (gazda = P1, invitații = P2-P4, după ordinea în care au intrat).
+  const my = ONL.on ? ONL.my : -1;
+  const k = ONL.on ? (my < SEL.n && !SEL.slots[my] ? my + 1 : 0) : SEL.slots.indexOf(null) + 1;
+  const full = ONL.on ? !SEL.slots.includes(null) : k === 0;
+  $('select-title').textContent = ONL.on
+    ? (my >= SEL.n ? 'The host picked fewer players. Wait for a free seat.' : SEL.slots[my] ? (full ? (isGuest() ? 'Ready, waiting for the host.' : 'Ready, press Start.') : 'Ready, waiting for the other players.') : 'Choose your character.')
+    : full ? 'Ready, press Start.'
+      : (SEL.n === 1 ? 'Choose your character.' : `Player ${k} of ${SEL.n}: choose your character.`);
+  document.querySelector('#select-screen .mode-title').textContent = isGuest() ? 'Map (the host chooses)' : 'Choose the map';
   const sb = $('start-btn');
-  sb.disabled = !full;
-  sb.onclick = () => startGame(SEL.slots, SEL.mode, SEL.start);
+  sb.classList.toggle('net-wait', isGuest());
+  if (isGuest()) { sb.disabled = true; sb.textContent = 'Waiting for the host…'; } else { sb.disabled = !full; sb.textContent = 'Start'; }
+  sb.onclick = () => { if (isGuest()) return; if (ONL.on) onlineStart(); else startGame(SEL.slots, SEL.mode, SEL.start); };
+  if (ONL.on) renderLobby();
   const list = $('class-list');
   list.innerHTML = '';
   for (const [ck, cls] of Object.entries(CLASSES)) {
@@ -386,14 +409,15 @@ function renderSelect() {
       const idx = Object.keys(CLASSES).indexOf(ck) * 2 + ci; // 0-2 Female, 3-5 Male
       const slot = SEL.slots.findIndex((p) => p && p.ch === ch);
       const taken = slot >= 0 ? SEL.slots[slot] : null;
-      const takenByOther = !taken && full;
+      const takenByOther = ONL.on ? (taken ? slot !== my : !k) : !taken && full;
+      const mineHere = !ONL.on || (taken && slot === my);
       let gender = taken ? taken.gender : (idx < 3 ? 'female' : 'male');
       const card = document.createElement('div');
       card.className = 'char-card' + (taken ? ' chosen' : '');
       if (taken) card.style.setProperty('--pc', COLORS[slot]);
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
-          ${taken ? '<div class="name name-edit"><span class="nl">Name:</span><input class="nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)"></div>' : `<div class="name">${ch.label}</div>`}
+          ${taken && mineHere ? '<div class="name name-edit"><span class="nl">Name:</span><input class="nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)"></div>' : `<div class="name">${ch.label}</div>`}
           <div class="row2">
             <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Female</button>
             <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Male</button>
@@ -417,18 +441,25 @@ function renderSelect() {
           if (card.isConnected) fit(); else card._fit = fit;
           inp.value = taken.name != null ? taken.name : ch.label;
           inp.onclick = (e) => e.stopPropagation();
-          inp.oninput = () => { const v = inp.value.replace(/[<>&"'`]/g, '').slice(0, 12); if (v !== inp.value) inp.value = v; taken.name = v; };
+          inp.oninput = () => { const v = inp.value.replace(/[<>&"'`]/g, '').slice(0, 12); if (v !== inp.value) inp.value = v; taken.name = v; onlinePick(); };
           inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
-          inp.onblur = () => { if (!inp.value.trim()) { inp.value = ch.label; taken.name = ch.label; } };
+          inp.onblur = () => { if (!inp.value.trim()) { inp.value = ch.label; taken.name = ch.label; onlinePick(); } if (ONL.dirty) setTimeout(renderSelect, 0); };
         }
         card.querySelectorAll('.g').forEach((b) => {
           b.onclick = () => {
+            if (taken && !mineHere) return; // eroul altui jucător (online)
             gender = b.dataset.g;
-            if (taken) taken.gender = gender;
+            if (taken) { taken.gender = gender; onlinePick(); }
             draw();
           };
         });
         card.querySelector('.choose').onclick = () => {
+          if (ONL.on) {
+            if (taken && slot !== my) return;
+            if (taken) SEL.slots[my] = null;
+            else if (my < SEL.n) SEL.slots[my] = { classKey: ck, ch, gender };
+            onlinePick(); renderSelect(); return;
+          }
           if (taken) SEL.slots[slot] = null;
           else if (!full) SEL.slots[k - 1] = { classKey: ck, ch, gender };
           renderSelect();
@@ -1902,6 +1933,11 @@ function backToSelect() {
   renderSelect();
   $('game-screen').classList.add('hidden');
   $('select-screen').classList.remove('hidden');
+  if (ONL.on && ONL.role === 'host') {
+    ONL.playing = false; NETW.stopHostMirror();
+    ONL.seats.forEach((x, i) => { if (i > 0 && x && !NETW.NET.conns.includes(x.link)) ONL.seats[i] = null; });
+    SEL.slots = Array.from({ length: SEL.n }, () => null); renderSelect(); lobbySend();
+  }
 }
 
 // ---------- Desenarea ----------
@@ -2691,11 +2727,156 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
   b.onclick = () => {
     const m = b.dataset.m;
     if (m === 'settings') { openSettings(); return; }
+    if (m === MENU.mode) return;
     MENU.mode = m;
-    if (window.__cdOnline) window.__cdOnline.setMode(m);
+    if (m === 'online') onlineHost(); else onlineLeave();
     renderMenu();
   };
 });
+
+// ---------- Co-op online (22 Dec, src/online.js) ----------
+// Gazda = cel care apasă Online co-op: P1, alege câți jucători, harta și apasă Start. Linkul ?room=COD aduce invitații,
+// care primesc locurile P2-P4 în ordinea în care intră. Locurile peste numărul de jucători ales au lacăt.
+// În joc rulează totul la gazdă; invitații văd o copie a ecranului ei și pot apăsa doar în tura lor.
+const pickOut = (p) => p && { classKey: p.classKey, ci: CLASSES[p.classKey].characters.indexOf(p.ch), gender: p.gender, name: p.name };
+const pickIn = (p) => p && { classKey: p.classKey, ch: CLASSES[p.classKey].characters[p.ci], gender: p.gender, name: p.name };
+// Gazda: trimite tuturor cum arată lobby-ul acum.
+function lobbySend() {
+  if (!ONL.on || ONL.role !== 'host') return;
+  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, slots: SEL.slots.map(pickOut), seats: ONL.seats.map((x, i) => i === 0 || !!x) };
+  ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'lobby', st, you: i }); });
+}
+function onlineHost() {
+  ONL.on = true; ONL.role = 'host'; ONL.my = 0; ONL.seats = [{ host: true }, null, null, null];
+  NETW.hostRoom((d, link) => {
+    const seat = ONL.seats.findIndex((x) => x && x.link === link);
+    if (d.t === 'hello') {
+      if (seat < 0) {
+        const free = ONL.seats.findIndex((x, i) => i > 0 && !x);
+        if (free < 0 || ONL.playing) { link.send({ t: 'full' }); return; }
+        ONL.seats[free] = { link };
+      }
+      renderSelect(); lobbySend();
+    } else if (d.t === 'pick' && seat > 0 && !ONL.playing) {
+      if (seat < SEL.n) SEL.slots[seat] = pickIn(d.pick);
+      renderSelect(); lobbySend();
+    } else if (ONL.playing && seat >= 0 && S && seat === S.cur) {
+      REMOTE.on = true;
+      try { NETW.applyRemote(d); } finally { REMOTE.on = false; }
+    }
+  }, () => {
+    // cineva a intrat sau a plecat
+    ONL.seats.forEach((x, i) => { if (x && x.link && !NETW.NET.conns.includes(x.link)) { ONL.seats[i] = null; if (!ONL.playing && SEL.slots[i]) SEL.slots[i] = null; } });
+    renderSelect(); lobbySend();
+  });
+  SEL.slots = Array.from({ length: SEL.n }, (_, j) => (j === 0 ? SEL.slots[0] : null));
+  renderSelect();
+}
+function onlineLeave() {
+  if (!ONL.on) return;
+  if (NETW.NET.peer) try { NETW.NET.peer.destroy(); } catch (e) { /* gata */ }
+  NETW.stopHostMirror();
+  ONL.on = false; ONL.role = null; ONL.playing = false;
+  NETW.NET.role = null; NETW.NET.conns = []; NETW.NET.host = null;
+  if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
+  resetSlots(); renderSelect();
+}
+function onlineJoin(code) {
+  ONL.on = true; ONL.role = 'guest'; ONL.my = -1; MENU.mode = 'online'; renderMenu();
+  NETW.joinRoom(code, (d) => {
+    if (d.t === 'lobby') {
+      const st = d.st;
+      ONL.my = d.you; ONL.seatsOn = st.seats;
+      Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size });
+      const mine = SEL.slots[ONL.my];
+      SEL.slots = st.slots.map(pickIn);
+      const ae = document.activeElement;
+      if (mine && ae && ae.classList && ae.classList.contains('nm-in') && SEL.slots[ONL.my]) SEL.slots[ONL.my] = mine; // îți scrii numele acum
+      if (ONL.playing) { ONL.playing = false; NETW.showGuestMirror(false); $('select-screen').classList.remove('hidden'); }
+      renderSelect();
+    } else if (d.t === 'start') {
+      ONL.playing = true; ONL.names = d.names;
+      $('select-screen').classList.add('hidden');
+      NETW.showGuestMirror(true);
+    } else if (d.t === 'dom') NETW.guestDom(d, ONL.my, ONL.names);
+    else if (d.t === 'sfx') sfx(d.name);
+    else if (d.t === 'full') { ONL.status = 'The room is full or the game already started.'; renderLobby(); }
+  }, () => {
+    if (!NETW.NET.ready && NETW.NET.status.startsWith('The host left') && ONL.playing) {
+      const w = document.querySelector('#net-mirror .nm-wait');
+      if (w) { w.textContent = 'The host left. The game is over.'; w.classList.add('gone'); }
+    }
+    renderLobby();
+  });
+  renderSelect();
+}
+// Invitatul își trimite eroul la gazdă; gazda doar redesenează lobby-ul pentru toți.
+function onlinePick() {
+  if (!ONL.on) return;
+  if (isGuest()) NETW.toHost({ t: 'pick', pick: pickOut(SEL.slots[ONL.my]) });
+  else lobbySend();
+}
+function onlineStart() {
+  if (!ONL.on || SEL.slots.includes(null)) return;
+  ONL.playing = true;
+  const names = SEL.slots.map((p) => ((p.name || '').trim() || p.ch.label).slice(0, 12));
+  ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'start', names }); });
+  globalThis.__cdSfxHook = (name) => { if (ONL.playing) NETW.toAll({ t: 'sfx', name }); };
+  startGame(SEL.slots, SEL.mode, SEL.start);
+  NETW.startHostMirror(() => (S && !S.over ? S.cur : 0), names);
+}
+// Gazda nu poate apăsa în joc când e tura altcuiva (doar clicurile trimise de invitatul aflat la rând trec).
+const REMOTE = { on: false };
+const blockHost = (e) => {
+  if (!ONL.on || ONL.role !== 'host' || !ONL.playing || REMOTE.on || !e.isTrusted || !S || S.over || S.cur === 0) return;
+  if (e.target && e.target.closest && e.target.closest('#music-box, #settings-win, #admin-box')) return;
+  e.stopPropagation(); e.preventDefault();
+};
+['click', 'contextmenu', 'wheel', 'keydown', 'mouseover', 'mouseenter', 'mouseout', 'mouseleave'].forEach((t) => addEventListener(t, blockHost, { capture: true, passive: false }));
+// Panoul „Online room” din dreapta: linkul, Copy și 4 locuri (P1 gazda, P2-P4 invitații, cele în plus cu lacăt).
+function renderLobby() {
+  const box = $('lobby');
+  box.classList.toggle('hidden', !ONL.on);
+  if (!ONL.on) return;
+  const host = ONL.role === 'host';
+  const net = NETW.NET;
+  const link = host && net.ready ? NETW.roomLink() : host ? 'Opening the room…' : '';
+  const status = ONL.status || net.status;
+  const cells = [0, 1, 2, 3].map((i) => {
+    const p = SEL.slots[i];
+    const locked = i >= SEL.n;
+    const present = host ? !!ONL.seats[i] : (i === 0 || (ONL.seatsOn && ONL.seatsOn[i]));
+    const me = i === ONL.my;
+    const who = me ? 'You' : i === 0 ? 'Host' : 'Player ' + (i + 1);
+    const nm = p ? ((p.name || '').trim() || p.ch.label) : '';
+    let cls = 'lb-cell', face = '', t1, t2;
+    if (locked) {
+      cls += ' locked'; face = '<span class="lb-lock">🔒</span>';
+      t1 = `P${i + 1} · locked`; t2 = present ? 'joined, host must pick more players' : `host picks ${i + 1}${i < 3 ? '+' : ''} players`;
+    } else if (!present) {
+      cls += ' empty'; t1 = `P${i + 1} · waiting…`; t2 = host ? 'send the link' : 'not joined yet';
+    } else {
+      cls += ' in';
+      if (p) face = `<span class="lb-face" style="${faceStyle(p)}"></span>`;
+      t1 = `P${i + 1} · ${me ? 'You' : nm || who}${i === 0 ? ' (host)' : ''}`;
+      t2 = p ? `${p.ch.label} · ready` : 'choosing a hero…';
+    }
+    return `<div class="${cls}${me ? ' me' : ''}" style="--pc:${COLORS[i]}">${face || '<span class="lb-ring"></span>'}<div class="lb-t"><b>${t1}</b><small>${t2}</small></div>${!locked && present && p ? '<i class="lb-dot"></i>' : ''}</div>`;
+  }).join('');
+  box.innerHTML = `<h3>Online room</h3>
+    <div class="lb-link${host ? '' : ' ghost'}"><input readonly value="${link}"><button type="button" class="lb-copy">Copy</button></div>
+    ${cells}
+    <p class="lb-foot">${status || (host ? 'You pick the players, the map and press Start.' : 'The host picks the map and presses Start.')}</p>`;
+  const cb = box.querySelector('.lb-copy');
+  cb.onclick = () => {
+    const v = box.querySelector('.lb-link input').value;
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { cb.textContent = 'Copied'; setTimeout(() => { cb.textContent = 'Copy'; }, 1200); }, () => box.querySelector('.lb-link input').select());
+  };
+}
+{
+  const code = new URLSearchParams(location.search).get('room');
+  if (code && !HEADLESS) setTimeout(() => onlineJoin(code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)), 0);
+}
 
 // Pentru teste din consolă.
 window.__cd = {

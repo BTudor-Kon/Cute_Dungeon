@@ -12,7 +12,9 @@ const V = {
   sfx: typeof saved.sfx === 'number' ? saved.sfx : 0.6,
 };
 
-const audio = new Audio('assets/audio/The_Wandering_Dorian.mp3');
+// În simulatorul de boți (jsdom) nu există Audio: folosim un obiect gol, care nu face nimic.
+const AudioK = typeof Audio === 'function' ? Audio : class { constructor() { this.paused = true; } play() { return Promise.resolve(); } pause() {} cloneNode() { return new AudioK(); } };
+const audio = new AudioK('assets/audio/The_Wandering_Dorian.mp3');
 audio.loop = true;
 
 // ---------- SFX: toate fișierele au fost aduse la aceeași tărie (-18 LUFS), deci volumul e același pentru toate ----------
@@ -20,13 +22,14 @@ const SFX_NAMES = ['tile', 'dice', 'claw', 'heart', 'shield', 'boss',
   ...['fire', 'water', 'grass', 'air', 'rock', 'light', 'dark'].flatMap((el) => [1, 2, 3, 4].map((l) => el + l))];
 const pool = {};
 function sfxAudio(name) {
-  if (!pool[name]) { const a = new Audio(`assets/audio/sfx/${name}.mp3`); a.preload = 'auto'; pool[name] = [a]; }
+  if (!pool[name]) { const a = new AudioK(`assets/audio/sfx/${name}.mp3`); a.preload = 'auto'; pool[name] = [a]; }
   const free = pool[name].find((a) => a.paused || a.ended);
   if (free) return free;
   const a = pool[name][0].cloneNode(); pool[name].push(a); return a;
 }
 // Pornește un sunet. Întoarce un obiect cu fade(ms) ca să-l poți stinge încet (ex. boss).
 export function sfx(name) {
+  if (globalThis.__cdSfxHook) globalThis.__cdSfxHook(name); // co-op online: gazda trimite sunetul și invitaților
   if (QUIET) return { fade() {} };
   const vol = V.master * V.sfx;
   if (!SFX_NAMES.includes(name) || vol <= 0) return { fade() {} };
