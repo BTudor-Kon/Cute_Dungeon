@@ -472,7 +472,7 @@ export async function loseFx(img, color, shield) {
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
   // 22 Dec: întâi ghearele monstrului, apoi tăietura pe inimă / scut.
   setTimeout(() => sfx('claw'), 380);
-  setTimeout(() => sfx(shield ? 'shield' : 'heart'), 640);
+  setTimeout(() => sfx(shield ? 'shield' : 'heart'), 1220); // sunetul cade pe tăietura de pe inimă (începe la 1300 ms)
   await wait(600); // personajul apare
   {
     // 3 gheare paralele, curbate, toate odată, de sus-dreapta spre jos-stânga, peste tot personajul.
