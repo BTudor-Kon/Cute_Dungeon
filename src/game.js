@@ -52,7 +52,7 @@ function faceStyle(P) {
 // T = trimite un eveniment. Dacă s-a folosit consola de admin în partidă, partida nu mai trimite nimic.
 let GAMES = 0, GAMES_END = 0;
 const T = (ev, d) => {
-  if (S && (ADM.tele || ADM.easy || ADM.die20)) S.cheated = true;
+  if (S && (ADM.tele || ADM.easy || ADM.die20 || ADM.luck)) S.cheated = true;
   if (S && S.cheated) return;
   if (globalThis.__cdTrack) globalThis.__cdTrack(ev, d); // boții din tools/sim citesc aceleași statistici
   if (HEADLESS) return; // partidele boților nu ajung în Google Sheet
@@ -248,7 +248,8 @@ const shLeft = (P) => { const b = P.bonuses.find((x) => x.type === 'shield'); re
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
 const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
-const spellCap = (P) => SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
+// Admin Easy fights: în mână ai doar cele 7 vrăji de admin, deci 7 locuri.
+const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
 const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
 
@@ -442,6 +443,8 @@ function renderSelect() {
 
 // ---------- Începutul jocului ----------
 function startGame(picks, modeId, startKind = 'middle') {
+  // 22 Dec: fiecare meci nou pornește cu consola de admin resetată (nimic activ din meciul trecut).
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
   const mode = modeFor(modeId);
   const n = picks.length;
   const sides = SIDE_ORDER[n];
@@ -813,7 +816,7 @@ function skipPending() {
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
 // Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
-const ADM = { tele: false, easy: false, die20: false };
+const ADM = { tele: false, easy: false, die20: false, luck: false };
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
@@ -931,12 +934,12 @@ function startRotate() {
   P.retrace = false;
   render();
 }
-function rotateHere() {
+function rotateHere(dir = 1) {
   const P = cp();
   if (!P.rotating) return;
   const c = S.board.get(P.heroPos);
-  c.rot = (c.rot + 1) % 4;
-  c.roads = rotate(c.roads, 1);
+  c.rot = (c.rot + dir + 4) % 4;
+  c.roads = rotate(c.roads, (dir + 4) % 4);
   render();
 }
 function finishRotate(ok) {
@@ -1054,8 +1057,10 @@ function gainPet(m, next) {
 
 function openChest(zone) {
   const P = cp();
-  let x = Math.random() * CHEST_TOTAL;
-  const entry = CHEST_TABLE.find((e) => (x -= e.w) < 0) || CHEST_TABLE[0];
+  // Admin Luck: din cufăr iese mereu o carte legendară (aleasă după aceleași șanse, doar dintre cele legendare).
+  const table = ADM.luck ? CHEST_TABLE.filter((e) => e.r === 'legendary') : CHEST_TABLE;
+  let x = Math.random() * table.reduce((a, e) => a + e.w, 0);
+  const entry = table.find((e) => (x -= e.w) < 0) || table[0];
   const R = RARITY[entry.r];
   const tier = ['common', 'rare', 'epic', 'legendary'].indexOf(entry.r);
   const chest = `<img class="chest-img" src="assets/items/chest.png" style="width:110px;--gl:${[10, 26, 42, 64][Math.max(0, tier)]}px;--gc:${R.color}">`;
@@ -1452,7 +1457,7 @@ function elementWheel(zone, monEl) {
     return `<g class="w-nm"><rect x="-34" y="${y}" width="68" height="20" rx="5"/><text y="${y + 14}" text-anchor="middle">${ELEMENTS[el].name}</text></g>`;
   };
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
-      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
+      <circle r="${r}"/><foreignObject x="-18" y="-18" width="36" height="36"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
       ${nameTag(el)}</g>`).join('');
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
     <svg viewBox="0 0 ${W} 312" width="${W}" height="312"><defs>${defs}</defs>
@@ -1525,6 +1530,8 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
 
 function gainSpell(P, c, next) {
   T('spell_gain', { ...who(P), spell: sl(c), spell_el: c.el, have: P.spells.length, cap: spellCap(P), full: P.spells.length >= spellCap(P) });
+  // Admin Easy fights: vrăjile câștigate merg în pachetul tău adevărat (cel pus deoparte), dacă are loc.
+  if (ADM.easy && P.admStash) { if (P.admStash.length < SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0)) P.admStash.push(c); return next(); }
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
   askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
     T('drop', { ...who(P), kind: 'spell', took_new: !!sel, new_item: sl(c), dropped: sel ? sel.map((i) => sl(P.spells[i])) : [] });
@@ -1888,6 +1895,7 @@ function victory() {
 function backToSelect() {
   if (S && !S.over) endReport('quit');
   clearTimer();
+  adminClear(); adminRender(); // înapoi în meniu: consola de admin se resetează
   resetSlots();
   renderSelect();
   $('game-screen').classList.add('hidden');
@@ -2063,7 +2071,7 @@ function renderBoard() {
             : t === 'chest' ? '<img class="badge pend" src="assets/items/chest.png">' : '<span class="badge pend">⛲</span>';
         }
         if (P.rotating && k === P.heroPos) cell.classList.add('rotating');
-        if (k === bt) { cell.style.cursor = 'pointer'; cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
+        if (k === bt) { cell.classList.add('walk', 'boss-target'); cell.style.setProperty('--pc', P.color); cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
         if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
         else if (walk.has(k) && k !== bt) {
           cell.classList.add('walk');
@@ -2117,7 +2125,7 @@ function renderBoard() {
             const wz = !ok && !S.mode.free && tileById(h.id).zone !== z;
             showTilePop(h, ok, wz);
             cell.classList.toggle('wrongz', wz); // hașura roșie și pe tile-ul de pe hartă
-            cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+            cell.innerHTML = `<img class="tile ghost${spin}" src="assets/tiles/${h.id}.jpg" style="--r:${h.rot * 90}deg;--sd:${S.spinDir || 1};transform:rotate(${h.rot * 90}deg)"><span class="rot-hint${spin}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
           };
           cell.onmouseenter = () => { S.hoverCell = k; showGhost(); };
           cell.onmouseleave = () => { if (S.hoverCell === k) { S.hoverCell = null; hideTilePop(); } cell.classList.remove('wrongz'); cell.innerHTML = restore; };
@@ -2357,7 +2365,7 @@ function renderStuck(P) {
   const stuck = active && (S.testStuck || !anyMovePossible(P));
   if (!stuck && !P.retrace) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
+  box.innerHTML = `<div class="st-t">${P.retrace ? 'Click a green tile of yours to go back there.' : (bossTarget(P) ? 'No tile fits here. Click the boss to fight it, or:' : walkTargets(P).size ? `No tile fits here. Walk to another tile (${P.stepsLeft} step${P.stepsLeft > 1 ? 's' : ''} left), or:` : 'Stuck? No tile from this hand fits. You can:')}</div><div class="st-b"></div>`;
   const bb = box.querySelector('.st-b');
   if (!P.retrace) stuckTip(box);
   if (P.retrace) { stuckCards(bb, [{ icon: ST_IC.cancel, name: 'Cancel', fn: () => { P.retrace = false; render(); } }]); return; }
@@ -2398,13 +2406,14 @@ function stuckTip(box) {
   });
 }
 
-function rotateSelected() {
+// dir 1 = spre dreapta (ca acele ceasului), -1 = spre stânga. Rotița: în jos = dreapta, în sus = stânga.
+function rotateSelected(dir = 1) {
   const P = cp();
-  if (P.rotating) return rotateHere();
+  if (P.rotating) return rotateHere(dir);
   const h = handOf(P)[P.selected];
   if (!h) return;
-  h.rot = (h.rot + 1) % 4;
-  S.spunAt = Date.now();
+  h.rot = (h.rot + dir + 4) % 4;
+  S.spunAt = Date.now(); S.spinDir = dir;
   render();
 }
 
@@ -2413,13 +2422,13 @@ let popAngle = 0, popRot = null, popId = null;
 function showTilePop(h, ok, wrongZone = false) {
   const pop = $('tile-pop');
   if (popId !== h.id) { popId = h.id; popRot = h.rot; popAngle = h.rot * 90; }
-  else if (popRot !== h.rot) { popAngle += ((h.rot - popRot + 4) % 4) * 90; popRot = h.rot; }
+  else if (popRot !== h.rot) { const d = (h.rot - popRot + 4) % 4; popAngle += (d === 3 ? -1 : d) * 90; popRot = h.rot; }
   pop.className = ok ? 'ok' : 'no';
   pop.innerHTML = `<div class="tp-pic${wrongZone ? ' wrong' : ''}"><img src="assets/tiles/${h.id}.jpg" style="transform:rotate(${popAngle}deg)"></div>`
     + `<div class="tp-cap">${wrongZone ? '<div class="tp-t">Unmatching zone</div>' : '<div class="tp-h">Scroll or R to rotate</div>'}</div>`;
   const img = pop.querySelector('img');
   img.style.transition = 'none';
-  img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 : 0)}deg)`;
+  img.style.transform = `rotate(${popAngle - (Date.now() - (S.spunAt || 0) < 250 ? 90 * (S.spinDir || 1) : 0)}deg)`;
   requestAnimationFrame(() => { img.style.transition = ''; img.style.transform = `rotate(${popAngle}deg)`; });
 }
 function hideTilePop() { $('tile-pop').className = 'hidden'; }
@@ -2455,8 +2464,8 @@ function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const m
 // ---------- Consola de admin (tasta ~) ----------
 function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
 function adminClear() {
-  ADM.tele = false; ADM.easy = false; ADM.die20 = false;
-  if (S) { S.players.forEach((P) => { P.spells = P.spells.filter((c) => !c.admin); }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
+  if (S) { S.players.forEach((P) => { P.spells = P.admStash || P.spells.filter((c) => !c.admin); P.admStash = null; }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
 }
 function adminRender() {
   const box = $('admin-box');
@@ -2464,8 +2473,9 @@ function adminRender() {
   const row = (id, ic, name, sub, on) => `<button class="ad-b${on ? ' on' : ''}" data-a="${id}"><span class="ad-ic">${ic}</span><span class="ad-t"><b>${name}</b><i>${sub}</i></span><span class="ad-on">${on ? 'ON' : ''}</span></button>`;
   box.innerHTML = `<div class="ad-h"><b>Admin / test</b><span>~ to close</span></div>
     ${row('tele', '🌀', 'Old tile Teleport', 'Click, then pick any of your tiles (free)', ADM.tele)}
-    ${row('easy', '⚔️', 'Easy fights', 'Monster mana 0 + a 20 dmg spell of every element', ADM.easy)}
+    ${row('easy', '⚔️', 'Easy fights', 'Mana 0, only 7 spells of 20 dmg', ADM.easy)}
     ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
+    ${row('luck', '🍀', 'Luck', 'Every chest gives a legendary card', ADM.luck)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
     <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
   box.querySelectorAll('.ad-b').forEach((b) => {
@@ -2477,9 +2487,14 @@ function adminRender() {
       if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
       if (a === 'easy') {
         ADM.easy = !ADM.easy;
-        S.players.forEach((Q) => { Q.spells = Q.spells.filter((c) => !c.admin); if (ADM.easy) Q.spells.push(...adminSpells()); });
+        // ON: vrăjile tale sunt puse deoparte și ai doar cele 7 de admin. OFF: îți revin exact vrăjile tale.
+        S.players.forEach((Q) => {
+          if (ADM.easy) { Q.admStash = Q.spells.filter((c) => !c.admin); Q.spells = adminSpells(); }
+          else { Q.spells = Q.admStash || Q.spells.filter((c) => !c.admin); Q.admStash = null; }
+        });
       }
       if (a === 'die') ADM.die20 = !ADM.die20;
+      if (a === 'luck') ADM.luck = !ADM.luck;
       if (a === 'clear') adminClear();
       render(); adminRender();
     };
@@ -2568,7 +2583,7 @@ $('board-wrap').addEventListener('wheel', (e) => {
   // Cu mouse-ul peste un loc din jurul plăcii tale, rotița rotește tile-ul ales (în loc de zoom).
   if (S.hoverCell) {
     e.preventDefault();
-    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(); }
+    if (Date.now() - lastSpin > 110) { lastSpin = Date.now(); rotateSelected(e.deltaY > 0 ? 1 : -1); }
     return;
   }
   if (S.view !== 'zoom') return;
@@ -2596,7 +2611,9 @@ addEventListener('mousemove', (e) => {
   S.pan = { x: drag.px + dx, y: drag.py + dy };
   render();
 });
-addEventListener('mouseup', () => { drag = null; });
+// Clickul care vine imediat după tragere e înghițit o singură dată. Dacă browserul nu trimite acel click
+// (placa de sub mouse e redesenată în timpul tragerii), steagul se șterge oricum, ca să nu mănânce următorul click (ex. End turn).
+addEventListener('mouseup', () => { drag = null; if (dragMoved) setTimeout(() => { dragMoved = false; }, 0); });
 // După o tragere nu vrem să se pună o placă din greșeală.
 addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preventDefault(); dragMoved = false; } }, true);
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });

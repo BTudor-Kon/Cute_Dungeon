@@ -21,7 +21,7 @@ export const TILES = [
   { id: '4.3', zone: 2, roads: [1, 1, 1, 1] },
   { id: '4.4', zone: 2, roads: [1, 1, 1, 1] },
   { id: '4.5', zone: 2, roads: [1, 0, 1, 1] },
-  { id: '4.6', zone: 2, roads: [1, 0, 1, 0] },
+  { id: '4.6', zone: 2, roads: [1, 1, 1, 0] }, // 22 Dec: e un T (N, E, S), nu drum drept
   { id: '4.7', zone: 2, roads: [1, 1, 0, 1] },
   { id: '4.8', zone: 2, roads: [0, 1, 0, 1] },
   { id: '4.9', zone: 2, roads: [0, 0, 1, 0] },
@@ -72,5 +72,5 @@ export const MONSTERS = {
 };
 // Bossii din ultima hartă: o singură imagine fiecare (aceeași la cute și horror). Mana 6, Putere 15-17.
 export const BOSSES = mk([['druid', 'Druid', 15, 6], ['fairy', 'Fairy', 15, 6], ['nosferatu', 'Nosferatu', 16, 6],
-  ['warrior', 'Warrior', 16, 6], ['werewolf', 'Werewolf', 17, 6], ['witch', 'Witch', 17, 6]]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: 1, dice: 4 }));
+  ['warrior', 'Warrior', 16, 6], ['werewolf', 'Werewolf', 17, 6], ['witch', 'Witch', 17, 6]]).map((b) => ({ ...b, key: 'boss_' + b.key, boss: true, fixed: b.power - 13, dice: 4 })); // 22 Dec: flat la tame 2-4 după boss (Power 15 → 2, 16 → 3, 17 → 4)
 // 21 Dec: tame la boss ~30% (medie pe toate 5 hărțile, boți): +1 fix și 4 zaruri de zona 3 (321100), era +4 și 5 (~4%). Lupta cu vrăji rămâne la fel.

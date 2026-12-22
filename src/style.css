@@ -373,6 +373,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .cell.walk { cursor: pointer; }
 .cell.walk::after { content: ''; position: absolute; inset: 3px; border: 2px dashed var(--pc); border-radius: 4px; opacity: .75; pointer-events: none; }
 .cell.walk:hover::after { opacity: 1; border-width: 3px; }
+/* Bossul lângă tine: chenar punctat ca la mers, care pulsează, ca să se vadă că poți da click să te lupți. */
+.cell.boss-target::after { animation: bossTgt 1.2s ease-in-out infinite; }
+@keyframes bossTgt { 0%, 100% { opacity: .55; } 50% { opacity: 1; border-width: 3px; } }
 #board .walk-path { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
 .steps-stat { float: right; font-size: 14px; color: #ffe3a6; }
 .steps-stat b { color: #fff; }
@@ -399,7 +402,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #tile-pop .tp-h { font-size: 12px; color: #d9c7a5; margin-top: 2px; }
 
 .cell img.ghost.spin { animation: ghostspin .25s ease-out; }
-@keyframes ghostspin { from { transform: rotate(calc(var(--r) - 90deg)) scale(.85); } to { transform: rotate(var(--r)) scale(1); } }
+@keyframes ghostspin { from { transform: rotate(calc(var(--r) - var(--sd, 1) * 90deg)) scale(.85); } to { transform: rotate(var(--r)) scale(1); } }
 #step-line .step { display: inline-flex; align-items: center; gap: 6px; }
 #step-line .si { font-size: 16px; line-height: 1; }
 #step-line .si-tile { position: relative; width: 20px; height: 20px; display: inline-block; transform: rotate(-12deg); }
@@ -600,8 +603,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel .w-t { height: 22px; font-size: 14px; font-weight: bold; color: #ffd36b; letter-spacing: .5px; }
 .sf-wheel svg { display: block; }
 .sf-wheel .w-ar { stroke-width: 2.2; opacity: .85; }
-.sf-wheel .w-n circle { fill: #fff4dc; stroke: var(--ec); stroke-width: 3; }
-.sf-wheel .w-n.mon circle { stroke-width: 5; filter: drop-shadow(0 0 6px var(--ec)); }
+.sf-wheel .w-n > circle { fill: #fff4dc; stroke: var(--ec); stroke-width: 3; }
+.sf-wheel .w-n.mon > circle { stroke-width: 3; filter: drop-shadow(0 0 6px var(--ec)); }
 .sf-wheel .w-ic { width: 28px; height: 28px; font-size: 20px; line-height: 28px; text-align: center; }
 .sf-wheel .w-ic { display: flex; align-items: center; justify-content: center; }
 .sf-wheel .w-ic .ic-leaf { display: block; vertical-align: 0; width: 18px; height: 18px; }
@@ -741,7 +744,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-bolt { width: 13px; height: 13px; }
 #stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
 /* Consola de admin (~): mărime fixă, nimic nu sare */
-#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 356px; box-sizing: border-box; padding: 10px;
+#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 416px; box-sizing: border-box; padding: 10px;
   background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
 #admin-box.hidden { display: none; }
 #admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
@@ -1334,3 +1337,12 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .drop-box .pcard { border-color: var(--ec); }
 /* Cu scut nu pierzi viață: personajul se colorează albastru, nu roșu. */
 .fx-dim.slashed .fx-hero.shield::after { background: rgba(70, 150, 255, .45); }
+
+/* 22 Dec (roata din lupta): cutia iconiței 36px; soarele și luna mai mari și centrate, frunza cu 10% mai mică,
+   cercul elementului monstrului are aceeași grosime ca restul (se vede după glow). */
+.sf-wheel .w-ic { width: 36px; height: 36px; line-height: 1; }
+.sf-wheel .w-ic.e-light { font-size: 24.3px; line-height: 1; }
+/* Emoji-urile stau puțin prea sus în cerc: le coborâm ca să fie exact la mijloc (măsurat pe pixeli). */
+.sf-wheel .w-ic.e-light { transform: translateY(1.5px); } .sf-wheel .w-ic.e-fire { transform: translateY(1px); } .sf-wheel .w-ic.e-water { transform: translateY(0.9px); }
+.sf-wheel .w-ic .ic-dark { width: 32.3px; height: 32.3px; flex: none; }
+.sf-wheel .w-ic .ic-leaf { width: 22.7px; height: 22.7px; } /* 25.2px - 10% (user 22 Dec) */
