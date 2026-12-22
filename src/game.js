@@ -7,6 +7,7 @@ import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
 import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx, formFx } from './fx.js';
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
+import { sfx, openSettings } from './music.js';
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
@@ -1132,6 +1133,7 @@ function animateRoll(zone, monster, done) {
     done(p, m);
   };
   if (HEADLESS) return finish();
+  sfx('dice');
   const fixedChip = (r) => (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
   if (DICE_FX.mode === 'a') {
     // Aruncarea: fețe cu puncte care se rostogolesc, fiecare zar cu alt ritm.
@@ -1910,7 +1912,7 @@ function flushCellFx() {
   list.forEach(({ k, kind }) => {
     const el = document.querySelector(`#board .cell[data-k="${k}"]`);
     if (!el) return;
-    if (kind === 'place') tilePopFx(el); else fumeFx(el);
+    if (kind === 'place') { tilePopFx(el); sfx('tile'); } else fumeFx(el);
   });
 }
 function render() {
@@ -2678,6 +2680,21 @@ addEventListener('pagehide', () => {
   endReport('left');
   track('visit_end', { duration_s: visitSeconds(), games: GAMES, finished: GAMES_END });
   flush(true);
+});
+
+// ---------- Meniul din stânga (22 Dec) ----------
+const MENU = { mode: 'offline' };
+function renderMenu() {
+  document.querySelectorAll('#main-menu .mm-b').forEach((b) => b.classList.toggle('on', b.dataset.m === MENU.mode));
+}
+document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
+  b.onclick = () => {
+    const m = b.dataset.m;
+    if (m === 'settings') { openSettings(); return; }
+    MENU.mode = m;
+    if (window.__cdOnline) window.__cdOnline.setMode(m);
+    renderMenu();
+  };
 });
 
 // Pentru teste din consolă.
