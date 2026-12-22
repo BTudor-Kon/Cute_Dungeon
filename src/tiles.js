@@ -21,7 +21,7 @@ export const TILES = [
   { id: '4.3', zone: 2, roads: [1, 1, 1, 1] },
   { id: '4.4', zone: 2, roads: [1, 1, 1, 1] },
   { id: '4.5', zone: 2, roads: [1, 0, 1, 1] },
-  { id: '4.6', zone: 2, roads: [1, 0, 1, 0] },
+  { id: '4.6', zone: 2, roads: [1, 1, 1, 0] }, // 22 Dec: e un T (N, E, S), nu drum drept
   { id: '4.7', zone: 2, roads: [1, 1, 0, 1] },
   { id: '4.8', zone: 2, roads: [0, 1, 0, 1] },
   { id: '4.9', zone: 2, roads: [0, 0, 1, 0] },
