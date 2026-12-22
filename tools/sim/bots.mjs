@@ -135,7 +135,7 @@ export function makeBot(kind = 'simple') {
     },
 
     bossReady(P, S) {
-      const bonus = P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
+      const bonus = P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
       const m = { power: 16, mana: 6 };
       return winChance(P.spells, m, 3, bonus) >= 0.34 || (P.lives >= 3 && P.spells.length >= 5) || S.turn > 100;
     },
@@ -144,7 +144,7 @@ export function makeBot(kind = 'simple') {
     // în care bate în medie cel puțin jumătate din monștri cu vrăjile pe care le are.
     freeZone(P, S) {
       if (!smart) return S.turn < 12 ? 1 : S.turn < 30 ? 2 : 3;
-      const bonus = P.bonuses.filter((b) => b.type === 'dmg').reduce((a, b) => a + b.val, 0);
+      const bonus = P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
       let z = 1;
       for (const zz of [2, 3]) {
         const ch = MONSTERS[zz].reduce((a, m) => a + winChance(P.spells, m, zz, bonus), 0) / MONSTERS[zz].length;
@@ -275,7 +275,7 @@ export function makeBot(kind = 'simple') {
         const el = this.fightEl(G);
         let pick;
         if (smart && el) {
-          const bonus = P.bonuses.filter((x) => x.type === 'dmg').reduce((a, x) => a + x.val, 0);
+          const bonus = P.bonuses.filter((x) => x.type === 'dmg' || x.type === 'flat').reduce((a, x) => a + x.val, 0);
           pick = bestCombo(P.spells, mana, el, bonus).pick;
         } else {
           // simplu: cele mai mari dmg întâi, cât intră în mana
@@ -331,7 +331,7 @@ export function makeBot(kind = 'simple') {
       return t ? t.title.toLowerCase() : null;
     },
     newBonusType(text) {
-      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
+      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', 'Flat damage': 'flat', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
       const m = text.match(/You get: .. ?([^.]+)\./);
       if (!m) return null;
       for (const [n, t] of Object.entries(names)) if (m[1].includes(n)) return t;
