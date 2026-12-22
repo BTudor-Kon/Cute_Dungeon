@@ -970,25 +970,23 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 @keyframes heroHit { 0% { transform: translate(0, 0); } 15% { transform: translate(-14px, 6px) rotate(-2deg); } 30% { transform: translate(10px, -4px) rotate(1.5deg); } 55% { transform: translate(-5px, 2px); } 100% { transform: translate(0, 0); filter: saturate(.55) brightness(.8); } }
 @keyframes heroRed { from { opacity: 1; } to { opacity: 0; } }
 .fx-heart { position: absolute; left: 50%; top: calc(40% + 230px); width: 0; height: 0; }
-.fx-heart .h { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; font-size: 72px; line-height: 120px; text-align: center; filter: drop-shadow(0 0 12px rgba(255, 40, 40, .9)); opacity: 0; }
-.fx-dim.slashed .fx-heart .h { animation: heartPop .2s .2s ease-out forwards; }
+.fx-heart .h { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; font-size: 72px; line-height: 120px; text-align: center; filter: drop-shadow(0 0 12px rgba(255, 40, 40, .9)); opacity: 0; animation: heartPop .5s .35s ease-out forwards; }
 .fx-heart .h.l { clip-path: polygon(0 0, 100% 0, 0 100%); }
 .fx-heart .h.r { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-.fx-dim.slashed .fx-heart .h.l { animation: heartPop .2s .2s ease-out forwards, cutL .9s .4s ease-in forwards; }
-.fx-dim.slashed .fx-heart .h.r { animation: heartPop .2s .2s ease-out forwards, cutR .9s .4s ease-in forwards; }
+.fx-dim.slashed .fx-heart .h.l { animation: heartPop .5s .35s ease-out forwards, cutL .9s .15s ease-in forwards; }
+.fx-dim.slashed .fx-heart .h.r { animation: heartPop .5s .35s ease-out forwards, cutR .9s .15s ease-in forwards; }
+.fx-heart .h:not(.l):not(.r) { animation: heartPop .5s .35s ease-out forwards; }
 .fx-heart .cut { position: absolute; left: -62px; top: -1px; width: 124px; height: 3px; background: #fff; box-shadow: 0 0 12px 3px #ff3a2a; transform: rotate(-45deg) scaleX(0); opacity: 0; }
-.fx-dim.slashed .fx-heart .cut { animation: cutLine .5s .25s ease-out forwards; }
-.fx-heart b { position: absolute; left: -60px; top: 44px; width: 120px; text-align: center; font: 900 30px Nunito, sans-serif; color: #ff6b5e; text-shadow: 0 2px 6px #000; opacity: 0; }
-.fx-dim.slashed .fx-heart b { animation: heartTxt 1.4s .4s ease-out forwards; }
+.fx-dim.slashed .fx-heart .cut { animation: cutLine .5s .1s ease-out forwards; }
+.fx-heart b { position: absolute; left: -60px; top: 44px; width: 120px; text-align: center; font: 900 30px Nunito, sans-serif; color: #ff6b5e; text-shadow: 0 2px 6px #000; opacity: 0; animation: heartTxt 1.4s .3s ease-out forwards; }
 .fx-heart.shield b { color: #8cc8ff; top: 50px; }
 /* Scut (22 Dec): tăietura trece peste scut; el rămâne întreg (doar tresare) dacă mai are bariere, altfel se rupe ca inima. */
 .fx-heart.shield .h { filter: drop-shadow(0 0 14px rgba(80, 160, 255, .95)); }
 .fx-heart.shield .cut { box-shadow: 0 0 12px 3px #5ab0ff; }
-.fx-dim.slashed .fx-heart.shield:not(.broke) .h.l, .fx-dim.slashed .fx-heart.shield:not(.broke) .h.r { animation: heartPop .2s .2s ease-out forwards, shHit .45s .4s ease-out; }
+.fx-dim.slashed .fx-heart.shield:not(.broke) .h.l, .fx-dim.slashed .fx-heart.shield:not(.broke) .h.r { animation: heartPop .5s .35s ease-out forwards, shHit .45s .15s ease-out; }
 @keyframes shHit { 0% { transform: none; } 30% { transform: translate(-5px, 3px) rotate(-6deg) scale(.94); filter: drop-shadow(0 0 22px #fff) brightness(1.6); } 100% { transform: none; } }
-.fx-heart .sx { position: absolute; left: 18px; top: 8px; min-width: 50px; height: 34px; padding: 0 7px; box-sizing: border-box; border-radius: 17px; background: #1a2c48; border: 2px solid #8cc8ff; font: 900 21px/30px Nunito, sans-serif; font-style: normal; color: #fff; text-align: center; box-shadow: 0 2px 6px #000; opacity: 0; }
-.fx-dim.slashed .fx-heart .sx { animation: heartPop .3s .25s ease-out forwards; }
-.fx-dim.slashed .fx-heart .sx.tick { animation: sxTick .5s ease-out forwards; }
+.fx-heart .sx { position: absolute; left: 18px; top: 8px; min-width: 50px; height: 34px; padding: 0 7px; box-sizing: border-box; border-radius: 17px; background: #1a2c48; border: 2px solid #8cc8ff; font: 900 21px/30px Nunito, sans-serif; font-style: normal; color: #fff; text-align: center; box-shadow: 0 2px 6px #000; opacity: 0; animation: heartPop .5s .45s ease-out forwards; }
+.fx-heart .sx.tick { animation: sxTick .5s ease-out forwards; }
 @keyframes sxTick { 0% { opacity: 1; background: #2f7ae0; border-color: #e0f0ff; box-shadow: 0 0 14px #5ab0ff; } 100% { opacity: 1; } }
 @keyframes heartPop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes cutLine { 0% { transform: rotate(-45deg) scaleX(0); opacity: 1; } 40% { transform: rotate(-45deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-45deg) scaleX(1); opacity: 0; } }
