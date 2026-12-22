@@ -1457,7 +1457,7 @@ function elementWheel(zone, monEl) {
     return `<g class="w-nm"><rect x="-34" y="${y}" width="68" height="20" rx="5"/><text y="${y + 14}" text-anchor="middle">${ELEMENTS[el].name}</text></g>`;
   };
   const nodes = Object.entries(pos).map(([el, [x, y]]) => `<g class="w-n ${el === monEl ? 'mon' : ''}" transform="translate(${x} ${y})" style="--ec:${ELEMENTS[el].color}">
-      <circle r="${r}"/><foreignObject x="-14" y="-14" width="28" height="28"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
+      <circle r="${r}"/><foreignObject x="-18" y="-18" width="36" height="36"><div class="w-ic e-${el}">${elIcon(el)}</div></foreignObject>
       ${nameTag(el)}</g>`).join('');
   return `<div class="sf-wheel"><div class="w-t">Element weakness</div>
     <svg viewBox="0 0 ${W} 312" width="${W}" height="312"><defs>${defs}</defs>

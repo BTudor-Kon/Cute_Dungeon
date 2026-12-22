@@ -604,7 +604,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .sf-wheel svg { display: block; }
 .sf-wheel .w-ar { stroke-width: 2.2; opacity: .85; }
 .sf-wheel .w-n > circle { fill: #fff4dc; stroke: var(--ec); stroke-width: 3; }
-.sf-wheel .w-n.mon > circle { stroke-width: 5; filter: drop-shadow(0 0 6px var(--ec)); }
+.sf-wheel .w-n.mon > circle { stroke-width: 3; filter: drop-shadow(0 0 6px var(--ec)); }
 .sf-wheel .w-ic { width: 28px; height: 28px; font-size: 20px; line-height: 28px; text-align: center; }
 .sf-wheel .w-ic { display: flex; align-items: center; justify-content: center; }
 .sf-wheel .w-ic .ic-leaf { display: block; vertical-align: 0; width: 18px; height: 18px; }
@@ -1337,3 +1337,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .drop-box .pcard { border-color: var(--ec); }
 /* Cu scut nu pierzi viață: personajul se colorează albastru, nu roșu. */
 .fx-dim.slashed .fx-hero.shield::after { background: rgba(70, 150, 255, .45); }
+
+/* 22 Dec (roata din lupta): cutia iconiței 36px; soarele și luna mai mari și centrate, frunza cu 10% mai mică,
+   cercul elementului monstrului are aceeași grosime ca restul (se vede după glow). */
+.sf-wheel .w-ic { width: 36px; height: 36px; line-height: 1; }
+.sf-wheel .w-ic.e-light { font-size: 27px; line-height: 1; padding-top: 1px; box-sizing: border-box; }
+.sf-wheel .w-ic .ic-dark { width: 31px; height: 31px; }
+.sf-wheel .w-ic .ic-leaf { width: 25.2px; height: 25.2px; }
