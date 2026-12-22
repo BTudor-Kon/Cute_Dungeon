@@ -485,7 +485,7 @@ export async function loseFx(img, color, shield) {
     dim.classList.add('slashed');
   }
   // 22 Dec: cu scut, tăietura lovește scutul (nu inima) și în timpul ei 3x devine 2x (dreapta jos pe scut).
-  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 750);
+  if (shield) setTimeout(() => { const sx = dim.querySelector('.sx'); if (sx) { sx.textContent = `${Math.max(0, shield.to)}x`; sx.classList.add('tick'); } }, 550);
   shake(document.querySelector('#modal-box .sfight'), shield ? 2 : 3);
   await wait(1500);
   dim.classList.add('out');
