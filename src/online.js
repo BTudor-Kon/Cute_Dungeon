@@ -10,7 +10,15 @@ const qs = new URLSearchParams(location.search);
 // Pentru teste pe un singur calculator: ?net=bc folosește BroadcastChannel în loc de PeerJS.
 const LOCAL = qs.get('net') === 'bc';
 
-export const NET = { role: null, code: null, mySlot: 0, conns: [], ready: false, status: '', onMsg: null, onPeers: null };
+export const NET = { role: null, code: null, mySlot: 0, conns: [], ready: false, status: '', onMsg: null, onPeers: null, note: '' };
+// 23 Dec: fiecare invitat are un cod al lui, păstrat la refresh (sessionStorage), ca gazda să-l pună înapoi pe locul lui.
+export function clientId(code) {
+  const k = 'cd_cid_' + code;
+  let v = null;
+  try { v = sessionStorage.getItem(k); } catch (e) { /* fără sessionStorage */ }
+  if (!v) { v = Math.random().toString(36).slice(2, 12); try { sessionStorage.setItem(k, v); } catch (e) { /* gata */ } }
+  return v;
+}
 
 // ---------- Transportul ----------
 let peerLib = null;
@@ -52,7 +60,7 @@ function bcLink(code, me, onData, onOpen) {
       if (link) { links.delete(m.from); onData(link, { t: '_closed' }); }
     }
   };
-  addEventListener('pagehide', () => ch.postMessage({ kind: 'bye', from: me }));
+  addEventListener('pagehide', () => { try { ch.postMessage({ kind: 'bye', from: me }); } catch (e) { /* închis */ } });
   return ch;
 }
 
@@ -88,16 +96,29 @@ export async function hostRoom(onMsg, onPeers) {
   } catch (e) { NET.status = 'Could not start online play (PeerJS did not load).'; onPeers(); }
 }
 
+// Invitatul: se conectează (și din nou, după ce a căzut netul). Trimite la 2 secunde un „ping”, ca gazda să știe că e acolo.
+let pingT = 0;
 export async function joinRoom(code, onMsg, onState) {
   NET.role = 'guest'; NET.code = code; NET.onMsg = onMsg; NET.status = 'Connecting to the host…'; onState();
-  const opened = (link) => { NET.host = link; NET.ready = true; NET.status = ''; link.send({ t: 'hello', name: '' }); onState(); };
+  leaveLink();
+  const cid = clientId(code);
+  const opened = (link) => {
+    NET.host = link; NET.ready = true; NET.status = ''; NET.lastHost = Date.now();
+    link.send({ t: 'hello', name: '', cid });
+    clearInterval(pingT); pingT = setInterval(() => { if (NET.host === link) link.send({ t: 'ping' }); }, 2000);
+    onState();
+  };
   const data = (link, d) => {
-    if (d && d.t === '_closed') { NET.ready = false; NET.status = 'The host left. The game is over.'; onState(); return; }
+    if (link !== NET.host && NET.host) return; // o conexiune veche
+    if (d && d.t === '_closed') { NET.ready = false; NET.host = null; NET.status = 'lost'; clearInterval(pingT); onState(); return; }
+    NET.lastHost = Date.now();
+    if (d && d.t === 'ping') return;
     onMsg(d);
   };
   if (LOCAL) {
     const me = 'g' + Math.random().toString(36).slice(2, 8);
     const ch = bcLink(code, me, data, opened);
+    NET.ch = ch; NET.me = me;
     ch.postMessage({ kind: 'hello', from: me });
     return;
   }
@@ -119,6 +140,13 @@ export async function joinRoom(code, onMsg, onState) {
   } catch (e) { NET.status = 'Could not start online play (PeerJS did not load).'; onState(); }
 }
 
+// Închide legătura veche a invitatului (înainte de o reconectare sau când pleacă).
+export function leaveLink() {
+  clearInterval(pingT);
+  if (NET.ch) { try { NET.ch.postMessage({ kind: 'bye', from: NET.me }); NET.ch.close(); } catch (e) { /* gata */ } NET.ch = null; }
+  if (NET.peer && NET.role === 'guest') { try { NET.peer.destroy(); } catch (e) { /* gata */ } NET.peer = null; }
+  NET.host = null; NET.ready = false;
+}
 export const toHost = (d) => { if (NET.host) NET.host.send(d); };
 export const toAll = (d) => NET.conns.forEach((c) => c.send(d));
 export const roomLink = () => `${location.origin}${location.pathname}?room=${NET.code}${LOCAL ? '&net=bc' : ''}`;
@@ -151,7 +179,8 @@ export function startHostMirror(getTurnSlot, names = []) {
   if (!ban) { ban = document.createElement('div'); ban.id = 'net-banner'; document.body.appendChild(ban); }
   ban.classList.remove('hidden');
   const banner = (t) => {
-    const mine = t === 0, txt = t == null || t < 0 ? '' : mine ? 'Your turn!' : `${names[t] || 'Player ' + (t + 1)} is playing…`;
+    const sec = NET.left != null ? ` · ${NET.left}s` : '';
+    const mine = t === 0, txt = t == null || t < 0 ? '' : mine ? `Your turn!${sec}` : `${names[t] || 'Player ' + (t + 1)} is playing…${sec}`;
     if (ban.classList.contains('my-turn') !== mine) ban.classList.toggle('my-turn', mine);
     if (ban.textContent !== txt) ban.textContent = txt; // doar dacă s-a schimbat (altfel observatorul ar porni iar)
   };
@@ -165,6 +194,7 @@ export function startHostMirror(getTurnSlot, names = []) {
     toAll(msg);
   };
   NET.pushNow = () => { lastHtml = ''; push(); };
+  NET.banner = () => banner(getTurnSlot());
   hostObs = new MutationObserver(() => { if (!hostTimer) hostTimer = setTimeout(push, 90); });
   hostObs.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
   push();
@@ -279,5 +309,18 @@ export function guestDom(d, mySlot, names) {
   wrapEl.classList.toggle('my-turn', myTurn);
   const w = wrapEl.querySelector('.nm-wait');
   if (w.classList.contains('gone')) return;
-  w.textContent = myTurn ? 'Your turn!' : d.turn == null || d.turn < 0 ? '' : `${names[d.turn] || 'Player ' + (d.turn + 1)} is playing…`;
+  lastTurn = d.turn; lastNames = names;
+  guestNote();
+}
+// Textul de sus la invitat: a cui e tura + secundele rămase (vin de la gazdă), sau o notă (ex. „așteaptă să te primească gazda”).
+let lastTurn = null, lastNames = [];
+export function guestNote() {
+  if (!wrapEl) return;
+  const w = wrapEl.querySelector('.nm-wait');
+  if (w.classList.contains('gone')) return;
+  const sec = NET.left != null ? ` · ${NET.left}s` : '';
+  const d = lastTurn;
+  const txt = NET.note || (myTurn ? `Your turn!${sec}` : d == null || d < 0 ? '' : `${lastNames[d] || 'Player ' + (d + 1)} is playing…${sec}`);
+  if (w.textContent !== txt) w.textContent = txt;
+  wrapEl.classList.toggle('note', !!NET.note);
 }

@@ -1403,7 +1403,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 body.net-watching { overflow: hidden; }
 #net-mirror { position: fixed; inset: 0; z-index: 900; background: #120c08; overflow: hidden; }
 #net-mirror .nm-frame { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #120c08; }
-#net-banner, #net-mirror .nm-wait { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: 300px; height: 30px; line-height: 30px; text-align: center; border-radius: 15px;
+#net-banner, #net-mirror .nm-wait { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 30px; line-height: 30px; text-align: center; border-radius: 15px;
   background: #000a; color: #f3e2c0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 2; }
 #net-banner { z-index: 950; }
 #net-banner.hidden, #net-banner:empty { display: none; }
@@ -1447,3 +1447,24 @@ body.net-watching { overflow: hidden; }
 #tut .tut-btns .gone { visibility: hidden; }
 #tut .tut-btns button { width: 140px; height: 34px; font-size: 15px; border-radius: 8px; cursor: pointer; border: 2px solid #ffd36b; background: #95502a; color: #ffe9a8; }
 #tut .tut-btns .tut-alt { order: -1; background: transparent; color: #e8d8b8; }
+
+/* ---------- Online: boți, Kick, Accept (23 Dec) ---------- */
+#lobby .lb-bot, #lobby .lb-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 22px; padding: 0; font-size: 11px; border-radius: 5px; cursor: pointer; }
+#lobby .lb-bot { width: 46px; background: #3f9a52; border: 1px solid #bfe8c6; color: #fff; }
+#lobby .lb-x { width: 22px; background: #6b2a1f; border: 1px solid #d08a7a; color: #fff; font-size: 14px; line-height: 20px; }
+#lobby .lb-cell.act-b .lb-t { padding-right: 50px; }
+#lobby .lb-cell.act-x .lb-t { padding-right: 26px; }
+#net-host { position: fixed; left: 12px; top: 160px; width: 330px; height: 140px; box-sizing: border-box; padding: 8px 10px; z-index: 960; border-radius: 10px;
+  background: #2b1d12ee; border: 2px solid #8a6a3a; color: #f3e6cc; font-size: 12px; }
+#net-host.hidden { display: none; }
+#net-host .nh-t { height: 20px; line-height: 20px; font-weight: bold; color: #ffd36b; font-size: 13px; }
+#net-host .nh-row { display: flex; align-items: center; gap: 6px; height: 34px; border-left: 4px solid var(--pc, transparent); padding-left: 6px; }
+#net-host .nh-row.ghost { visibility: hidden; }
+#net-host .nh-n { width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
+#net-host .nh-s { width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+#net-host .nh-s.back { color: #ffd36b; opacity: 1; }
+#net-host button { width: 52px; height: 24px; padding: 0; font-size: 11px; border-radius: 5px; cursor: pointer; }
+#net-host button.ghost { visibility: hidden; }
+#net-host .nh-acc { background: #3f9a52; border: 1px solid #bfe8c6; color: #fff; }
+#net-host .nh-kick { background: #6b2a1f; border: 1px solid #d08a7a; color: #fff; }
+#net-mirror.note .nm-wait { background: #7a5326ee; color: #ffe9a8; }

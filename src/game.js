@@ -388,7 +388,8 @@ function renderSelect() {
   // Online: fiecare își alege doar eroul lui (gazda = P1, invitații = P2-P4, după ordinea în care au intrat).
   const my = ONL.on ? ONL.my : -1;
   const k = ONL.on ? (my < SEL.n && !SEL.slots[my] ? my + 1 : 0) : SEL.slots.indexOf(null) + 1;
-  const full = ONL.on ? !SEL.slots.includes(null) : k === 0;
+  // Online (23 Dec): gata de Start când toți cei intrați (și boții) au erou; locurile goale nu mai țin pe loc.
+  const full = ONL.on ? (isGuest() ? !SEL.slots.includes(null) : [...Array(SEL.n).keys()].every((i) => !seatTaken(i) || SEL.slots[i])) : k === 0;
   $('select-title').textContent = ONL.on
     ? (my >= SEL.n ? 'The host picked fewer players. Wait for a free seat.' : SEL.slots[my] ? (full ? (isGuest() ? 'Ready, waiting for the host.' : 'Ready, press Start.') : 'Ready, waiting for the other players.') : 'Choose your character.')
     : full ? 'Ready, press Start.'
@@ -1956,8 +1957,11 @@ function backToSelect() {
   $('select-screen').classList.remove('hidden');
   if (ONL.on && ONL.role === 'host') {
     ONL.playing = false; NETW.stopHostMirror();
-    ONL.seats.forEach((x, i) => { if (i > 0 && x && !NETW.NET.conns.includes(x.link)) ONL.seats[i] = null; });
-    SEL.slots = Array.from({ length: SEL.n }, () => null); renderSelect(); lobbySend();
+    ONL.seats.forEach((x, i) => { if (i > 0 && x && (x.wasHuman || (!x.bot && !NETW.NET.conns.includes(x.link)))) ONL.seats[i] = null; else if (x) { x.back = false; } });
+    hostPanel();
+    SEL.slots = Array.from({ length: SEL.n }, () => null);
+    ONL.seats.forEach((x, i) => { if (x && x.bot && i < SEL.n) SEL.slots[i] = freePick(); }); // boții rămân, cu un erou nou
+    renderSelect(); lobbySend();
   }
 }
 
@@ -2786,75 +2790,163 @@ const pickIn = (p) => p && { classKey: p.classKey, ch: CLASSES[p.classKey].chara
 // Gazda: trimite tuturor cum arată lobby-ul acum.
 function lobbySend() {
   if (!ONL.on || ONL.role !== 'host') return;
-  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, slots: SEL.slots.map(pickOut), seats: ONL.seats.map((x, i) => i === 0 || !!x) };
+  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, slots: SEL.slots.map(pickOut),
+    seats: ONL.seats.map((x, i) => i === 0 || !!(x && (x.link || x.bot))), bots: ONL.seats.map((x) => !!(x && x.bot)) };
   ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'lobby', st, you: i }); });
+}
+// 23 Dec: un loc e „ocupat” dacă e gazda, un invitat conectat sau un bot. Un invitat plecat din lobby nu mai contează.
+function seatTaken(i) { return i === 0 || !!(ONL.seats[i] && (ONL.seats[i].link || ONL.seats[i].bot)); }
+// Un erou liber pentru un bot (primul care nu e luat de nimeni).
+function freePick() {
+  for (const [ck, cls] of Object.entries(CLASSES)) for (const ch of cls.characters) {
+    if (!SEL.slots.some((p) => p && p.ch === ch)) return { classKey: ck, ch, gender: Math.random() < 0.5 ? 'female' : 'male', name: `${ch.label} bot`.slice(0, 12) };
+  }
+  return null;
+}
+// Un invitat a ieșit (a închis pagina, i-a căzut netul, sau l-a dat afară gazda).
+function seatGone(i, why = 'left') {
+  const x = ONL.seats[i];
+  if (!x || i === 0) return;
+  if (x.link) { try { x.link.close(); } catch (e) { /* gata */ } NETW.NET.conns = NETW.NET.conns.filter((c) => c !== x.link); }
+  x.link = null;
+  if (ONL.playing) {
+    // În joc: un bot Smart îi ia locul până se întoarce (și gazda îl primește înapoi).
+    if (!x.bot) { x.bot = true; x.wasHuman = true; if (S) log(`${S.players[i] ? S.players[i].name : 'Player ' + (i + 1)} ${why === 'kick' ? 'was removed' : 'left'}. A bot plays for them.`); }
+    x.back = false;
+  } else {
+    ONL.seats[i] = null; SEL.slots[i] = null; // în lobby: locul se eliberează
+  }
+  renderSelect(); lobbySend(); hostPanel();
 }
 function onlineHost() {
   ONL.on = true; ONL.role = 'host'; ONL.my = 0; ONL.seats = [{ host: true }, null, null, null];
   NETW.hostRoom((d, link) => {
-    const seat = ONL.seats.findIndex((x) => x && x.link === link);
+    let seat = ONL.seats.findIndex((x) => x && x.link === link);
+    if (seat > 0) ONL.seats[seat].seen = Date.now();
+    if (d.t === 'ping') return;
     if (d.t === 'hello') {
       if (seat < 0) {
-        const free = ONL.seats.findIndex((x, i) => i > 0 && !x);
-        if (free < 0 || ONL.playing) { link.send({ t: 'full' }); return; }
-        ONL.seats[free] = { link };
+        // 23 Dec: același cod (refresh / net căzut) = același loc, și în lobby, și în joc.
+        const old = d.cid ? ONL.seats.findIndex((x, i) => i > 0 && x && x.cid === d.cid) : -1;
+        if (old > 0) {
+          const x = ONL.seats[old];
+          if (x.link && x.link !== link) { try { x.link.close(); } catch (e) { /* gata */ } }
+          x.link = link; x.seen = Date.now(); seat = old;
+          if (ONL.playing) {
+            if (x.bot) x.back = true; // botul joacă până îl primește gazda (Accept)
+            link.send({ t: 'start', names: ONL.names, you: old });
+            link.send({ t: 'seat', state: x.back ? 'back' : 'ok' });
+            if (NETW.NET.pushNow) NETW.NET.pushNow();
+            hostPanel();
+            return;
+          }
+        } else {
+          const free = ONL.seats.findIndex((x, i) => i > 0 && !x);
+          if (free < 0 || ONL.playing) { link.send({ t: 'full' }); return; }
+          ONL.seats[free] = { link, cid: d.cid || null, seen: Date.now() };
+        }
       }
       renderSelect(); lobbySend();
     } else if (d.t === 'pick' && seat > 0 && !ONL.playing) {
       if (seat < SEL.n) SEL.slots[seat] = pickIn(d.pick);
       renderSelect(); lobbySend();
-    } else if (ONL.playing && seat >= 0 && S && seat === S.cur && d.t === 'pan') {
-      // invitatul trage harta (doar în vederea Zoom)
-      if (S.view === 'zoom' && Number.isFinite(d.dx) && Number.isFinite(d.dy)) { S.pan = { x: S.pan.x + d.dx, y: S.pan.y + d.dy }; renderBoard(); }
-    } else if (ONL.playing && seat >= 0 && S && seat === S.cur) {
+    } else if (ONL.playing && seat > 0 && S && seat === S.cur && !ONL.seats[seat].bot) {
+      afkTouch();
+      if (d.t === 'pan') {
+        // invitatul trage harta (doar în vederea Zoom)
+        if (S.view === 'zoom' && Number.isFinite(d.dx) && Number.isFinite(d.dy)) { S.pan = { x: S.pan.x + d.dx, y: S.pan.y + d.dy }; renderBoard(); }
+        return;
+      }
       REMOTE.on = true;
       try { NETW.applyRemote(d); } finally { REMOTE.on = false; }
     }
   }, () => {
     // cineva a intrat sau a plecat
-    ONL.seats.forEach((x, i) => { if (x && x.link && !NETW.NET.conns.includes(x.link)) { ONL.seats[i] = null; if (!ONL.playing && SEL.slots[i]) SEL.slots[i] = null; } });
+    ONL.seats.forEach((x, i) => { if (i > 0 && x && x.link && !NETW.NET.conns.includes(x.link)) seatGone(i); });
     renderSelect(); lobbySend();
   });
   SEL.slots = Array.from({ length: SEL.n }, (_, j) => (j === 0 ? SEL.slots[0] : null));
   renderSelect();
 }
+// Gazda: un invitat care nu a mai trimis nimic 9 secunde (nici „ping”) a plecat (net căzut fără să se închidă legătura).
+setInterval(() => {
+  if (!ONL.on || ONL.role !== 'host') return;
+  ONL.seats.forEach((x, i) => { if (i > 0 && x && x.link && x.seen && Date.now() - x.seen > 9000) seatGone(i); });
+  if (NETW.NET.conns.length) NETW.toAll({ t: 'ping' });
+}, 2000);
 function onlineLeave() {
   if (!ONL.on) return;
   if (NETW.NET.peer) try { NETW.NET.peer.destroy(); } catch (e) { /* gata */ }
+  NETW.leaveLink();
   NETW.stopHostMirror();
-  ONL.on = false; ONL.role = null; ONL.playing = false;
-  NETW.NET.role = null; NETW.NET.conns = []; NETW.NET.host = null;
+  ONL.on = false; ONL.role = null; ONL.playing = false; clearInterval(ONL.retryT);
+  NETW.NET.role = null; NETW.NET.conns = []; NETW.NET.host = null; NETW.NET.peer = null;
   if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
+  hostPanel();
   resetSlots(); renderSelect();
 }
 function onlineJoin(code) {
-  ONL.on = true; ONL.role = 'guest'; ONL.my = -1; MENU.mode = 'online'; renderMenu();
-  NETW.joinRoom(code, (d) => {
+  ONL.on = true; ONL.role = 'guest'; ONL.my = -1; MENU.mode = 'online'; ONL.code = code; ONL.tries = 0; renderMenu();
+  const onMsg = (d) => {
+    ONL.tries = 0;
     if (d.t === 'lobby') {
       const st = d.st;
-      ONL.my = d.you; ONL.seatsOn = st.seats;
+      ONL.my = d.you; ONL.seatsOn = st.seats; ONL.botsOn = st.bots || [];
       Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size });
       const mine = SEL.slots[ONL.my];
       SEL.slots = st.slots.map(pickIn);
       const ae = document.activeElement;
       if (mine && ae && ae.classList && ae.classList.contains('nm-in') && SEL.slots[ONL.my]) SEL.slots[ONL.my] = mine; // îți scrii numele acum
       if (ONL.playing) { ONL.playing = false; NETW.showGuestMirror(false); $('select-screen').classList.remove('hidden'); }
+      NETW.NET.note = '';
       renderSelect();
     } else if (d.t === 'start') {
-      ONL.playing = true; ONL.names = d.names;
+      ONL.playing = true; ONL.names = d.names; if (d.you != null) ONL.my = d.you;
       $('select-screen').classList.add('hidden');
       NETW.showGuestMirror(true);
+      NETW.NET.note = '';
     } else if (d.t === 'dom') NETW.guestDom(d, ONL.my, ONL.names);
+    else if (d.t === 'clock') { NETW.NET.left = d.left; NETW.guestNote(); }
+    else if (d.t === 'seat') { NETW.NET.note = d.state === 'back' ? 'A bot plays for you. Wait for the host to accept you.' : ''; NETW.guestNote(); }
     else if (d.t === 'sfx') sfx(d.name);
-    else if (d.t === 'full') { ONL.status = 'The room is full or the game already started.'; renderLobby(); }
-  }, () => {
-    if (!NETW.NET.ready && NETW.NET.status.startsWith('The host left') && ONL.playing) {
-      const w = document.querySelector('#net-mirror .nm-wait');
-      if (w) { w.textContent = 'The host left. The game is over.'; w.classList.add('gone'); }
+    else if (d.t === 'full') { ONL.status = 'The room is full or the game already started.'; ONL.dead = true; renderLobby(); }
+    else if (d.t === 'kicked') { ONL.dead = true; ONL.status = 'The host removed you from the room.'; NETW.NET.note = 'The host removed you from the game.'; NETW.guestNote(); NETW.leaveLink(); renderLobby(); }
+  };
+  const onState = () => {
+    // 23 Dec: legătura a căzut: încercăm din nou la 3 secunde (de 10 ori). Gazda ne pune înapoi pe locul nostru.
+    if (NETW.NET.status === 'lost' && !ONL.dead) {
+      if (ONL.tries++ < 10) {
+        NETW.NET.status = 'Connection lost. Reconnecting…';
+        NETW.NET.note = ONL.playing ? 'Connection lost. Reconnecting…' : ''; NETW.guestNote();
+        clearTimeout(ONL.retryT); ONL.retryT = setTimeout(() => NETW.joinRoom(code, onMsg, onState), 3000);
+      } else {
+        NETW.NET.status = 'The host left. The game is over.';
+        const w = document.querySelector('#net-mirror .nm-wait');
+        if (w) { w.textContent = 'The host left. The game is over.'; w.classList.add('gone'); }
+      }
     }
     renderLobby();
-  });
+  };
+  NETW.joinRoom(code, onMsg, onState);
   renderSelect();
+}
+// Invitatul: dacă de la gazdă nu mai vine nimic 10 secunde (nici „ping”), legătura e moartă: ne reconectăm.
+setInterval(() => {
+  if (!ONL.on || ONL.role !== 'guest' || ONL.dead || !NETW.NET.host) return;
+  if (Date.now() - (NETW.NET.lastHost || 0) > 10000) { const h = NETW.NET.host; NETW.NET.host = null; NETW.NET.status = 'lost'; try { h.close(); } catch (e) { /* gata */ } onlineRetry(); }
+}, 2000);
+function onlineRetry() {
+  if (ONL.dead) return;
+  NETW.NET.ready = false;
+  if (ONL.tries++ < 10) {
+    NETW.NET.note = ONL.playing ? 'Connection lost. Reconnecting…' : ''; NETW.guestNote();
+    clearTimeout(ONL.retryT); ONL.retryT = setTimeout(() => onlineJoinAgain(), 3000);
+  }
+}
+function onlineJoinAgain() {
+  const tries = ONL.tries, playing = ONL.playing, my = ONL.my;
+  onlineJoin(ONL.code);
+  ONL.tries = tries; ONL.playing = playing; ONL.my = my;
 }
 // Invitatul își trimite eroul la gazdă; gazda doar redesenează lobby-ul pentru toți.
 function onlinePick() {
@@ -2863,20 +2955,29 @@ function onlinePick() {
   else lobbySend();
 }
 function onlineStart() {
-  if (!ONL.on || SEL.slots.includes(null)) return;
+  if (!ONL.on) return;
+  // 23 Dec: se poate porni și dacă nu au intrat toți: locurile goale dispar, jucătorii se strâng în ordine (P1, P2…).
+  const idx = [...Array(SEL.n).keys()].filter(seatTaken);
+  if (idx.some((i) => !SEL.slots[i])) return;
+  ONL.seats = [...idx.map((i) => ONL.seats[i]), null, null, null, null].slice(0, 4);
+  SEL.slots = idx.map((i) => SEL.slots[i]); SEL.n = idx.length;
   ONL.playing = true;
   const names = SEL.slots.map((p) => ((p.name || '').trim() || p.ch.label).slice(0, 12));
-  ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'start', names }); });
+  ONL.names = names;
+  ONL.seats.forEach((x, i) => { if (x && x.link) { x.seen = Date.now(); x.link.send({ t: 'start', names, you: i }); } });
   globalThis.__cdSfxHook = (name) => { if (ONL.playing) NETW.toAll({ t: 'sfx', name }); };
   startGame(SEL.slots, SEL.mode, SEL.start);
   if (S && !S.mode.free) { focusOn(cp()); render(); } // camera pe P1 de la început (Free for all începe cu tura 0, harta întreagă)
   NETW.startHostMirror(() => (S && !S.over ? S.cur : 0), names);
+  afkTouch();
+  hostPanel();
 }
 // Gazda nu poate apăsa în joc când e tura altcuiva (doar clicurile trimise de invitatul aflat la rând trec).
 const REMOTE = { on: false };
 const blockHost = (e) => {
-  if (!ONL.on || ONL.role !== 'host' || !ONL.playing || REMOTE.on || !e.isTrusted || !S || S.over || S.cur === 0) return;
-  if (e.target && e.target.closest && e.target.closest('#music-box, #settings-win, #admin-box')) return;
+  if (!ONL.on || ONL.role !== 'host' || !ONL.playing || REMOTE.on || !e.isTrusted || !S || S.over) return;
+  if (S.cur === 0) { if (['click', 'keydown', 'wheel', 'mousedown', 'contextmenu'].includes(e.type)) afkTouch(); return; }
+  if (e.target && e.target.closest && e.target.closest('#music-box, #settings-win, #admin-box, #net-host')) return;
   e.stopPropagation(); e.preventDefault();
 };
 // 23 Dec: și apăsarea / tragerea (cărțile de vrăji se pot trage, harta se mută trăgând), ca gazda să nu atingă nimic din tura altuia.
@@ -2899,7 +3000,125 @@ function focusOn(P) {
   const r = cl(hr, r0 + 4, r1 - 4), c = cl(hc, c0 + 4, c1 - 4);
   S.pan = { x: -((c - c0 + 0.5) - cols / 2) * sz, y: -((r - r0 + 0.5) - rows / 2) * sz };
 }
+
+// ---------- 23 Dec: AFK, boți și Kick (doar online, la gazdă) ----------
+// AFK: dacă jucătorul de la rând nu atinge nimic 15 secunde (30 într-o fereastră de tame / luptă), jocul face pasul pentru el:
+// în afara luptei pierde tura; la tame aruncă zarurile, apoi intră în lupta cu vrăji, pune vrăjile pe care le are,
+// la câștig ia o carte la întâmplare dacă are loc (altfel Skip), iar celelalte ferestre se închid.
+const AFK = { t: Date.now(), cur: -1, modal: false, turn: 0 };
+const AFK_TURN = 15, AFK_FIGHT = 30;
+function afkTouch() { AFK.t = Date.now(); }
+let BOT = null, botBusy = false;
+async function botFor() {
+  if (BOT) return BOT;
+  const { makeBot, bestCombo } = await import('../tools/sim/bots.mjs');
+  BOT = { bot: makeBot('smart'), bestCombo };
+  return BOT;
+}
+const botG = () => ({
+  cd: window.__cd, CLASSES, events: [],
+  $: (q) => document.querySelector(q), $$: (q) => [...document.querySelectorAll(q)],
+  click: (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+  modalOpen: () => !$('modal').classList.contains('hidden'),
+  buttons: () => [...document.querySelectorAll('#modal-box .buttons button')],
+});
+function afkAct() {
+  const P = cp();
+  const mb = $('modal-box');
+  const open = !$('modal').classList.contains('hidden');
+  if (!open) {
+    if (S.setup) { for (const k of ['forward', 'left', 'right']) { S.setupKind = k; const cells = arrowCells(); if (cells.length) { placeArrow(pick(cells)); return; } } return; }
+    log(`${P.name} was away. Turn over.`);
+    endTurnNow();
+    return;
+  }
+  const btns = [...mb.querySelectorAll('.buttons button')].filter((b) => !b.disabled);
+  const by = (re) => btns.find((b) => re.test(b.textContent));
+  // Lupta cu vrăji: pune cea mai bună combinație de vrăji (în mana dată), apoi Attack.
+  const atk = by(/Attack/);
+  if (mb.querySelector('.sfight') && atk) {
+    const mana = +(mb.querySelector('.sf-mana b') || {}).textContent || 0;
+    const nm = (mb.querySelector('.sf-el-nm') || {}).textContent || '';
+    const el = Object.keys(ELEMENTS).find((k) => ELEMENTS[k].name === nm.trim());
+    mb.querySelectorAll('.sf-play [data-p]').forEach((e) => e.click()); // înapoi în mână ce era pus
+    const pickI = BOT && el ? BOT.bestCombo(P.spells, mana, el, dmgBonus(P)).pick : [];
+    if (!BOT || !el) { // fără bot: cele mai mari dmg întâi
+      let used = 0;
+      [...P.spells.keys()].sort((a, b) => P.spells[b].dmg - P.spells[a].dmg).forEach((i) => { if (pickI.length < 6 && used + P.spells[i].cost <= mana) { pickI.push(i); used += P.spells[i].cost; } });
+    }
+    for (const i of pickI) { const e = mb.querySelector(`.sf-hand [data-h="${i}"]`); if (e) e.click(); }
+    log(`${P.name} was away. The game played their spells.`);
+    atk.click();
+    return;
+  }
+  // Ai câștigat lupta: o carte la întâmplare dacă ai loc, altfel Skip.
+  if (mb.querySelector('.rw')) {
+    const cards = [...mb.querySelectorAll('.rw-card')];
+    if (P.spells.length < spellCap(P) && cards.length) pick(cards).click();
+    else { const sk = [...mb.querySelectorAll('button')].find((b) => /Skip/.test(b.textContent)); if (sk) sk.click(); }
+    return;
+  }
+  const b = by(/^\s*Tame/) || by(/Fight!/) || by(/^Skip$/) || by(/Leave/) || btns.find((x) => !/Element chart|Reroll|New game/.test(x.textContent));
+  if (b) b.click();
+}
+setInterval(() => {
+  if (!ONL.on || ONL.role !== 'host' || !ONL.playing || !S || S.over || HEADLESS) { NETW.NET.left = null; return; }
+  const seat = ONL.seats[S.cur];
+  const open = !$('modal').classList.contains('hidden');
+  if (AFK.cur !== S.cur || AFK.turn !== S.turn || AFK.modal !== open) { AFK.cur = S.cur; AFK.turn = S.turn; AFK.modal = open; afkTouch(); }
+  // Locul unui bot (adăugat în lobby sau în locul cuiva plecat): botul Smart face câte un pas la 0,7 secunde.
+  if (seat && seat.bot) {
+    NETW.NET.left = null;
+    if (botBusy || Date.now() - (AFK.botT || 0) < 700) return;
+    AFK.botT = Date.now(); botBusy = true;
+    botFor().then(({ bot }) => {
+      try {
+        const G = botG();
+        if (G.modalOpen() && !G.buttons().some((x) => !x.disabled) && !document.querySelector('#modal-box .rw, #modal-box .sfight')) return; // animație: așteaptă
+        bot.act(G);
+      } catch (e) { if ($('modal').classList.contains('hidden')) endTurnNow(); }
+    }).finally(() => { botBusy = false; });
+    return;
+  }
+  const limit = open ? AFK_FIGHT : AFK_TURN;
+  const left = Math.max(0, Math.ceil(limit - (Date.now() - AFK.t) / 1000));
+  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left }); if (NETW.NET.banner) NETW.NET.banner(); }
+  if (left <= 0) {
+    // o fereastră fără butoane (zarurile se rostogolesc, efecte): mai așteptăm puțin
+    const mb = $('modal-box');
+    if (open && ![...mb.querySelectorAll('button')].some((b) => !b.disabled) && !mb.querySelector('.rw-card')) return;
+    afkTouch();
+    botFor().catch(() => null).finally(afkAct);
+  }
+}, 250);
+
+// Fereastra mică a gazdei din joc (stânga jos, nu se vede la invitați): fiecare invitat, starea lui, Kick și Accept.
+function hostPanel() {
+  let box = $('net-host');
+  const show = ONL.on && ONL.role === 'host' && ONL.playing && S && S.n > 1;
+  if (!box) { if (!show) return; box = document.createElement('div'); box.id = 'net-host'; box.className = 'net-skip'; document.body.appendChild(box); }
+  box.classList.toggle('hidden', !show);
+  if (!show) return;
+  const rows = [1, 2, 3].map((i) => {
+    const x = ONL.seats[i], P = S.players[i];
+    if (!P || !x) return '<div class="nh-row ghost"></div>';
+    const st = x.back ? '🔔 is back' : x.bot ? (x.wasHuman ? '🤖 bot (left)' : '🤖 bot') : '● online';
+    const acc = x.back ? `<button class="nh-acc" data-i="${i}">Accept</button>` : '<button class="nh-acc ghost" disabled>Accept</button>';
+    const kick = x.link || x.back ? `<button class="nh-kick" data-i="${i}">Kick</button>` : '<button class="nh-kick ghost" disabled>Kick</button>';
+    return `<div class="nh-row" style="--pc:${P.color}"><span class="nh-n">P${i + 1} · ${P.name}</span><span class="nh-s${x.back ? ' back' : ''}">${st}</span>${acc}${kick}</div>`;
+  }).join('');
+  box.innerHTML = `<div class="nh-t">Online players</div>${rows}`;
+  box.querySelectorAll('.nh-kick[data-i]').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const x = ONL.seats[i]; if (x && x.link) x.link.send({ t: 'kicked' }); setTimeout(() => seatGone(i, 'kick'), 150); }; });
+  box.querySelectorAll('.nh-acc[data-i]').forEach((b) => { b.onclick = () => {
+    const i = +b.dataset.i; const x = ONL.seats[i];
+    if (!x || !x.link) return;
+    x.bot = false; x.back = false; x.wasHuman = false; x.link.send({ t: 'seat', state: 'ok' });
+    log(`${S.players[i].name} is back.`); hostPanel();
+  }; });
+}
+
 // Panoul „Online room” din dreapta: linkul, Copy și 4 locuri (P1 gazda, P2-P4 invitații, cele în plus cu lacăt).
+// 23 Dec: gazda poate pune un bot (Smart) pe un loc gol și poate scoate un invitat sau un bot (×).
 function renderLobby() {
   const box = $('lobby');
   box.classList.toggle('hidden', !ONL.on);
@@ -2907,37 +3126,47 @@ function renderLobby() {
   const host = ONL.role === 'host';
   const net = NETW.NET;
   const link = host && net.ready ? NETW.roomLink() : host ? 'Opening the room…' : '';
-  const status = ONL.status || net.status;
+  const status = ONL.status || (net.status === 'lost' ? '' : net.status);
   const cells = [0, 1, 2, 3].map((i) => {
     const p = SEL.slots[i];
     const locked = i >= SEL.n;
-    const present = host ? !!ONL.seats[i] : (i === 0 || (ONL.seatsOn && ONL.seatsOn[i]));
+    const present = host ? seatTaken(i) : (i === 0 || (ONL.seatsOn && ONL.seatsOn[i]));
+    const bot = host ? !!(ONL.seats[i] && ONL.seats[i].bot) : !!(ONL.botsOn && ONL.botsOn[i]);
     const me = i === ONL.my;
     const who = me ? 'You' : i === 0 ? 'Host' : 'Player ' + (i + 1);
     const nm = p ? ((p.name || '').trim() || p.ch.label) : '';
-    let cls = 'lb-cell', face = '', t1, t2;
+    let cls = 'lb-cell', face = '', t1, t2, act = '';
     if (locked) {
       cls += ' locked'; face = '<span class="lb-lock">🔒</span>';
       t1 = `P${i + 1} · locked`; t2 = present ? 'joined, host must pick more players' : `host picks ${i + 1}${i < 3 ? '+' : ''} players`;
     } else if (!present) {
-      cls += ' empty'; t1 = `P${i + 1} · waiting…`; t2 = host ? 'send the link' : 'not joined yet';
+      cls += ' empty'; t1 = `P${i + 1} · waiting…`; t2 = host ? 'send the link or add a bot' : 'not joined yet';
+      if (host && !ONL.playing) act = `<button type="button" class="lb-bot" data-i="${i}">+ Bot</button>`;
     } else {
-      cls += ' in';
+      cls += ' in' + (bot ? ' bot' : '');
       if (p) face = `<span class="lb-face" style="${faceStyle(p)}"></span>`;
       t1 = `P${i + 1} · ${me ? 'You' : nm || who}${i === 0 ? ' (host)' : ''}`;
-      t2 = p ? `${p.ch.label} · ready` : 'choosing a hero…';
+      t2 = bot ? '🤖 Smart bot' : p ? `${p.ch.label} · ready` : 'choosing a hero…';
+      if (host && i > 0 && !ONL.playing) act = `<button type="button" class="lb-x" data-i="${i}" title="${bot ? 'Remove the bot' : 'Kick'}">×</button>`;
     }
-    return `<div class="${cls}${me ? ' me' : ''}" style="--pc:${COLORS[i]}">${face || '<span class="lb-ring"></span>'}<div class="lb-t"><b>${t1}</b><small>${t2}</small></div>${!locked && present && p ? '<i class="lb-dot"></i>' : ''}</div>`;
+    if (act) cls += act.includes('lb-bot') ? ' act-b' : ' act-x';
+    return `<div class="${cls}${me ? ' me' : ''}" style="--pc:${COLORS[i]}">${face || '<span class="lb-ring"></span>'}<div class="lb-t"><b>${t1}</b><small>${t2}</small></div>${act || (!locked && present && p ? '<i class="lb-dot"></i>' : '')}</div>`;
   }).join('');
   box.innerHTML = `<h3>Online room</h3>
     <div class="lb-link${host ? '' : ' ghost'}"><input readonly value="${link}"><button type="button" class="lb-copy">Copy</button></div>
     ${cells}
-    <p class="lb-foot">${status || (host ? 'You pick the players, the map and press Start.' : 'The host picks the map and presses Start.')}</p>`;
+    <p class="lb-foot">${status || (host ? 'Pick the players and the map, then press Start. Empty seats can stay empty.' : 'The host picks the map and presses Start.')}</p>`;
   const cb = box.querySelector('.lb-copy');
   cb.onclick = () => {
     const v = box.querySelector('.lb-link input').value;
     (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { cb.textContent = 'Copied'; setTimeout(() => { cb.textContent = 'Copy'; }, 1200); }, () => box.querySelector('.lb-link input').select());
   };
+  box.querySelectorAll('.lb-bot').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const pk = freePick(); if (!pk) return; ONL.seats[i] = { bot: true }; SEL.slots[i] = pk; renderSelect(); lobbySend(); }; });
+  box.querySelectorAll('.lb-x').forEach((b) => { b.onclick = () => {
+    const i = +b.dataset.i; const x = ONL.seats[i];
+    if (x && x.link) { x.link.send({ t: 'kicked' }); const l = x.link; setTimeout(() => { try { l.close(); } catch (e) { /* gata */ } }, 150); NETW.NET.conns = NETW.NET.conns.filter((c) => c !== l); }
+    ONL.seats[i] = null; SEL.slots[i] = null; renderSelect(); lobbySend();
+  }; });
 }
 {
   const code = new URLSearchParams(location.search).get('room');
