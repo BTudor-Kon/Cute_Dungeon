@@ -33,12 +33,19 @@ const textBox = (sel) => {
   return r.width ? { l: r.left - 6, t: r.top - 4, w: r.width + 12, h: r.height + 8 } : null;
 };
 const heroCell = () => cellEl(P().heroPos);
+// 24 Dec: conturul de la „Tiles in hand” stă strâns doar pe cele 3 tile-uri (cu butoanele lor), nu pe tot rândul.
+const handBox = () => {
+  const rs = [...document.querySelectorAll('#hand .hand-tile')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+  if (!rs.length) return null;
+  const l = Math.min(...rs.map((r) => r.left)) - 8, t = Math.min(...rs.map((r) => r.top)) - 8;
+  return { l, t, w: Math.max(...rs.map((r) => r.right)) + 8 - l, h: Math.max(...rs.map((r) => r.bottom)) + 8 - t };
+};
 const STEPS = [
   { el: '#hero', dark: true, title: 'Your hero', text: 'Welcome to Cute Dungeon! This is your hero. <b>Lives</b> are the hearts you can lose. <b>Energy</b> is how many tiles you can place this turn.' },
   { el: '#dice-row', dark: true, title: 'Your dice', text: 'You roll these dice to <b>tame</b> monsters. Every monster you tame gives you one more die.' },
   { el: '#spell-row', dark: true, title: 'Your spells', text: 'Spell cards. You use them when a monster gets angry and you have to fight it.' },
   { el: '#step-bar', dark: true, title: 'Your turn', text: 'Every turn has 4 steps: <b>Move</b>, <b>Place a tile</b>, <b>Fight / Explore</b> and <b>End turn</b>. You can press End turn at any time.' },
-  { el: '#hand', dark: true, title: 'Tiles in hand', text: 'These are your tiles. Click one to pick it. You place them on the map to explore the dungeon.' },
+  { el: handBox, dark: true, title: 'Tiles in hand', text: 'These are your tiles. Click one to pick it. You place them on the map to explore the dungeon.' },
   { el: heroArea, title: 'Place a tile', text: 'Move the mouse over a <b>green</b> spot. Turn the tile with the <b>mouse wheel</b>, <b>R</b> or <b>right click</b>. Then click the green spot.',
     done: (s) => s.board.size > s.tutBoard0 },
   { el: '#step-actions .main', spot: true, title: 'A monster!', text: 'There is a monster on your new tile. Press <b>Fight</b> to meet it (Skip would leave it there).', done: () => !!q('#modal-box .fight') },
