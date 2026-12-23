@@ -17,12 +17,16 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pickC = (el) => { const c = COLORS[el]; return c[Math.floor(Math.random() * c.length)]; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 24 Dec, co-op online: tot ce desenează efectele stă în afara oglinzii trimise invitaților (net-skip);
+// invitatul rulează aceleași efecte în copia lui (stratul lui e în afara <body>, ca oglinda să nu-l șteargă).
+const fxRoot = () => globalThis.__CD_FXROOT || document.body;
+const addFx = (n) => { n.classList.add('net-skip'); fxRoot().appendChild(n); return n; };
 function ensure() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'fx-canvas';
     cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';
-    document.body.appendChild(cv);
+    addFx(cv);
     cx = cv.getContext('2d');
   }
   if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
@@ -249,7 +253,7 @@ export function flyFx(el, fromRect, monEl, lvl) {
 function screenFlash(color, ms = 380, op = 0.45) {
   const d = document.createElement('div');
   d.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:9997;background:radial-gradient(ellipse at center, ${color} 0%, transparent 75%);opacity:${op};transition:opacity ${ms}ms ease-out`;
-  document.body.appendChild(d);
+  addFx(d);
   requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = '0'; }));
   setTimeout(() => d.remove(), ms + 60);
 }
@@ -414,7 +418,7 @@ export function tagFx(monEl, text, color) {
   const d = document.createElement('div');
   d.textContent = text;
   d.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 130}px;top:${r.top + 34}px;width:260px;height:44px;line-height:44px;text-align:center;pointer-events:none;z-index:10000;font:900 34px Nunito,Georgia,sans-serif;letter-spacing:1px;color:${color};text-shadow:0 0 14px ${color},0 0 3px #000,0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000;opacity:0;transform:translateY(14px) scale(.6);transition:transform .18s cubic-bezier(.2,1.6,.4,1),opacity .15s ease-out`;
-  document.body.appendChild(d);
+  addFx(d);
   requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = '1'; d.style.transform = 'translateY(0) scale(1)'; }));
   setTimeout(() => { d.style.transition = 'transform .7s ease-in, opacity .7s ease-in'; d.style.opacity = '0'; d.style.transform = 'translateY(-34px) scale(1)'; }, 850);
   setTimeout(() => d.remove(), 1650);
@@ -468,10 +472,9 @@ export async function loseFx(img, color, shield) {
     <div class="fx-heart${shield ? ' shield' + (shield.to <= 0 ? ' broke' : '') : ''}">${shield
       ? `<span class="h l">🛡️</span><span class="h r">🛡️</span><i class="cut"></i><i class="sx">${shield.from}x</i><b>Blocked!</b>`
       : '<span class="h l">❤️</span><span class="h r">❤️</span><i class="cut"></i><b>-1</b>'}</div>`;
-  document.body.appendChild(dim);
+  addFx(dim);
   const hero = dim.querySelector('.fx-hero').getBoundingClientRect();
-  // 22 Dec: întâi ghearele monstrului, apoi tăietura pe inimă / scut.
-  setTimeout(() => sfx('claw'), 380);
+  // 24 Dec: la o viață pierdută se aude un singur sunet, tăietura pe inimă (fără gheare înainte).
   setTimeout(() => sfx(shield ? 'shield' : 'heart'), 730); // tăietura de pe inimă începe la 700 ms, sunetul la 0,03 s după ea
   await wait(600); // personajul apare
   {
@@ -530,7 +533,7 @@ export function tilePopFx(cellEl) {
     c.className = 'tile-pop';
     c.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:9990;pointer-events:none;transform-origin:50% 60%;`;
     c.style.setProperty('--rot', cs.transform === 'none' ? 'rotate(0deg)' : cs.transform);
-    document.body.appendChild(c);
+    addFx(c);
     setTimeout(() => c.remove(), 650);
   }
   kick();
@@ -583,7 +586,7 @@ export async function bossIntroFx(name) {
   d.className = 'fx-boss';
   d.innerHTML = `<div class="fb-s">A boss appears</div><div class="fb-n"></div>`;
   d.querySelector('.fb-n').textContent = name;
-  document.body.appendChild(d);
+  addFx(d);
   const snd = sfx('boss'); // 22 Dec: sună cât e scrisul roșu, apoi se stinge încet
   await wait(1700);
   d.classList.add('out');

@@ -62,10 +62,16 @@ const R_CORNER = [
   { r: RAND_N - 1, c: 0, tile: '2.1', rot: 3 }, { r: 0, c: RAND_N - 1, tile: '2.1', rot: 1 },
   { r: 0, c: 0, tile: '2.1', rot: 0 }, { r: RAND_N - 1, c: RAND_N - 1, tile: '2.1', rot: 2 },
 ];
-function heightNoise(N) {
+// 24 Dec: harta Random are un seed: același seed = aceeași hartă (desenul mic de la start = harta din joc).
+export function seededRand(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+function heightNoise(N, rnd = Math.random) {
   const h = Array.from({ length: N }, () => Array(N).fill(0));
   for (const [g, a] of [[3, 1], [6, 0.45], [12, 0.15]]) {
-    const base = Array.from({ length: g + 1 }, () => Array.from({ length: g + 1 }, () => Math.random()));
+    const base = Array.from({ length: g + 1 }, () => Array.from({ length: g + 1 }, () => rnd()));
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const y = (r / (N - 1)) * g, x = (c / (N - 1)) * g;
       const y0 = Math.min(Math.floor(y), g - 1), x0 = Math.min(Math.floor(x), g - 1);
@@ -77,9 +83,10 @@ function heightNoise(N) {
   return h;
 }
 // n jucători, startKind: 'middle' | 'corner' | 'random'. Întoarce { zones[r][c], starts: [{r,c,tile,rot}], boss: {r,c} }.
-export function genRandomMap(n, startKind) {
+export function genRandomMap(n, startKind, seed = null) {
+  const rnd = seed == null ? Math.random : seededRand(seed);
   const N = RAND_N, ctr = (N - 1) / 2;
-  const h = heightNoise(N);
+  const h = heightNoise(N, rnd);
   let starts = startKind === 'corner' ? R_CORNER.slice(0, n) : startKind === 'middle' ? R_MIDDLE.slice(0, n) : [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     h[r][c] += 0.9 * (1 - Math.hypot(r - ctr, c - ctr) / 17); // centrul tinde să fie mai înalt
@@ -93,7 +100,7 @@ export function genRandomMap(n, startKind) {
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (zones[r][c] === 1) cand.push({ r, c });
     for (let minD = 8; minD >= 0 && starts.length < n; minD -= 2) {
       starts = [];
-      const pool = cand.slice().sort(() => Math.random() - 0.5);
+      const pool = cand.map((p) => [rnd(), p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
       for (const p of pool) {
         if (starts.every((s) => Math.hypot(s.r - p.r, s.c - p.c) >= minD)) starts.push({ ...p, tile: '2.3', rot: 0 });
         if (starts.length === n) break;

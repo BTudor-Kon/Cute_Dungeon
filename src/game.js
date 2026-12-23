@@ -4,8 +4,12 @@
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
 import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, monsterDieFor, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
-import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap } from './modes.js';
-import { startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx, formFx } from './fx.js';
+import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap, newSeed } from './modes.js';
+import * as FX0 from './fx.js';
+// 24 Dec, co-op online: fiecare efect pornit la gazdă e trimis și invitaților (ei îl rulează în copia lor).
+const netFx = (name) => (...a) => { if (globalThis.__cdFxHook) globalThis.__cdFxHook(name, a); return FX0[name](...a); };
+const [startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx, tameFx, chestFx, bossIntroFx, fireworksFx, revealFx, formFx] =
+  ['startCharge', 'stopCharge', 'attackFx', 'loseFx', 'dissolveFx', 'tilePopFx', 'fumeFx', 'tameFx', 'chestFx', 'bossIntroFx', 'fireworksFx', 'revealFx', 'formFx'].map(netFx);
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 import { sfx, openSettings } from './music.js';
 import * as NETW from './online.js';
@@ -259,7 +263,7 @@ const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
-const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', size: 'physical', samples: {} };
+const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', size: 'physical', samples: {}, turnSec: 45 };
 // Modul ales, cu mărimea aleasă (hărțile Casual au Physical 13 x 13 sau Digital, mai mare).
 const modeFor = (id) => (SEL.size === 'digital' && DIGITAL_MODES[id] ? DIGITAL_MODES[id] : MODES[id]);
 // Co-op online (vezi mai jos, „Co-op online”).
@@ -307,7 +311,10 @@ function miniMap(m) {
   // Modul Random: un exemplu generat (se schimbă la fiecare joc). Celelalte au hartă fixă.
   let N = m.N, zoneAt = m.zoneAt, starts4 = m.starts, boss = m.bossAt;
   if (m.random) {
-    const smp = (SEL.samples[SEL.start] = SEL.samples[SEL.start] || genRandomMap(4, SEL.start));
+    // 24 Dec: desenul folosește seed-ul și numărul de jucători ales, deci e exact harta care pornește la Start.
+    if (SEL.seed == null) SEL.seed = newSeed();
+    const sk = `${SEL.n},${SEL.start},${SEL.seed}`;
+    const smp = (SEL.samples[sk] = SEL.samples[sk] || genRandomMap(SEL.n, SEL.start, SEL.seed));
     zoneAt = (r, c) => smp.zones[r][c]; starts4 = smp.starts; boss = smp.boss;
   } else if (m.startsFor) starts4 = m.startsFor(4);
   const cells = []; // desenul are mereu aceeași mărime (vezi .mini în style.css)
@@ -345,7 +352,7 @@ function renderSelect() {
     const b = document.createElement('button');
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
     b.innerHTML = `${miniMap(modeFor(m.id))}<span class="mname">${m.short}</span>`;
-    b.onclick = () => { if (isGuest()) return; SEL.mode = m.id; if (m.random) delete SEL.samples[SEL.start]; renderSelect(); };
+    b.onclick = () => { if (isGuest()) return; SEL.mode = m.id; if (m.random) SEL.seed = newSeed(); renderSelect(); };
     if (isGuest()) b.classList.add('net-locked');
     groups[i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
   });
@@ -363,7 +370,7 @@ function renderSelect() {
       const b = document.createElement('button');
       b.className = 'start-btn' + (SEL[opts.key] === k ? ' active' : '');
       b.textContent = label;
-      b.onclick = () => { if (isGuest()) return; SEL[opts.key] = k; if (opts.key === 'start') delete SEL.samples[k]; renderSelect(); };
+      b.onclick = () => { if (isGuest()) return; SEL[opts.key] = k; if (opts.key === 'start') SEL.seed = newSeed(); renderSelect(); };
       if (isGuest()) b.classList.add('net-locked');
       sr.appendChild(b);
     });
@@ -398,7 +405,7 @@ function renderSelect() {
   const sb = $('start-btn');
   sb.classList.toggle('net-wait', isGuest());
   if (isGuest()) { sb.disabled = true; sb.textContent = 'Waiting for the host…'; } else { sb.disabled = !full; sb.textContent = 'Start'; }
-  sb.onclick = () => { if (isGuest()) return; if (ONL.on) onlineStart(); else startGame(SEL.slots, SEL.mode, SEL.start); };
+  sb.onclick = () => { if (isGuest()) return; SEL.useSeed = true; SEL.seedN = SEL.n; if (ONL.on) onlineStart(); else startGame(SEL.slots, SEL.mode, SEL.start); SEL.useSeed = false; };
   renderLobby(); // și când ieși din online: atunci se ascunde
   const list = $('class-list');
   list.innerHTML = '';
@@ -509,7 +516,9 @@ function startGame(picks, modeId, startKind = 'middle') {
   // Mărimea pachetelor: 60 / 40 / 30 peste tot, doar Random (hartă 24 x 24) are pachete mai mari.
   for (const z of [1, 2, 3]) { const sz = (mode.decks && mode.decks[z]) || DECKS[z].size; S.decks[z] = { total: sz, cards: buildDeck(z, sz) }; }
   if (mode.random) {
-    const gen = genRandomMap(n, startKind);
+    // doar butonul Start folosește harta din desen (online: cu numărul de jucători din desen, apoi primele n starturi)
+    const gen = SEL.useSeed ? genRandomMap(Math.max(n, SEL.seedN || n), startKind, SEL.seed) : genRandomMap(n, startKind);
+    gen.starts = gen.starts.slice(0, n);
     S.zones = gen.zones; S.starts = gen.starts; S.bossPos = key(gen.boss.r, gen.boss.c);
   } else if (!mode.free) {
     S.starts = mode.startsFor ? mode.startsFor(n) : mode.starts;
@@ -836,7 +845,7 @@ function resolvePending() {
   if (!p) return;
   bump(P, 'resolve');
   T('resolve', { ...who(P), what: p.type });
-  if (p.type === 'monster') return meetMonster(p.zone);
+  if (p.type === 'monster') { const c = S.board.get(p.k || P.heroPos); if (c) c.wild = null; return meetMonster(p.zone); }
   if (p.type === 'chest') return openChest(p.zone);
   if (p.type === 'heal') return heal(p.where);
   if (p.type === 'boss') return bossFight(p.bk);
@@ -849,6 +858,8 @@ function skipPending() {
   bump(P, 'skip');
   T('skip', { ...who(P), what: P.pending.type, walked: !!P.pending.walked });
   log('You skipped it.');
+  // 24 Dec: un monstru pe care l-ai sărit rămâne pe placă: te poți întoarce la el (Fight sau Skip din nou).
+  if (P.pending.type === 'monster') { const c = S.board.get(P.pending.k || P.heroPos); if (c) c.wild = { zone: P.pending.zone }; }
   if (P.pending.walked) { P.pending = null; render(); return; }
   afterMove();
 }
@@ -914,6 +925,10 @@ function walkTo(k) {
   if (!other && cell.special === 'boss' && !cell.defeated) {
     P.pending = { type: 'boss', bk: k, k, walked: true };
     log('You came back to the boss!');
+  }
+  if (!other && cell.wild && !cell.foe) {
+    P.pending = { type: 'monster', k, zone: cell.wild.zone, walked: true };
+    log('You came back to the monster!');
   }
   // Te-ai întors la un monstru pe care l-ai lăsat (token pe hartă): Fight sau Skip.
   if (!other && cell.foe) {
@@ -1040,7 +1055,7 @@ function askDrop(title, kind, olds, newHtml, done) {
   const btn = document.querySelectorAll('#modal-box .buttons button')[1];
   const upd = () => { btn.disabled = !sel.size; document.querySelector('#modal-box .drop-n').textContent = `${sel.size} selected`; };
   document.querySelectorAll('#modal-box .pick').forEach((e) => {
-    e.onclick = () => { const i = +e.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); e.classList.toggle('on', sel.has(i)); upd(); };
+    e.onclick = () => { const i = +e.dataset.i; if (sel.has(i)) sel.delete(i); else { sel.add(i); sfx('cut'); } e.classList.toggle('on', sel.has(i)); upd(); }; // 24 Dec: un slash mic, încet
   });
   upd();
 }
@@ -1163,13 +1178,15 @@ const DICE_FX = { mode: 'b' };
 const PIPS = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[6, 6], [12, 12], [18, 18]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]], 6: [[7, 6], [17, 6], [7, 12], [17, 12], [7, 18], [17, 18]] };
 const pipFace = () => `<svg viewBox="0 0 24 24">${PIPS[1 + Math.floor(Math.random() * 6)].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3"/>`).join('')}</svg>`;
 const dieCls = (d, cls) => cls || (d.kind === 'pet' ? 'pet t' + (d.tier || 1) : '');
-function animateRoll(zone, monster, done) {
+// 24 Dec: pre = aruncări gata făcute (lupta între jucători: p = atacatorul, m = cel atacat, mc = '' = zaruri de jucător).
+function animateRoll(zone, monster, done, pre = null) {
   const box = document.querySelector('#modal-box .rolls');
   const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
   const tm = document.querySelector('#modal-box .tray.tm'), tp = document.querySelector('#modal-box .tray.tp');
-  const p = rollPlayer(), m = rollMonster(monster);
+  const p = pre ? pre.p : rollPlayer(), m = pre ? pre.m : rollMonster(monster);
+  const mc = pre ? pre.mc : 'monster';
   const finish = () => {
-    box.innerHTML = rollRow('You', p, '') + rollRow(monster.name, m, 'monster');
+    box.innerHTML = rollRow('You', p, '') + rollRow(pre ? pre.name : monster.name, m, mc);
     const win = document.querySelector(p.total > m.total ? '#modal-box .arena .side.hero' : '#modal-box .arena .side.mon');
     if (win) win.classList.add('winner');
     done(p, m);
@@ -1180,7 +1197,7 @@ function animateRoll(zone, monster, done) {
   if (DICE_FX.mode === 'a') {
     // Aruncarea: fețe cu puncte care se rostogolesc, fiecare zar cu alt ritm.
     const tumble = (r, cls) => r.dice.map((d) => `<div class="die sm pipd tumble ${dieCls(d, cls)}" style="--d:${(Math.random() * 0.15).toFixed(2)}s;--r:${Math.random() < 0.5 ? -1 : 1}">${pipFace()}</div>`).join('');
-    sm.innerHTML = tumble(m, 'monster'); sp.innerHTML = tumble(p, '');
+    sm.innerHTML = tumble(m, mc); sp.innerHTML = tumble(p, '');
     let n = 0;
     const flick = setInterval(() => {
       document.querySelectorAll('#modal-box .die.tumble').forEach((e) => { e.innerHTML = pipFace(); });
@@ -1191,7 +1208,7 @@ function animateRoll(zone, monster, done) {
       const e = wrap.children[i]; if (!e) return;
       e.className = `die sm land ${dieCls(d, cls)}`; e.textContent = d.value;
     }, 760 + i * 90));
-    setTimeout(() => { clearInterval(flick); land(sm, m, 'monster'); land(sp, p, ''); }, 0);
+    setTimeout(() => { clearInterval(flick); land(sm, m, mc); land(sp, p, ''); }, 0);
     const last = 760 + Math.max(m.dice.length, p.dice.length) * 90;
     setTimeout(() => { sm.insertAdjacentHTML('beforeend', fixedChip(m)); sp.insertAdjacentHTML('beforeend', fixedChip(p)); finish(); }, last + 120);
     return;
@@ -1203,7 +1220,7 @@ function animateRoll(zone, monster, done) {
       return `<div class="die xs pipd thrown ${dieCls(d, cls)}" style="--x:${(Math.cos(a) * rad).toFixed(1)}px;--y:${(Math.sin(a) * rad).toFixed(1)}px;--fx:${(Math.random() * 120 - 60).toFixed(0)}px;--fy:${(-40 - Math.random() * 40).toFixed(0)}px;--rot:${(Math.random() * 720 - 360).toFixed(0)}deg;--d:${(i * 0.05).toFixed(2)}s">${pipFace()}</div>`;
     }).join('') + `<div class="tray-total">${r.total}</div>`;
   };
-  throwIn(tm, m, 'monster'); throwIn(tp, p, '');
+  throwIn(tm, m, mc); throwIn(tp, p, '');
   let n = 0;
   const flick = setInterval(() => {
     document.querySelectorAll('#modal-box .tray .die').forEach((e) => { e.innerHTML = pipFace(); });
@@ -1224,7 +1241,7 @@ function animateRoll(zone, monster, done) {
   setTimeout(() => { [tm, tp].forEach((t) => { embers(t); t.classList.add('burn'); }); }, 950);
   setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('show')); }, 1130);
   setTimeout(() => {
-    sm.innerHTML = m.dice.map((d) => `<div class="die sm monster">${d.value}</div>`).join('') + fixedChip(m);
+    sm.innerHTML = m.dice.map((d) => `<div class="die sm ${pre ? dieCls(d, '') : 'monster'}">${d.value}</div>`).join('') + fixedChip(m);
     sp.innerHTML = p.dice.map((d) => `<div class="die sm ${dieCls(d, '')}">${d.value}</div>`).join('') + fixedChip(p);
     (p.total > m.total ? tp : tm).classList.add('won');
     finish();
@@ -1252,9 +1269,9 @@ function pvpHtml(A, D, zone) {
   const stat = (X) => `<div class="fstat"><span class="fz">P${X.idx + 1} · ${X.name}</span>${diceRow(playerGroups(X), dmgBonus(X), 'bonus')}</div>`;
   const img = (X) => `<img class="hero-img-fight" src="${X.img}" style="border-color:${X.color}">`;
   return `<div class="fight"><h2>${ZONE_ICON[zone]} Zone ${zone}</h2>
-    <div class="arena fight-b">
+    <div class="arena fight-b fx-${DICE_FX.mode}">
       <div class="side mon"><div class="pic">${img(D)}${stat(D)}</div><div class="sd sd-m"></div></div>
-      <div class="vs">VS</div>
+      <div class="vs"><div class="tray tm" style="--pc:${D.color}"></div><b>VS</b><div class="tray tp" style="--pc:${A.color}"></div></div>
       <div class="side hero"><div class="sd sd-p"></div><div class="pic">${img(A)}${stat(A)}</div></div>
     </div>
     <p class="ftie">⚖️ On a tie the defender wins.</p><p class="ftext">Player ${A.idx + 1} attacks Player ${D.idx + 1}. The loser loses 1 life.</p><div class="rolls"></div><div class="result"></div></div>`;
@@ -1270,20 +1287,9 @@ function pvpFight() {
   const zone = (S.board.get(A.heroPos) || {}).zone || 1;
   log(`Player ${A.idx + 1} attacks Player ${D.idx + 1}!`);
   showModal(pvpHtml(A, D, zone), []);
-  const box = document.querySelector('#modal-box .rolls');
-  const sm = document.querySelector('#modal-box .sd-m'), sp = document.querySelector('#modal-box .sd-p');
-  const small = (r) => r.dice.map((d) => `<div class="die sm ${d.kind === 'pet' ? 'pet t' + (d.tier || 1) : ''}">${d.value}</div>`).join('')
-    + (r.fixed ? `<div class="die sm fixed">+${r.fixed}</div>` : '');
-  [sm, sp].forEach((e) => e.classList.add('rolling'));
-  let n = 0;
-  const tick = () => {
-    const a = rollFor(A), d = rollFor(D);
-    sm.innerHTML = small(d); sp.innerHTML = small(a);
-    if (++n < 10) { setTimeout(tick, 90); return; }
-    [sm, sp].forEach((e) => e.classList.remove('rolling'));
-    box.innerHTML = rollRow('You', a, '') + rollRow(D.name, d, '');
+  // 24 Dec: aceeași animație ca la tame (VS mare, două mese, zarurile ard, apare totalul).
+  animateRoll(zone, null, (a, d) => {
     const won = a.total > d.total;
-    document.querySelector(won ? '#modal-box .arena .side.hero' : '#modal-box .arena .side.mon').classList.add('winner');
     const res = document.querySelector('#modal-box .result');
     const L = won ? D : A;
     L.lives--;
@@ -1295,15 +1301,44 @@ function pvpFight() {
     log(`Player ${(won ? A : D).idx + 1} won the fight. Player ${L.idx + 1} loses 1 life.`);
     setButtons([['Continue', () => {
       hideModal();
-      if (L === A && A.lives <= 0) return knockedOut();
-      if (L === D && D.lives <= 0) downOther(D);
-      render(); afterMove();
+      // 24 Dec: cine câștigă poate lua 1 vrajă de la celălalt (sau Skip).
+      stealSpell(won ? A : D, L, () => {
+        if (L === A && A.lives <= 0) return knockedOut();
+        if (L === D && D.lives <= 0) downOther(D);
+        render(); afterMove();
+      });
     }]]);
     render();
-  };
-  tick();
+  }, { p: rollFor(A), m: rollFor(D), name: D.name, mc: '' });
 }
 
+// 24 Dec: după o luptă între jucători, câștigătorul W alege o vrajă a lui L (L o pierde), sau Skip.
+// Dacă W e cel atacat, alegerea e a lui (online: doar el poate apăsa, prin S.actor). Fereastra are mărime fixă.
+function stealSpell(W, L, done) {
+  if (!L.spells.length || HEADLESS) return done();
+  S.actor = W.idx;
+  const end = () => { S.actor = null; render(); done(); };
+  showModal(`<div class="drop-box spell steal"><h2>Take 1 spell</h2>
+    <div class="dn-l">You beat ${L.name}</div>
+    <div class="drop-lab">Click one of ${L.name}'s spells and press <b>Take</b> (they lose it), or Skip.</div>
+    <div class="drop-grid spell">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div></div>`, []);
+  $('modal-box').classList.add('dropw');
+  let sel = -1;
+  setButtons([['Skip', () => { hideModal(); log(`${W.name} took no spell.`); end(); }, 'drop-skip'],
+    ['Take', () => {
+      if (sel < 0) return;
+      const c = L.spells.splice(sel, 1)[0];
+      T('pvp_steal', { ...who(W), from: L.idx + 1, spell: sl(c), spell_el: c.el });
+      log(`${W.name} took ${spellLabel(c)} from ${L.name}.`);
+      hideModal();
+      gainSpell(W, c, end);
+    }, 'main-take']]);
+  const btn = document.querySelectorAll('#modal-box .buttons button')[1];
+  btn.disabled = true;
+  document.querySelectorAll('#modal-box .steal .pick').forEach((e) => {
+    e.onclick = () => { sel = +e.dataset.i; document.querySelectorAll('#modal-box .steal .pick').forEach((x) => x.classList.toggle('sel', x === e)); btn.disabled = false; };
+  });
+}
 // Celălalt jucător a rămas fără vieți în lupta ta: poțiunea îl ridică, altfel aceleași reguli ca la defeat().
 function downOther(D) {
   const potion = D.bonuses.findIndex((b) => b.type === 'revive');
@@ -1612,7 +1647,7 @@ function fight(m, bk = null) {
   $('modal-box').innerHTML = `<div class="sfight">
     <h2><span class="sf-zi">${ZONE_ICON[m.zone]}</span>Zone ${m.zone}</h2>
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
-      <span class="sf-el" style="--ec:${E.color}">${elIcon(m.el)}<span class="sf-el-nm">${E.name}</span></span></div>${elementWheel(m.zone, m.el)}
+      <span class="sf-el" data-el="${m.el}" style="--ec:${E.color}">${elIcon(m.el)}<span class="sf-el-nm">${E.name}</span></span></div>${elementWheel(m.zone, m.el)}
     <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsDark()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${manaMax()}</b></span></div>
     <div class="sf-goal">Deal at least <b>${m.power}</b> damage. Use spells worth up to <b class="sf-mm">${manaMax()}</b> mana.</div>
@@ -1652,7 +1687,7 @@ function fight(m, bk = null) {
     handEl.innerHTML = n ? left.map((i, k) => {
       const off = k - (n - 1) / 2;
       const st = `--x:${off * step}px;--r:${off * 4}deg;--y:${Math.abs(off) ** 2 * 5}px;z-index:${k + 1}`;
-      return spellCardHtml(P.spells[i], `big hc ${canPlay(i) ? 'can' : 'off'}`, m.el, `data-h="${i}" draggable="true"`, st);
+      return spellCardHtml(P.spells[i], `big hc ${canPlay(i) ? 'can' : 'off'}`, m.el, `data-h="${i}" data-el="${P.spells[i].el}" draggable="true"`, st);
     }).join('') : (P.spells.length ? '' : '<div class="sf-empty">You have no spells.</div>');
     handEl.querySelectorAll('[data-h]').forEach((e) => {
       e.onclick = () => play(+e.dataset.h);
@@ -1857,6 +1892,8 @@ function endTurnNow() {
   clearTimer();
   P.movesLeft = 0;
   P.retrace = false;
+  // 24 Dec: și dacă termini tura fără să lupți, monstrul rămâne pe placă.
+  if (P.pending && P.pending.type === 'monster') { const c = S.board.get(P.pending.k); if (c) c.wild = { zone: P.pending.zone }; }
   P.pending = null;
   P.meet = null;
   nextPlayer();
@@ -1882,6 +1919,15 @@ function showTurnModal() {
   render();
 }
 
+// 24 Dec: cine stă o tură (a căzut) vede asta clar: un mesaj pe ecran 3 s (și la invitați).
+function restToast(P) {
+  if (HEADLESS) return;
+  let t = $('rest-toast');
+  if (!t) { t = document.createElement('div'); t.id = 'rest-toast'; document.body.appendChild(t); }
+  t.innerHTML = `<span class="rt-face" style="${faceStyle(P)}"></span><span class="rt-txt">💤 ${P.name} fell and skips this turn</span>`;
+  t.classList.remove('hidden');
+  clearTimeout(restToast.t); restToast.t = setTimeout(() => t.classList.add('hidden'), 3000);
+}
 // Trece la următorul jucător. Cine are cooldown ratează tura.
 function nextPlayer() {
   clearTimer();
@@ -1891,7 +1937,7 @@ function nextPlayer() {
     if (S.cur === 0) S.turn++;
     const P = cp();
     if (P.done) continue; // a câștigat deja: nu mai joacă
-    if (P.cooldown > 0) { P.cooldown--; log(`${P.name} rests and skips the turn.`); continue; }
+    if (P.cooldown > 0) { P.cooldown--; log(`${P.name} rests and skips the turn.`); restToast(P); continue; }
     P.movesLeft = movesPerTurn(P);
     P.stepsLeft = stepsPerTurn(P);
     P.walkDone = false;
@@ -2128,6 +2174,7 @@ function renderBoard() {
         }
         // Ce așteaptă pe placa nouă (monstru, comoară, odihnă) până alegi Fight / Explore / Skip.
         const pend = S.players.find((p) => p.pending && p.pending.k === k);
+        if (placed.wild && !placed.foe && !(pend && pend.pending.type === 'monster')) cell.innerHTML += '<img class="badge pend" src="assets/items/monster_token.png" title="A monster waits here. Walk back to meet it.">';
         if (pend && !['boss', 'foe'].includes(pend.pending.type)) {
           const t = pend.pending.type;
           cell.innerHTML += t === 'monster' ? '<img class="badge pend" src="assets/items/monster_token.png">'
@@ -2299,7 +2346,7 @@ function renderPanel() {
   const P = cp();
   $('panel').style.setProperty('--pc', P.color);
   $('players').innerHTML = S.n > 1 ? S.players.map((p) =>
-    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><div class="pface" style="${faceStyle(p)}"></div><div>P${p.idx + 1} · ${p.lives}❤️</div>${p.trophies ? '<span class="ptro" title="Won: stops playing">🏆</span>' : ''}</div>`).join('') : '';
+    `<div class="pchip ${p === P ? 'current' : ''}" style="--pc:${p.color}"><div class="pface" style="${faceStyle(p)}"></div><div>P${p.idx + 1} · ${p.lives}❤️</div>${p.trophies ? '<span class="ptro" title="Won: stops playing">🏆</span>' : ''}${p.cooldown > 0 ? '<span class="prest" title="Fell: skips the next turn">💤</span>' : ''}</div>`).join('') : '';
   $('hero-img').src = P.img;
   $('hero-name').textContent = (S.n > 1 ? `Player ${P.idx + 1}: ` : '') + P.name;
   $('hero-class').textContent = `Class ${P.classKey} · ${P.gender}`;
@@ -2769,6 +2816,7 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
   b.onclick = () => {
     const m = b.dataset.m;
     if (m === 'settings') { openSettings(); return; }
+    if (m === 'teaser') { openTeaser(); return; }
     if (m === 'tutorial') { // 23 Dec: meci scurt ghidat (src/tutorial.js); din Online co-op ieșim întâi
       if (MENU.mode === 'online') { MENU.mode = 'offline'; onlineLeave(); renderMenu(); }
       if (window.__cdTutorial) window.__cdTutorial.start();
@@ -2781,6 +2829,29 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
   };
 });
 
+// 24 Dec: Teaser = clipul jocului la calitatea originală (848x480), pe mijlocul ecranului, cu X sus în dreapta.
+function openTeaser() {
+  let w = document.getElementById('teaser');
+  if (!w) {
+    w = document.createElement('div');
+    w.id = 'teaser';
+    w.innerHTML = '<div class="tz-box"><video src="assets/video/teaser.mp4" width="848" height="480" controls playsinline preload="metadata"></video>'
+      + '<button class="tz-x" type="button" title="Close">✕</button></div>';
+    document.body.appendChild(w);
+    const close = () => { const v = w.querySelector('video'); v.pause(); w.classList.add('hidden'); if (window.__cdMusicResume) window.__cdMusicResume(); };
+    w.querySelector('.tz-x').onclick = close;
+    w.addEventListener('mousedown', (e) => { if (e.target === w) close(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !w.classList.contains('hidden')) close(); });
+  }
+  w.classList.remove('hidden');
+  const v = w.querySelector('video');
+  v.currentTime = 0;
+  if (window.__cdMusicPause) window.__cdMusicPause();
+  v.play().catch(() => {});
+}
+
+// Cine poate apăsa acum: de obicei jucătorul de la rând; după o luptă între jucători, câștigătorul (S.actor).
+const actor = () => (S && S.actor != null ? S.actor : S ? S.cur : 0);
 // ---------- Co-op online (22 Dec, src/online.js) ----------
 // Gazda = cel care apasă Online co-op: P1, alege câți jucători, harta și apasă Start. Linkul ?room=COD aduce invitații,
 // care primesc locurile P2-P4 în ordinea în care intră. Locurile peste numărul de jucători ales au lacăt.
@@ -2790,7 +2861,7 @@ const pickIn = (p) => p && { classKey: p.classKey, ch: CLASSES[p.classKey].chara
 // Gazda: trimite tuturor cum arată lobby-ul acum.
 function lobbySend() {
   if (!ONL.on || ONL.role !== 'host') return;
-  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, slots: SEL.slots.map(pickOut),
+  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, turnSec: SEL.turnSec, seed: SEL.seed, slots: SEL.slots.map(pickOut),
     seats: ONL.seats.map((x, i) => i === 0 || !!(x && (x.link || x.bot))), bots: ONL.seats.map((x) => !!(x && x.bot)) };
   ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'lobby', st, you: i }); });
 }
@@ -2850,7 +2921,7 @@ function onlineHost() {
     } else if (d.t === 'pick' && seat > 0 && !ONL.playing) {
       if (seat < SEL.n) SEL.slots[seat] = pickIn(d.pick);
       renderSelect(); lobbySend();
-    } else if (ONL.playing && seat > 0 && S && seat === S.cur && !ONL.seats[seat].bot) {
+    } else if (ONL.playing && seat > 0 && S && seat === actor() && !ONL.seats[seat].bot) {
       afkTouch();
       if (d.t === 'pan') {
         // invitatul trage harta (doar în vederea Zoom)
@@ -2892,7 +2963,7 @@ function onlineJoin(code) {
     if (d.t === 'lobby') {
       const st = d.st;
       ONL.my = d.you; ONL.seatsOn = st.seats; ONL.botsOn = st.bots || [];
-      Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size });
+      Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size, turnSec: st.turnSec || 45, seed: st.seed });
       const mine = SEL.slots[ONL.my];
       SEL.slots = st.slots.map(pickIn);
       const ae = document.activeElement;
@@ -2906,9 +2977,10 @@ function onlineJoin(code) {
       NETW.showGuestMirror(true);
       NETW.NET.note = '';
     } else if (d.t === 'dom') NETW.guestDom(d, ONL.my, ONL.names);
-    else if (d.t === 'clock') { NETW.NET.left = d.left; NETW.guestNote(); }
+    else if (d.t === 'clock') { NETW.NET.left = d.left; NETW.NET.frac = d.frac; NETW.guestNote(); }
     else if (d.t === 'seat') { NETW.NET.note = d.state === 'back' ? 'A bot plays for you. Wait for the host to accept you.' : ''; NETW.guestNote(); }
     else if (d.t === 'sfx') sfx(d.name);
+    else if (d.t === 'fx') NETW.guestFx(d);
     else if (d.t === 'full') { ONL.status = 'The room is full or the game already started.'; ONL.dead = true; renderLobby(); }
     else if (d.t === 'kicked') { ONL.dead = true; ONL.status = 'The host removed you from the room.'; NETW.NET.note = 'The host removed you from the game.'; NETW.guestNote(); NETW.leaveLink(); renderLobby(); }
   };
@@ -2966,9 +3038,10 @@ function onlineStart() {
   ONL.names = names;
   ONL.seats.forEach((x, i) => { if (x && x.link) { x.seen = Date.now(); x.link.send({ t: 'start', names, you: i }); } });
   globalThis.__cdSfxHook = (name) => { if (ONL.playing) NETW.toAll({ t: 'sfx', name }); };
+  globalThis.__cdFxHook = (name, args) => { if (ONL.playing && ONL.role === 'host') NETW.sendFx(name, args); };
   startGame(SEL.slots, SEL.mode, SEL.start);
   if (S && !S.mode.free) { focusOn(cp()); render(); } // camera pe P1 de la început (Free for all începe cu tura 0, harta întreagă)
-  NETW.startHostMirror(() => (S && !S.over ? S.cur : 0), names);
+  NETW.startHostMirror(() => (S && !S.over ? actor() : 0), names);
   afkTouch();
   hostPanel();
 }
@@ -2976,7 +3049,7 @@ function onlineStart() {
 const REMOTE = { on: false };
 const blockHost = (e) => {
   if (!ONL.on || ONL.role !== 'host' || !ONL.playing || REMOTE.on || !e.isTrusted || !S || S.over) return;
-  if (S.cur === 0) { if (['click', 'keydown', 'wheel', 'mousedown', 'contextmenu'].includes(e.type)) afkTouch(); return; }
+  if (actor() === 0) return;
   if (e.target && e.target.closest && e.target.closest('#music-box, #settings-win, #admin-box, #net-host')) return;
   e.stopPropagation(); e.preventDefault();
 };
@@ -3005,9 +3078,16 @@ function focusOn(P) {
 // AFK: dacă jucătorul de la rând nu atinge nimic 15 secunde (30 într-o fereastră de tame / luptă), jocul face pasul pentru el:
 // în afara luptei pierde tura; la tame aruncă zarurile, apoi intră în lupta cu vrăji, pune vrăjile pe care le are,
 // la câștig ia o carte la întâmplare dacă are loc (altfel Skip), iar celelalte ferestre se închid.
-const AFK = { t: Date.now(), cur: -1, modal: false, turn: 0 };
-const AFK_TURN = 15, AFK_FIGHT = 30;
-function afkTouch() { AFK.t = Date.now(); }
+// 24 Dec: timpul e pe toată tura (30 / 45 / 60 s, ales în lobby), cu ceasul real: nu se mai resetează la clic,
+// la o fereastră nouă sau când schimbi tab-ul. Când se termină, jocul face pașii de AFK până se termină tura.
+const AFK = { t: Date.now(), cur: -1, turn: 0, end: 0, act: 0 };
+const TURN_TIMES = [30, 45, 60];
+function afkTouch() { /* 24 Dec: activitatea nu mai dă timp înapoi */ }
+// Bara de timp (stânga jos): verdele se golește pe măsură ce trece tura.
+function turnBar(frac, left) {
+  NETW.NET.frac = frac;
+  if (NETW.NET.banner) NETW.NET.banner();
+}
 let BOT = null, botBusy = false;
 async function botFor() {
   if (BOT) return BOT;
@@ -3022,6 +3102,34 @@ const botG = () => ({
   modalOpen: () => !$('modal').classList.contains('hidden'),
   buttons: () => [...document.querySelectorAll('#modal-box .buttons button')],
 });
+// 24 Dec: alegerea de cărți pentru boți și AFK (nimic nu mai rămâne blocat aici):
+// „Choose 1 card”: cu loc liber ia una la întâmplare; fără loc 50% Skip, 50% ia una și aruncă una la întâmplare.
+// „Spells full” / „Monsters full”: 50% Skip, 50% taie una dintre ale tale și Take.
+function autoPick() {
+  const P = cp(), mb = $('modal-box');
+  if (mb.querySelector('.rw')) {
+    const cards = [...mb.querySelectorAll('.rw-card')];
+    const skip = mb.querySelector('.rw-x');
+    if (cards.length && (P.spells.length < spellCap(P) || Math.random() < 0.5)) pick(cards).click();
+    else if (skip) skip.click();
+    return true;
+  }
+  if (mb.querySelector('.steal')) {
+    const cards = [...mb.querySelectorAll('.steal .pick')];
+    const btns = [...mb.querySelectorAll('.buttons button')];
+    const skip = btns.find((b) => /Skip/.test(b.textContent)), take = btns.find((b) => /Take/.test(b.textContent));
+    if (cards.length && take && Math.random() < 0.5) { pick(cards).click(); take.click(); } else if (skip) skip.click();
+    return true;
+  }
+  if (mb.querySelector('.drop-box')) {
+    const btns = [...mb.querySelectorAll('.buttons button')];
+    const skip = btns.find((b) => /Skip/.test(b.textContent)), take = btns.find((b) => /Take/.test(b.textContent));
+    const mine = [...mb.querySelectorAll('.drop-grid .pick')];
+    if (take && mine.length && Math.random() < 0.5) { pick(mine).click(); take.click(); } else if (skip) skip.click();
+    return true;
+  }
+  return false;
+}
 function afkAct() {
   const P = cp();
   const mb = $('modal-box');
@@ -3051,43 +3159,40 @@ function afkAct() {
     atk.click();
     return;
   }
-  // Ai câștigat lupta: o carte la întâmplare dacă ai loc, altfel Skip.
-  if (mb.querySelector('.rw')) {
-    const cards = [...mb.querySelectorAll('.rw-card')];
-    if (P.spells.length < spellCap(P) && cards.length) pick(cards).click();
-    else { const sk = [...mb.querySelectorAll('button')].find((b) => /Skip/.test(b.textContent)); if (sk) sk.click(); }
-    return;
-  }
+  if (autoPick()) return;
   const b = by(/^\s*Tame/) || by(/Fight!/) || by(/^Skip$/) || by(/Leave/) || btns.find((x) => !/Element chart|Reroll|New game/.test(x.textContent));
   if (b) b.click();
 }
 setInterval(() => {
-  if (!ONL.on || ONL.role !== 'host' || !ONL.playing || !S || S.over || HEADLESS) { NETW.NET.left = null; return; }
-  const seat = ONL.seats[S.cur];
+  if (!ONL.on || ONL.role !== 'host' || !ONL.playing || !S || S.over || HEADLESS) { if (ONL.role !== 'guest') { NETW.NET.left = null; NETW.NET.frac = null; } return; }
+  const seat = ONL.seats[actor()];
   const open = !$('modal').classList.contains('hidden');
-  if (AFK.cur !== S.cur || AFK.turn !== S.turn || AFK.modal !== open) { AFK.cur = S.cur; AFK.turn = S.turn; AFK.modal = open; afkTouch(); }
+  if (AFK.cur !== S.cur || AFK.turn !== S.turn) { AFK.cur = S.cur; AFK.turn = S.turn; AFK.end = Date.now() + (SEL.turnSec || 45) * 1000; AFK.act = 0; }
   // Locul unui bot (adăugat în lobby sau în locul cuiva plecat): botul Smart face câte un pas la 0,7 secunde.
   if (seat && seat.bot) {
-    NETW.NET.left = null;
+    if (NETW.NET.left != null) { NETW.NET.left = null; NETW.NET.frac = null; NETW.toAll({ t: 'clock', left: null, frac: null }); if (NETW.NET.banner) NETW.NET.banner(); }
     if (botBusy || Date.now() - (AFK.botT || 0) < 700) return;
     AFK.botT = Date.now(); botBusy = true;
     botFor().then(({ bot }) => {
       try {
         const G = botG();
         if (G.modalOpen() && !G.buttons().some((x) => !x.disabled) && !document.querySelector('#modal-box .rw, #modal-box .sfight')) return; // animație: așteaptă
+        if (G.modalOpen() && autoPick()) return;
         bot.act(G);
       } catch (e) { if ($('modal').classList.contains('hidden')) endTurnNow(); }
     }).finally(() => { botBusy = false; });
     return;
   }
-  const limit = open ? AFK_FIGHT : AFK_TURN;
-  const left = Math.max(0, Math.ceil(limit - (Date.now() - AFK.t) / 1000));
-  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left }); if (NETW.NET.banner) NETW.NET.banner(); }
-  if (left <= 0) {
+  const total = (SEL.turnSec || 45) * 1000, ms = Math.max(0, AFK.end - Date.now());
+  const left = Math.ceil(ms / 1000);
+  turnBar(ms / total, left);
+  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left, frac: ms / total }); }
+  if (ms <= 0) {
     // o fereastră fără butoane (zarurile se rostogolesc, efecte): mai așteptăm puțin
     const mb = $('modal-box');
     if (open && ![...mb.querySelectorAll('button')].some((b) => !b.disabled) && !mb.querySelector('.rw-card')) return;
-    afkTouch();
+    if (Date.now() - AFK.act < 1200) return; // un pas la 1,2 s, ca efectele să se vadă
+    AFK.act = Date.now();
     botFor().catch(() => null).finally(afkAct);
   }
 }, 250);
@@ -3155,12 +3260,14 @@ function renderLobby() {
   box.innerHTML = `<h3>Online room</h3>
     <div class="lb-link${host ? '' : ' ghost'}"><input readonly value="${link}"><button type="button" class="lb-copy">Copy</button></div>
     ${cells}
+    <div class="lb-time${host && !ONL.playing ? '' : ' net-locked'}"><span>Time / turn</span>${TURN_TIMES.map((v) => `<button type="button" class="lb-tm${SEL.turnSec === v ? ' on' : ''}" data-v="${v}">${v}s</button>`).join('')}</div>
     <p class="lb-foot">${status || (host ? 'Pick the players and the map, then press Start. Empty seats can stay empty.' : 'The host picks the map and presses Start.')}</p>`;
   const cb = box.querySelector('.lb-copy');
   cb.onclick = () => {
     const v = box.querySelector('.lb-link input').value;
     (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { cb.textContent = 'Copied'; setTimeout(() => { cb.textContent = 'Copy'; }, 1200); }, () => box.querySelector('.lb-link input').select());
   };
+  box.querySelectorAll('.lb-tm').forEach((b) => { b.onclick = () => { if (!host || ONL.playing) return; SEL.turnSec = +b.dataset.v; renderLobby(); lobbySend(); }; });
   box.querySelectorAll('.lb-bot').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const pk = freePick(); if (!pk) return; ONL.seats[i] = { bot: true }; SEL.slots[i] = pk; renderSelect(); lobbySend(); }; });
   box.querySelectorAll('.lb-x').forEach((b) => { b.onclick = () => {
     const i = +b.dataset.i; const x = ONL.seats[i];
