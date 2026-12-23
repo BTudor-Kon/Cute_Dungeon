@@ -2846,6 +2846,7 @@ function openTeaser() {
   w.classList.remove('hidden');
   const v = w.querySelector('video');
   v.currentTime = 0;
+  v.volume = 0.4; // 24 Dec: pornește la 40% volum (se poate da mai tare din bara clipului)
   if (window.__cdMusicPause) window.__cdMusicPause();
   v.play().catch(() => {});
 }
