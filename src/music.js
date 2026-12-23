@@ -19,7 +19,7 @@ const audio = new AudioK('assets/audio/The_Wandering_Dorian.mp3');
 audio.loop = true;
 
 // ---------- SFX: toate fișierele au fost aduse la aceeași tărie (-18 LUFS), deci volumul e același pentru toate ----------
-const SFX_NAMES = ['tile', 'dice', 'claw', 'heart', 'shield', 'boss',
+const SFX_NAMES = ['tile', 'dice', 'claw', 'heart', 'shield', 'boss', 'cut',
   'chest_common', 'chest_rare', 'chest_epic', 'chest_legendary', 'tame_lost', 'tame_win', 'fireworks',
   ...['fire', 'water', 'grass', 'air', 'rock', 'light', 'dark'].flatMap((el) => [1, 2, 3, 4].map((l) => el + l))];
 const pool = {};
@@ -106,6 +106,11 @@ export function openSettings() {
   w.classList.remove('hidden');
   apply();
 }
+
+// 24 Dec: Teaser-ul oprește muzica cât rulează clipul, apoi o pornește la loc.
+let held = false;
+globalThis.__cdMusicPause = () => { if (!audio.paused) { held = true; audio.pause(); } };
+globalThis.__cdMusicResume = () => { if (held) { held = false; start(); } };
 
 const unlock = () => { start(); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); };
 addEventListener('pointerdown', unlock);

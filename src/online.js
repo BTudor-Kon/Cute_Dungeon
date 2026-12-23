@@ -182,6 +182,7 @@ export function startHostMirror(getTurnSlot, names = []) {
     const sec = NET.left != null ? ` · ${NET.left}s` : '';
     const mine = t === 0, txt = t == null || t < 0 ? '' : mine ? `Your turn!${sec}` : `${names[t] || 'Player ' + (t + 1)} is playing…${sec}`;
     if (ban.classList.contains('my-turn') !== mine) ban.classList.toggle('my-turn', mine);
+    setFill(ban, NET.frac);
     if (ban.textContent !== txt) ban.textContent = txt; // doar dacă s-a schimbat (altfel observatorul ar porni iar)
   };
   const push = () => {
@@ -194,6 +195,7 @@ export function startHostMirror(getTurnSlot, names = []) {
     toAll(msg);
   };
   NET.pushNow = () => { lastHtml = ''; push(); };
+  NET.flush = () => { clearTimeout(hostTimer); push(); };
   NET.banner = () => banner(getTurnSlot());
   hostObs = new MutationObserver(() => { if (!hostTimer) hostTimer = setTimeout(push, 90); });
   hostObs.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -250,11 +252,33 @@ export function showGuestMirror(on) {
   frame = wrapEl.querySelector('iframe');
   const base = location.href.replace(/[^/]*$/, '');
   const css = [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
-  frame.srcdoc = `<!DOCTYPE html><html><head><base href="${base}">${css}</head><body></body></html>`;
+  // 24 Dec: copia are și efectele (src/fx.js), fără sunet (sunetele vin separat). Stratul efectelor stă în afara <body>.
+  const stub = 'data:text/javascript,' + encodeURIComponent('export const sfx = () => ({ fade() {} });');
+  frame.srcdoc = `<!DOCTYPE html><html><head><base href="${base}">${css}<script type="importmap">${JSON.stringify({ imports: { [base + 'src/music.js']: stub } })}</script></head><body></body>
+    <script type="module">
+      const L = document.createElement('div'); L.id = 'fx-layer'; document.documentElement.appendChild(L); globalThis.__CD_FXROOT = L;
+      const FX = await import('${base}src/fx.js');
+      const roots = () => [...document.body.children].filter((e) => !['SCRIPT', 'CANVAS', 'STYLE', 'LINK'].includes(e.tagName) && !e.classList.contains('net-skip'));
+      const un = (v) => {
+        if (Array.isArray(v)) return v.map(un);
+        if (v && typeof v === 'object') {
+          if (v.$p) { let x = roots()[v.$p[0]]; for (let i = 1; x && i < v.$p.length; i++) x = x.children[v.$p[i]]; return x || null; }
+          if (v.$r) { const [l, t, w, h] = v.$r; return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h, x: l, y: t }; }
+          const o = {}; for (const k in v) o[k] = un(v[k]); return o;
+        }
+        return v;
+      };
+      addEventListener('message', (e) => {
+        const d = e.data; if (!d || d.t !== 'fx' || !FX[d.name]) return;
+        const a = un(d.args);
+        if (a.some((x, i) => x === null && d.args[i] && d.args[i].$p)) return; // elementul nu e (încă) în copie
+        try { const r = FX[d.name](...a); if (r && r.catch) r.catch(() => {}); } catch (err) { /* un efect ratat nu oprește jocul */ }
+      });
+    </script></html>`;
   frame.onload = () => {
     fdoc = frame.contentDocument;
     const send = (d) => { if (myTurn) toHost(d); };
-    const roots = () => [...fdoc.body.children];
+    const roots = () => [...fdoc.body.children].filter((e) => !LOCAL_TAGS.includes(e.tagName) && !e.classList.contains('net-skip'));
     // 23 Dec: invitatul poate trage harta în tura lui (ca gazda). Clicul de după o tragere nu se trimite.
     let dr = null, dragged = false, dq = { x: 0, y: 0 }, dt = 0;
     const flushPan = () => { dt = 0; if (dq.x || dq.y) { send({ t: 'pan', dx: dq.x, dy: dq.y }); dq = { x: 0, y: 0 }; } };
@@ -272,7 +296,11 @@ export function showGuestMirror(on) {
     fdoc.addEventListener('mouseup', () => { dr = null; if (dragged) flushPan(); }, true);
     fdoc.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (dragged) { dragged = false; return; } send({ t: 'click', path: pathOf(e.target, roots()) }); }, true);
     fdoc.addEventListener('contextmenu', (e) => { e.preventDefault(); send({ t: 'ctx', path: pathOf(e.target, roots()) }); }, true);
-    fdoc.addEventListener('wheel', (e) => { e.preventDefault(); send({ t: 'wheel', dy: e.deltaY, path: pathOf(e.target, roots()) }); }, { passive: false, capture: true });
+    // 24 Dec: rotița peste panoul din dreapta derulează panoul la invitat (local), nu se mai trimite la gazdă.
+    fdoc.addEventListener('wheel', (e) => {
+      if (e.target.closest && e.target.closest('#panel') && !e.target.closest('#hand')) return;
+      e.preventDefault(); send({ t: 'wheel', dy: e.deltaY, path: pathOf(e.target, roots()) });
+    }, { passive: false, capture: true });
     fdoc.addEventListener('mouseover', (e) => {
       const p = pathOf(e.target, roots());
       const s = JSON.stringify(p);
@@ -290,7 +318,28 @@ export function showGuestMirror(on) {
 }
 const KEYS = ['r', 'R', '1', '2', '3', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 function guestKey(e) { if (wrapEl && myTurn && KEYS.includes(e.key)) { e.preventDefault(); toHost({ t: 'key', key: e.key, code: e.code }); } }
-let pendingArgs = [];
+let pendingArgs = [], spTurn = null;
+const LOCAL_TAGS = ['SCRIPT', 'CANVAS', 'STYLE', 'LINK'];
+
+// ---------- Efectele (24 Dec): gazda trimite ce efect a pornit, cu elementele ca „drum” în pagină ----------
+const ser = (v, roots) => {
+  if (v == null || typeof v === 'function') return null;
+  if (v instanceof Element) return { $p: pathOf(v, roots) };
+  if (typeof DOMRect !== 'undefined' && v instanceof DOMRect) return { $r: [v.left, v.top, v.width, v.height] };
+  if (Array.isArray(v)) return v.map((x) => ser(x, roots));
+  if (typeof v === 'object') { const o = {}; for (const k in v) o[k] = ser(v[k], roots); return o; }
+  return v;
+};
+export function sendFx(name, args) {
+  if (!NET.conns.length) return;
+  const roots = mirrorRoots();
+  // Copia invitatului trebuie să aibă deja elementul: trimitem întâi pagina, apoi efectul.
+  if (NET.flush) NET.flush();
+  toAll({ t: 'fx', name, args: ser(args, roots) });
+}
+export function guestFx(d) {
+  if (frame && frame.contentWindow) frame.contentWindow.postMessage(d, '*');
+}
 export function guestDom(d, mySlot, names) {
   if (!wrapEl) return;
   if (!fdoc) { // iframe-ul încă se încarcă: păstrăm ultima stare (cu tot HTML-ul)
@@ -300,17 +349,24 @@ export function guestDom(d, mySlot, names) {
   if (d.html != null) {
     const next = fdoc.createElement('body');
     next.innerHTML = d.html;
-    morphdom(fdoc.body, next, { onBeforeElUpdated: (a, b) => !a.isEqualNode(b) });
+    morphdom(fdoc.body, next, { onBeforeElUpdated: (a, b) => !a.isEqualNode(b), onBeforeNodeDiscarded: (n) => !(n.nodeType === 1 && (LOCAL_TAGS.includes(n.tagName) || n.classList.contains('net-skip'))) });
   }
   if (d.bc != null && fdoc.body.className !== d.bc) fdoc.body.className = d.bc;
+  // 24 Dec: panoul din dreapta îl derulează fiecare invitat cum vrea (scroll-ul gazdei nu-l mai mută înapoi sus).
+  // Doar când se schimbă tura (alt jucător în panou) urmăm scroll-ul gazdei.
   const panel = fdoc.getElementById('panel');
-  if (panel && d.sp != null) panel.scrollTop = d.sp;
+  if (panel && d.sp != null && d.turn !== spTurn) { panel.scrollTop = d.sp; spTurn = d.turn; }
   myTurn = d.turn === mySlot;
   wrapEl.classList.toggle('my-turn', myTurn);
   const w = wrapEl.querySelector('.nm-wait');
   if (w.classList.contains('gone')) return;
   lastTurn = d.turn; lastNames = names;
   guestNote();
+}
+// 24 Dec: bara de timp: --f = cât a mai rămas din tură (1 = plină, 0 = goală).
+function setFill(el, f) {
+  const v = f == null ? '1' : Math.max(0, Math.min(1, f)).toFixed(3);
+  if (el.style.getPropertyValue('--f') !== v) el.style.setProperty('--f', v);
 }
 // Textul de sus la invitat: a cui e tura + secundele rămase (vin de la gazdă), sau o notă (ex. „așteaptă să te primească gazda”).
 let lastTurn = null, lastNames = [];
@@ -323,4 +379,5 @@ export function guestNote() {
   const txt = NET.note || (myTurn ? `Your turn!${sec}` : d == null || d < 0 ? '' : `${lastNames[d] || 'Player ' + (d + 1)} is playing…${sec}`);
   if (w.textContent !== txt) w.textContent = txt;
   wrapEl.classList.toggle('note', !!NET.note);
+  setFill(w, NET.note ? null : NET.frac);
 }
