@@ -225,7 +225,22 @@ export function showGuestMirror(on) {
     fdoc = frame.contentDocument;
     const send = (d) => { if (myTurn) toHost(d); };
     const roots = () => [...fdoc.body.children];
-    fdoc.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); send({ t: 'click', path: pathOf(e.target, roots()) }); }, true);
+    // 23 Dec: invitatul poate trage harta în tura lui (ca gazda). Clicul de după o tragere nu se trimite.
+    let dr = null, dragged = false, dq = { x: 0, y: 0 }, dt = 0;
+    const flushPan = () => { dt = 0; if (dq.x || dq.y) { send({ t: 'pan', dx: dq.x, dy: dq.y }); dq = { x: 0, y: 0 }; } };
+    fdoc.addEventListener('mousedown', (e) => {
+      dragged = false;
+      dr = e.button === 0 && e.target.closest && e.target.closest('#board-wrap') && !e.target.closest('button, #step-bar') ? { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY } : null;
+    }, true);
+    fdoc.addEventListener('mousemove', (e) => {
+      if (!dr || !(e.buttons & 1)) { dr = null; return; }
+      if (!dragged && Math.hypot(e.clientX - dr.sx, e.clientY - dr.sy) < 5) return;
+      dragged = true;
+      dq.x += e.clientX - dr.x; dq.y += e.clientY - dr.y; dr.x = e.clientX; dr.y = e.clientY;
+      if (!dt) dt = setTimeout(flushPan, 40);
+    }, true);
+    fdoc.addEventListener('mouseup', () => { dr = null; if (dragged) flushPan(); }, true);
+    fdoc.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (dragged) { dragged = false; return; } send({ t: 'click', path: pathOf(e.target, roots()) }); }, true);
     fdoc.addEventListener('contextmenu', (e) => { e.preventDefault(); send({ t: 'ctx', path: pathOf(e.target, roots()) }); }, true);
     fdoc.addEventListener('wheel', (e) => { e.preventDefault(); send({ t: 'wheel', dy: e.deltaY, path: pathOf(e.target, roots()) }); }, { passive: false, capture: true });
     fdoc.addEventListener('mouseover', (e) => {

@@ -55,7 +55,7 @@ function faceStyle(P) {
 let GAMES = 0, GAMES_END = 0;
 const T = (ev, d) => {
   if (S && (ADM.tele || ADM.easy || ADM.die20 || ADM.luck)) S.cheated = true;
-  if (S && S.cheated) return;
+  if (S && (S.cheated || S.tut)) return; // nici tutorialul nu trimite statistici
   if (globalThis.__cdTrack) globalThis.__cdTrack(ev, d); // boții din tools/sim citesc aceleași statistici
   if (HEADLESS) return; // partidele boților nu ajung în Google Sheet
   track(ev, d);
@@ -477,6 +477,8 @@ function renderSelect() {
 }
 
 // ---------- Începutul jocului ----------
+// Tutorialul (src/tutorial.js) pornește un meci normal, cu câteva lucruri aranjate dinainte (S.tut).
+let TUT_NEXT = null;
 function startGame(picks, modeId, startKind = 'middle') {
   // 22 Dec: fiecare meci nou pornește cu consola de admin resetată (nimic activ din meciul trecut).
   ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
@@ -502,6 +504,7 @@ function startGame(picks, modeId, startKind = 'middle') {
       };
     }),
   };
+  S.tut = TUT_NEXT; TUT_NEXT = null;
   // Mărimea pachetelor: 60 / 40 / 30 peste tot, doar Random (hartă 24 x 24) are pachete mai mari.
   for (const z of [1, 2, 3]) { const sz = (mode.decks && mode.decks[z]) || DECKS[z].size; S.decks[z] = { total: sz, cards: buildDeck(z, sz) }; }
   if (mode.random) {
@@ -811,6 +814,7 @@ function placeTile(r, c) {
 // Ce găsești pe o placă nouă.
 function contentOf(k, special) {
   if (special === 'boss') return { type: 'boss', bk: k };
+  if (S.tut && S.tut.content && S.tut.content.length) return S.tut.content.shift(); // tutorialul: ce găsești, ales dinainte
   if (special === 'heal') return { type: 'heal', where: 'a friendly castle' };
   if (special === 'chest') return { type: 'chest' };
   const deadEnd = shapeOf(S.board.get(k).roads) === '1';
@@ -1131,13 +1135,16 @@ function playerDice(P) {
 function rollPlayer() { return rollFor(cp()); }
 function rollFor(P) {
   const fixed = dmgBonus(P);
-  const dice = playerDice(P).map((d) => ({ ...d, value: pick(d.faces) })); // arunci toate zarurile pe care le ai
+  // Tutorialul poate hotărî rezultatul: 'lose' = cele mai mici fețe, 'win' = cele mai mari.
+  const rig = S.tut && S.tut.tame, face = (f) => (rig === 'lose' ? Math.min(...f) : rig === 'win' ? Math.max(...f) : pick(f));
+  const dice = playerDice(P).map((d) => ({ ...d, value: face(d.faces) })); // arunci toate zarurile pe care le ai
   return { dice, fixed, total: dice.reduce((a, d) => a + d.value, 0) + fixed };
 }
 
 function rollMonster(m) {
   const face = monsterDieFor(m.zone);
-  const dice = Array.from({ length: m.dice }, () => ({ faces: face, kind: 'monster', value: pick(face) }));
+  const rig = S.tut && S.tut.tame;
+  const dice = Array.from({ length: m.dice }, () => ({ faces: face, kind: 'monster', value: rig === 'lose' ? Math.max(...face) : rig === 'win' ? Math.min(...face) : pick(face) }));
   return { dice, fixed: m.fixed, total: dice.reduce((a, d) => a + d.value, 0) + m.fixed };
 }
 
@@ -1317,6 +1324,7 @@ function downOther(D) {
 function makeMonster(zone) {
   const z = ZONES[zone - 1];
   const base = pick(MONSTERS[zone]);
+  if (S.tut && S.tut.monster) return { ...base, zone, ...S.tut.monster };
   let dice = rand(z.monsterDice[0], z.monsterDice[1]);
   if (z.rareExtra && Math.random() < 0.1) dice = z.rareExtra;
   if (z.profiles) { const [f, n] = pick(z.profiles); return { ...base, zone, fixed: f, dice: n }; }
@@ -1833,6 +1841,7 @@ function clearTimer() {
 // După ultima mutare a turei: cronometru de 15 secunde (poți aranja lucruri sau apăsa End turn).
 function startEndTimer() {
   clearTimer();
+  if (S.tut && !S.tut.done) return; // în tutorial tura nu se termină singură (citești în liniște)
   S.timer = { left: END_TURN_SECONDS };
   S.timer.id = setInterval(() => {
     S.timer.left--;
@@ -1848,6 +1857,7 @@ function endTurnNow() {
   P.movesLeft = 0;
   P.retrace = false;
   P.pending = null;
+  P.meet = null;
   nextPlayer();
   render();
 }
@@ -1887,7 +1897,7 @@ function nextPlayer() {
     P.discardUsed = false;
     break;
   }
-  if (S.n > 1 && S.cur !== prev) showTurnModal();
+  if (S.n > 1 && S.cur !== prev) { if (ONL.on && ONL.playing && ONL.role === 'host') focusOn(cp()); showTurnModal(); }
   else { S.turnT = Date.now(); S.turnActed = false; }
 }
 
@@ -2195,13 +2205,27 @@ function renderBoard() {
 }
 
 // Pașii turei, jos la mijloc: 1 Move → 2 Place a tile → 3 Fight / Explore → 4 End turn.
+// 23 Dec: butoanele se construiesc întâi deoparte și înlocuiesc pe cele de pe ecran doar dacă s-a schimbat ceva.
+// Înainte se refăceau la fiecare desenare, iar un clic început pe End turn chiar atunci se pierdea.
 function renderSteps() {
   if (HEADLESS) return;
   const bar = $('step-bar');
   if (!S || S.over) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
+  const live = $('step-actions');
+  const acts = document.createElement('div');
+  buildSteps(acts);
+  const k = `${S.cur}|${S.turn}|${acts.innerHTML.replace(/Turn ending in <b>\d+<\/b>/, '')}`;
+  if (live.dataset.k === k) {
+    const b = live.querySelector('.turn-ending b'), nb = acts.querySelector('.turn-ending b');
+    if (b && nb && b.textContent !== nb.textContent) b.textContent = nb.textContent;
+    return;
+  }
+  live.dataset.k = k;
+  live.replaceChildren(...acts.childNodes);
+}
+function buildSteps(acts) {
   const P = cp();
-  const acts = $('step-actions');
   // 3 coloane fixe: stânga goală, butonul mare la mijloc, butoanele mici în dreapta.
   acts.innerHTML = '<div class="sa-l"></div><div class="sa-m"></div><div class="sa-r"></div>';
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.innerHTML = label; b.className = cls; b.onclick = fn; acts.querySelector(cls.startsWith('small') ? '.sa-r' : '.sa-m').appendChild(b); return b; };
@@ -2226,6 +2250,7 @@ function renderSteps() {
     btn('🕊️ Come in peace', 'main', comeInPeace);
     const f = btn(canAttack(P) ? '⚔️ Fight' : '⚔️ Fight (next turn)', 'main', pvpFight);
     if (!canAttack(P)) { f.disabled = true; f.title = 'You attacked a player last turn. Wait one turn.'; }
+    btn('End turn ⏭', 'small', endTurnNow).id = 'endturn-btn';
     return;
   }
   if (step === 0) {
@@ -2236,6 +2261,7 @@ function renderSteps() {
     const label = { monster: '⚔️ Fight', chest: `${CHEST_IC}Explore`, heal: `${HEAL_IC}Rest`, boss: '🐉 Fight the boss', foe: '⚔️ Fight' }[t];
     btn(label, 'main', resolvePending);
     btn('Skip', 'small', skipPending);
+    btn('End turn ⏭', 'small', endTurnNow).id = 'endturn-btn'; // 23 Dec: End turn se poate apăsa la orice pas
     return;
   }
   // La final: în mijloc doar textul cu secundele rămase, butonul End turn rămâne mic în dreapta.
@@ -2431,7 +2457,7 @@ function renderStuck(P) {
 // cu o săgeată albă spre ea. O dată la fiecare joc nou (23 Dec). Clic oriunde o închide.
 function stuckTip(box) {
   if (HEADLESS || $('stuck-tip')) return;
-  if (S.stuckTipSeen) return;
+  if (S.stuckTipSeen || S.tut) return;
   S.stuckTipSeen = true;
   // 20 Dec: dacă inventarul e derulat și opțiunile nu se văd, întâi le aducem în ecran.
   requestAnimationFrame(() => {
@@ -2739,6 +2765,11 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
   b.onclick = () => {
     const m = b.dataset.m;
     if (m === 'settings') { openSettings(); return; }
+    if (m === 'tutorial') { // 23 Dec: meci scurt ghidat (src/tutorial.js); din Online co-op ieșim întâi
+      if (MENU.mode === 'online') { MENU.mode = 'offline'; onlineLeave(); renderMenu(); }
+      if (window.__cdTutorial) window.__cdTutorial.start();
+      return;
+    }
     if (m === MENU.mode) return;
     MENU.mode = m;
     if (m === 'online') onlineHost(); else onlineLeave();
@@ -2772,6 +2803,9 @@ function onlineHost() {
     } else if (d.t === 'pick' && seat > 0 && !ONL.playing) {
       if (seat < SEL.n) SEL.slots[seat] = pickIn(d.pick);
       renderSelect(); lobbySend();
+    } else if (ONL.playing && seat >= 0 && S && seat === S.cur && d.t === 'pan') {
+      // invitatul trage harta (doar în vederea Zoom)
+      if (S.view === 'zoom' && Number.isFinite(d.dx) && Number.isFinite(d.dy)) { S.pan = { x: S.pan.x + d.dx, y: S.pan.y + d.dy }; renderBoard(); }
     } else if (ONL.playing && seat >= 0 && S && seat === S.cur) {
       REMOTE.on = true;
       try { NETW.applyRemote(d); } finally { REMOTE.on = false; }
@@ -2835,6 +2869,7 @@ function onlineStart() {
   ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'start', names }); });
   globalThis.__cdSfxHook = (name) => { if (ONL.playing) NETW.toAll({ t: 'sfx', name }); };
   startGame(SEL.slots, SEL.mode, SEL.start);
+  if (S && !S.mode.free) { focusOn(cp()); render(); } // camera pe P1 de la început (Free for all începe cu tura 0, harta întreagă)
   NETW.startHostMirror(() => (S && !S.over ? S.cur : 0), names);
 }
 // Gazda nu poate apăsa în joc când e tura altcuiva (doar clicurile trimise de invitatul aflat la rând trec).
@@ -2844,7 +2879,26 @@ const blockHost = (e) => {
   if (e.target && e.target.closest && e.target.closest('#music-box, #settings-win, #admin-box')) return;
   e.stopPropagation(); e.preventDefault();
 };
-['click', 'contextmenu', 'wheel', 'keydown', 'mouseover', 'mouseenter', 'mouseout', 'mouseleave'].forEach((t) => addEventListener(t, blockHost, { capture: true, passive: false }));
+// 23 Dec: și apăsarea / tragerea (cărțile de vrăji se pot trage, harta se mută trăgând), ca gazda să nu atingă nimic din tura altuia.
+['click', 'dblclick', 'auxclick', 'contextmenu', 'wheel', 'keydown', 'keyup', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dragstart', 'dragover', 'drop',
+  'mouseover', 'mouseenter', 'mouseout', 'mouseleave'].forEach((t) => addEventListener(t, blockHost, { capture: true, passive: false }));
+// 23 Dec: la începutul fiecărei ture online, camera se mută singură pe jucătorul care e la rând (zoom pe placa lui).
+function focusOn(P) {
+  if (HEADLESS || !P || !P.heroPos) return;
+  const { r0, r1, c0, c1 } = viewBounds();
+  const rows = r1 - r0 + 1, cols = c1 - c0 + 1;
+  const wrap = $('board-wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  S.view = 'zoom';
+  const fitSz = Math.max(20, Math.floor(Math.min((h - 150) / rows, (w - 240) / cols)));
+  const sz = Math.min(ZOOM_MAX, Math.max(fitSz, Math.floor(Math.min(h - 150, w - 240) / 9))); // cam 9 x 9 pătrățele în jurul lui
+  S.zoomSz = sz;
+  // Centrul camerei = eroul, dar nu mai aproape de marginea hărții de 4 pătrățele (altfel s-ar vedea mai mult masă decât hartă).
+  const [hr, hc] = parse(P.heroPos);
+  const cl = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
+  const r = cl(hr, r0 + 4, r1 - 4), c = cl(hc, c0 + 4, c1 - 4);
+  S.pan = { x: -((c - c0 + 0.5) - cols / 2) * sz, y: -((r - r0 + 0.5) - rows / 2) * sz };
+}
 // Panoul „Online room” din dreapta: linkul, Copy și 4 locuri (P1 gazda, P2-P4 invitații, cele în plus cu lacăt).
 function renderLobby() {
   const box = $('lobby');
@@ -2894,5 +2948,6 @@ function renderLobby() {
 window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
+  startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn,
   meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
