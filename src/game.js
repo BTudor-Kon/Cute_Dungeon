@@ -2840,7 +2840,7 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
 
 // 24 Dec: Teaser = clipurile jocului (1920x1080, arătate la 960x540), pe mijlocul ecranului, cu X sus în dreapta.
 // Se deschide mereu primul; în stânga jos sunt butoanele Teaser 1 A / 1 B / 2 / 3 (numele date de utilizator, 24 Dec).
-// Litera A / B e mai mică (small). Toate pornesc la 40% volum.
+// Litera A / B e mai mică (small). Toate pornesc la 25% volum (24 Dec).
 const TEASERS = [
   ['assets/video/teaser1a.mp4', 'Teaser 1', 'A'],
   ['assets/video/teaser1b.mp4', 'Teaser 1', 'B'],
@@ -2872,7 +2872,7 @@ function playTeaser(w, i) {
   w.querySelectorAll('.tz-b').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
   if (!v.src.endsWith(TEASERS[i][0])) v.src = TEASERS[i][0];
   v.currentTime = 0;
-  v.volume = 0.4;
+  v.volume = 0.25;
   v.play().catch(() => {});
 }
 
