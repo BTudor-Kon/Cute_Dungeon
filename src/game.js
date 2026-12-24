@@ -2643,7 +2643,7 @@ const BOT_OPTS = [
   ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]], // Square/Diamond/Band
   ['start', 'Start', [['middle', 'Middle'], ['corner', 'Corner'], ['random', 'Random']]], // doar Random map
   ['players', 'Players', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]],
-  ['bot', 'Bot', [['simple', 'Basic'], ['smart', 'Normal'], ['expert', 'Expert']]],
+  ['bot', 'Bot', [['simple', 'Easy'], ['smart', 'Smart'], ['expert', 'Expert']]],
   ['games', 'Games', [[20, '20'], [50, '50'], [100, '100'], [200, '200']]],
 ];
 // Rândul 2 are loc fix: Size (Square/Diamond/Band), Start (Random), sau gol invizibil (Free for all).
@@ -3222,8 +3222,8 @@ function focusOn(P) {
 // la o fereastră nouă sau când schimbi tab-ul. Când se termină, jocul face pașii de AFK până se termină tura.
 const AFK = { t: Date.now(), cur: -1, turn: 0, end: 0, act: 0 };
 const TURN_TIMES = [30, 45, 60];
-// 24 Dec: nivelele boților (cheile din tools/sim/bots.mjs): Basic, Normal (fostul Smart), Expert (mai îndrăzneț la boss).
-const BOT_NAME = { simple: 'Basic', smart: 'Normal', expert: 'Expert' };
+// 24 Dec: nivelele boților (cheile din tools/sim/bots.mjs): Easy, Smart, Expert (mai îndrăzneț la boss).
+const BOT_NAME = { simple: 'Easy', smart: 'Smart', expert: 'Expert' };
 function afkTouch() { /* 24 Dec: activitatea nu mai dă timp înapoi */ }
 // Bara de timp (stânga jos): verdele se golește pe măsură ce trece tura.
 function turnBar(frac, left) {
@@ -3443,7 +3443,7 @@ function renderLobby() {
       cls += ' in' + (bot ? ' bot' : '');
       if (p) face = `<span class="lb-face" style="${faceStyle(p)}"></span>`;
       t1 = `P${i + 1} · ${me ? 'You' : nm || who}${i === 0 ? ' (host)' : ''}`;
-      t2 = bot ? `🤖 ${BOT_NAME[SEL.botLevel] || 'Normal'} bot` : p ? `${p.ch.label} · ready` : 'choosing a hero…';
+      t2 = bot ? `🤖 ${BOT_NAME[SEL.botLevel] || 'Smart'} bot` : p ? `${p.ch.label} · ready` : 'choosing a hero…';
       if (host && i > 0 && !ONL.playing) act = `<button type="button" class="lb-x" data-i="${i}" title="${bot ? 'Remove the bot' : 'Kick'}">×</button>`;
     }
     if (act) cls += act.includes('lb-bot') ? ' act-b' : ' act-x';

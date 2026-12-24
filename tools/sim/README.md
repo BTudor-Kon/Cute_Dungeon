@@ -21,7 +21,7 @@ Opțiuni:
 | `--start` | `middle`, `corner`, `random` (doar la Random) | `middle` |
 | `--players` | 1-4 | 1 |
 | `--games` | câte partide | 50 |
-| `--bot` | `simple` (Basic), `smart` (Normal), `expert` (Expert) | `smart` |
+| `--bot` | `simple` (Easy), `smart` (Smart), `expert` (Expert) | `smart` |
 | `--classes` | ce clase joacă, pe rând (ex. `A`, `AC`) | `ABC` |
 | `--seed` | sămânța | 1 |
 | `--maxTurns` | partida se oprește aici dacă bossul nu e învins | 200 |
