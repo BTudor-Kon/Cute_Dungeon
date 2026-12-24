@@ -405,7 +405,7 @@ function renderSelect() {
   const sb = $('start-btn');
   sb.classList.toggle('net-wait', isGuest());
   if (isGuest()) { sb.disabled = true; sb.textContent = 'Waiting for the host…'; } else { sb.disabled = !full; sb.textContent = 'Start'; }
-  sb.onclick = () => { if (isGuest()) return; SEL.useSeed = true; SEL.seedN = SEL.n; if (ONL.on) onlineStart(); else startGame(SEL.slots, SEL.mode, SEL.start); SEL.useSeed = false; };
+  sb.onclick = () => { if (isGuest()) return; SEL.useSeed = true; SEL.seedN = SEL.n; if (ONL.on) onlineStart(); else { startGame(SEL.slots, SEL.mode, SEL.start); if (S && S.n > 1 && !S.mode.free) { focusOn(cp()); render(); } } SEL.useSeed = false; };
   renderLobby(); // și când ieși din online: atunci se ascunde
   const list = $('class-list');
   list.innerHTML = '';
@@ -1944,7 +1944,7 @@ function nextPlayer() {
     P.discardUsed = false;
     break;
   }
-  if (S.n > 1 && S.cur !== prev) { if (ONL.on && ONL.playing && ONL.role === 'host') focusOn(cp()); showTurnModal(); }
+  if (S.n > 1 && S.cur !== prev) { if (!ONL.on || (ONL.playing && ONL.role === 'host')) focusOn(cp()); showTurnModal(); } // 24 Dec: și offline, camera merge pe cel de la rând
   else { S.turnT = Date.now(); S.turnActed = false; }
 }
 
@@ -2190,7 +2190,7 @@ function renderBoard() {
           cell.onmouseenter = () => { S.walkHover = k; drawWalkPath(P, walk.get(k)); };
           cell.onmouseleave = () => { if (S.walkHover === k) { S.walkHover = null; drawWalkPath(P, null); } };
         }
-        const here = S.players.filter((p) => p.heroPos === k);
+        const here = S.players.filter((p) => p.heroPos === k && !p.kicked);
         // Jucătorul activ: placa lui are un glow în culoarea lui dedesubt.
         if (here.includes(P) && !S.setup) { cell.classList.add('active-tile'); cell.style.setProperty('--pc', P.color); }
         if (S.cue && S.cue.p === P.idx && here.includes(P) && !S.setup) {
@@ -2817,6 +2817,7 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
     const m = b.dataset.m;
     if (m === 'settings') { openSettings(); return; }
     if (m === 'teaser') { openTeaser(); return; }
+    if (m === 'bestiary') { openBestiary(); return; }
     if (m === 'tutorial') { // 23 Dec: meci scurt ghidat (src/tutorial.js); din Online co-op ieșim întâi
       if (MENU.mode === 'online') { MENU.mode = 'offline'; onlineLeave(); renderMenu(); }
       if (window.__cdTutorial) window.__cdTutorial.start();
@@ -2859,6 +2860,109 @@ function playTeaser(w, i) {
   v.currentTime = 0;
   v.volume = 0.4;
   v.play().catch(() => {});
+}
+
+
+// ---------- Bestiary (24 Dec) ----------
+// Fereastră fixă (1180 x 700): tab-uri sus (Characters / Monsters / Bosses / Spells / Bonuses), sub ele un rând
+// de sub-tab-uri (zone la monștri, elemente la vrăji; rândul își păstrează locul și când e gol), grila în stânga
+// și info în dreapta. Reverse întoarce cartea: monstru cute / horror, personaj femeie / bărbat, boss cartea drăguță / boss.
+const BX = { tab: 'monsters', sub: 1, sel: 0, rev: false };
+
+const BX_TABS = [['characters', 'Characters'], ['monsters', 'Monsters'], ['bosses', 'Bosses'], ['spells', 'Spells'], ['bonuses', 'Bonuses']];
+const SPELL_ORDER = ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'];
+// Toate cele 11 poze ale unui element, cu mana / dmg-ul lor și zonele în care apar.
+function bxSpells(el) {
+  const out = [];
+  for (const [k, pics] of Object.entries(SPELL_PICS)) {
+    const [cost, dmg] = k.split(',').map(Number);
+    const zones = [1, 2, 3].filter((z) => ZONE_ELEMENTS[z].includes(el) && SPELL_DECKS[z].some(([c, d]) => c === cost && d === dmg));
+    const copies = zones.map((z) => SPELL_DECKS[z].find(([c, d]) => c === cost && d === dmg)[2]);
+    pics.forEach((pic) => out.push({ el, cost, dmg, pic, zone: zones[0] || 1, zones, copies }));
+  }
+  return out;
+}
+const bxChars = () => Object.entries(CLASSES).flatMap(([k, c]) => c.characters.map((ch) => ({ ...ch, classKey: k, cls: c })));
+function bxItems() {
+  if (BX.tab === 'characters') return bxChars();
+  if (BX.tab === 'monsters') return MONSTERS[BX.sub];
+  if (BX.tab === 'bosses') return BOSSES;
+  if (BX.tab === 'spells') return bxSpells(SPELL_ORDER[BX.sub - 1]);
+  return Object.keys(BONUS).map((type) => { const e = CHEST_TABLE.find((x) => x.type === type); return { type, r: e ? e.r : 'common', n: e ? e.w : 0 }; });
+}
+const bxCharImg = (ch, male) => `assets/characters/${male ? ch.male : ch.female}`;
+const bxBossCute = (b) => bxChars().find((c) => c.name === BOSS_CUTE[b.key]);
+const dieTxt = (d) => d.join(' ');
+function bxThumb(it, i) {
+  const on = i === BX.sel ? ' on' : '';
+  if (BX.tab === 'characters') return `<div class="bx-t${on}" data-i="${i}"><img src="${bxCharImg(it, false)}" alt=""><b>${it.label}</b><span>Class ${it.classKey}</span></div>`;
+  if (BX.tab === 'monsters') return `<div class="bx-t${on}" data-i="${i}"><img src="assets/monsters/${it.key}_cute.webp" alt=""><b>${it.name}</b><span>Zone ${BX.sub}</span></div>`;
+  if (BX.tab === 'bosses') { const ch = bxBossCute(it); return `<div class="bx-t${on}" data-i="${i}"><img src="${ch ? bxCharImg(ch, false) : `assets/monsters/${it.key}.webp`}" alt=""><b>${it.name}</b><span>Boss</span></div>`; }
+  if (BX.tab === 'spells') return `<div class="bx-t sp${on}" data-i="${i}"><img src="assets/spells/${spellImg(it)}.webp" alt=""><span>${it.cost} mana · ${it.dmg} dmg</span></div>`;
+  const B = BONUS[it.type], R = RARITY[it.r];
+  return `<div class="bx-t bo${on}" data-i="${i}" style="--rc:${R.color}"><div class="bx-ic">${B.svg || B.icon}</div><b>${B.name}</b><span>${R.name}</span></div>`;
+}
+// Info: poza (220 x 300), nume, rândul de sub nume, 7 rânduri fixe de date, Reverse. Ce lipsește rămâne gol, cu locul păstrat.
+function bxInfo(it) {
+  let pic = '', name = '', sub = '', rows = [], rev = false, rc = '';
+  const row = (k, v) => `<div class="bx-r"><span>${k}</span><b>${v}</b></div>`;
+  if (BX.tab === 'characters') {
+    pic = `<img src="${bxCharImg(it, BX.rev)}" alt="">`; name = it.label; sub = `Class ${it.classKey} · ${BX.rev ? 'male' : 'female'}`; rev = true;
+    rows = [row('Lives', it.cls.lives), row('Energy / turn', it.cls.moves), row('Steps / turn', STEPS), row('Dice', `${it.cls.dice.length} × ${dieTxt(it.cls.dice[0])}`), row('Spells at start', START_SPELLS), row('Spell slots', SPELL_SLOTS)];
+  } else if (BX.tab === 'monsters') {
+    const z = ZONES[BX.sub - 1], prof = z.profiles ? z.profiles.map(([f, n]) => `+${f}/${n}`).join(' ') + ' (fixed/dice)' : `+${z.fixed[0]} or +${z.fixed[1]}, ${z.monsterDice[0]}-${z.monsterDice[1]} dice`;
+    pic = `<img src="assets/monsters/${BX.rev ? `hd/${it.key}_horror` : `${it.key}_cute`}.webp" alt="">`; name = it.name; sub = `${BX.rev ? 'Horror side · spell fight' : 'Cute side · taming'}`; rev = true;
+    rows = [row('Zone', `${BX.sub} · ${ZONE_NAMES[BX.sub]}`), row('Taming', prof), row('Monster die', dieTxt(monsterDieFor(BX.sub))), row('Tamed gives', `+1 die ${dieTxt(PET_DICE[BX.sub])}`),
+      row('Power', it.power), row('Mana', it.mana), row('Element', `<span class="bx-els">${ZONE_ELEMENTS[BX.sub].map((e) => elIcon(e)).join('')}</span>`)];
+  } else if (BX.tab === 'bosses') {
+    const ch = bxBossCute(it);
+    pic = `<img src="${BX.rev || !ch ? `assets/monsters/hd/${it.key}.webp` : bxCharImg(ch, false)}" alt="">`; name = it.name; sub = BX.rev ? 'Boss side · spell fight' : 'Cute side · taming'; rev = !!ch;
+    rows = [row('Zone', '3 · Cave'), row('Taming', `+${it.fixed} and ${it.dice} dice`), row('Boss die', dieTxt(PET_DICE[3])), row('Tamed', 'boss defeated, no pet'), row('Power', it.power), row('Mana', it.mana), row('Element', 'random, zone 3')];
+  } else if (BX.tab === 'spells') {
+    const E = ELEMENTS[it.el];
+    pic = `<img src="assets/spells/${spellImg(it)}.webp" alt="">`; name = `${E.name} spell`; sub = 'Spell card'; rc = E.color;
+    const strong = SPELL_ORDER.filter((d) => elementMult(it.el, d) === 2), weak = SPELL_ORDER.filter((d) => elementMult(it.el, d) === 0.5);
+    rows = [row('Mana', it.cost), row('Damage', it.dmg), row('Zones', it.zones.join(', ') || '-'), row('Copies', it.copies.map((c, k) => `${c} in zone ${it.zones[k]}`).join(', ') || '-'),
+      row('2× vs', `<span class="bx-els">${strong.map(elIcon).join('') || '-'}</span>`), row('½ vs', `<span class="bx-els">${weak.map(elIcon).join('') || '-'}</span>`)];
+  } else {
+    const B = BONUS[it.type], R = RARITY[it.r];
+    pic = `<div class="bx-big">${B.svg || B.icon}</div>`; name = B.name; sub = R.name; rc = R.color;
+    const val = { spellslot: { val: 1 }, dmg: { val: 1 }, shield: { charges: SHIELD_CHARGES } }[it.type] || {};
+    rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} of ${CHEST_TOTAL}`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'spellslot' || it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : ''}</div>`];
+  }
+  while (BX.tab !== 'bonuses' && rows.length < 7) rows.push('<div class="bx-r"></div>');
+  return `<div class="bx-pic${BX.rev && rev ? ' flip' : ''}">${pic}</div><div class="bx-n">${name}</div><div class="bx-s" style="${rc ? `color:${rc}` : ''}">${sub}</div>
+    <div class="bx-rows">${rows.slice(0, 7).join('')}</div>
+    <button class="bx-rev" type="button" style="visibility:${rev ? 'visible' : 'hidden'}">⟲ Reverse</button>`;
+}
+function bxRender(w) {
+  const items = bxItems(); if (BX.sel >= items.length) BX.sel = 0;
+  const subs = BX.tab === 'monsters' ? [1, 2, 3].map((z) => [z, `Zone ${z}`]) : BX.tab === 'spells' ? SPELL_ORDER.map((e, k) => [k + 1, `${elIcon(e)} ${ELEMENTS[e].name}`]) : [];
+  w.querySelector('.bx-tabs').innerHTML = BX_TABS.map(([k, n]) => `<button type="button" class="bx-tab${BX.tab === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('');
+  w.querySelector('.bx-subs').innerHTML = subs.map(([k, n]) => `<button type="button" class="bx-sub${BX.sub === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('');
+  const g = w.querySelector('.bx-grid'); g.className = `bx-grid g-${BX.tab}`; g.innerHTML = items.map(bxThumb).join('');
+  w.querySelector('.bx-info').innerHTML = bxInfo(items[BX.sel]);
+  w.querySelectorAll('.bx-tab').forEach((b) => { b.onclick = () => { BX.tab = b.dataset.k; BX.sub = 1; BX.sel = 0; BX.rev = false; bxRender(w); }; });
+  w.querySelectorAll('.bx-sub').forEach((b) => { b.onclick = () => { BX.sub = +b.dataset.k; BX.sel = 0; BX.rev = false; bxRender(w); }; });
+  g.querySelectorAll('.bx-t').forEach((t) => { t.onclick = () => { BX.sel = +t.dataset.i; BX.rev = false; bxRender(w); }; });
+  w.querySelector('.bx-rev').onclick = () => { BX.rev = !BX.rev; bxRender(w); };
+}
+function openBestiary() {
+  let w = document.getElementById('bestiary');
+  if (!w) {
+    w = document.createElement('div');
+    w.id = 'bestiary';
+    w.innerHTML = '<div class="bx-box">' + ['tl', 'tr', 'bl', 'br'].map((c) => `<i class="tz-c ${c}"></i>`).join('')
+      + '<button class="tz-x" type="button" title="Close">✕</button><h2>Bestiary</h2><div class="bx-tabs"></div><div class="bx-subs"></div>'
+      + '<div class="bx-main"><div class="bx-grid"></div><div class="bx-info"></div></div></div>';
+    document.body.appendChild(w);
+    const close = () => w.classList.add('hidden');
+    w.querySelector('.tz-x').onclick = close;
+    w.addEventListener('mousedown', (e) => { if (e.target === w) close(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !w.classList.contains('hidden')) close(); });
+  }
+  w.classList.remove('hidden');
+  bxRender(w);
 }
 
 // Cine poate apăsa acum: de obicei jucătorul de la rând; după o luptă între jucători, câștigătorul (S.actor).
@@ -3179,13 +3283,18 @@ setInterval(() => {
   const seat = ONL.seats[actor()];
   const open = !$('modal').classList.contains('hidden');
   if (AFK.cur !== S.cur || AFK.turn !== S.turn) { AFK.cur = S.cur; AFK.turn = S.turn; AFK.end = Date.now() + (SEL.turnSec || 45) * 1000; AFK.act = 0; }
+  const total = (SEL.turnSec || 45) * 1000, ms = Math.max(0, AFK.end - Date.now());
+  const left = Math.ceil(ms / 1000);
+  turnBar(ms / total, left);
+  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left, frac: ms / total }); }
   // Locul unui bot (adăugat în lobby sau în locul cuiva plecat): botul Smart face câte un pas la 0,7 secunde.
-  if (seat && seat.bot) {
-    if (NETW.NET.left != null) { NETW.NET.left = null; NETW.NET.frac = null; NETW.toAll({ t: 'clock', left: null, frac: null }); if (NETW.NET.banner) NETW.NET.banner(); }
+  // 24 Dec: și botul are timpul turei. De obicei termină repede; dacă se blochează, la 0 jocul face pașii de AFK și tura trece.
+  if (seat && seat.bot && ms > 0) {
     if (botBusy || Date.now() - (AFK.botT || 0) < 700) return;
     AFK.botT = Date.now(); botBusy = true;
     botFor().then(({ bot }) => {
       try {
+        if (globalThis.__cdBotHold) return; // test: botul „blocat”
         const G = botG();
         if (G.modalOpen() && !G.buttons().some((x) => !x.disabled) && !document.querySelector('#modal-box .rw, #modal-box .sfight')) return; // animație: așteaptă
         if (G.modalOpen() && autoPick()) return;
@@ -3194,10 +3303,6 @@ setInterval(() => {
     }).finally(() => { botBusy = false; });
     return;
   }
-  const total = (SEL.turnSec || 45) * 1000, ms = Math.max(0, AFK.end - Date.now());
-  const left = Math.ceil(ms / 1000);
-  turnBar(ms / total, left);
-  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left, frac: ms / total }); }
   if (ms <= 0) {
     // o fereastră fără butoane (zarurile se rostogolesc, efecte): mai așteptăm puțin
     const mb = $('modal-box');
@@ -3218,19 +3323,33 @@ function hostPanel() {
   const rows = [1, 2, 3].map((i) => {
     const x = ONL.seats[i], P = S.players[i];
     if (!P || !x) return '<div class="nh-row ghost"></div>';
-    const st = x.back ? '🔔 is back' : x.bot ? (x.wasHuman ? '🤖 bot (left)' : '🤖 bot') : '● online';
+    const st = x.kicked ? '✕ removed' : x.back ? '🔔 is back' : x.bot ? (x.wasHuman ? '🤖 bot (left)' : '🤖 bot') : '● online';
     const acc = x.back ? `<button class="nh-acc" data-i="${i}">Accept</button>` : '<button class="nh-acc ghost" disabled>Accept</button>';
-    const kick = x.link || x.back ? `<button class="nh-kick" data-i="${i}">Kick</button>` : '<button class="nh-kick ghost" disabled>Kick</button>';
+    const kick = !x.kicked ? `<button class="nh-kick" data-i="${i}">Kick</button>` : '<button class="nh-kick ghost" disabled>Kick</button>';
     return `<div class="nh-row" style="--pc:${P.color}"><span class="nh-n">P${i + 1} · ${P.name}</span><span class="nh-s${x.back ? ' back' : ''}">${st}</span>${acc}${kick}</div>`;
   }).join('');
   box.innerHTML = `<div class="nh-t">Online players</div>${rows}`;
-  box.querySelectorAll('.nh-kick[data-i]').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const x = ONL.seats[i]; if (x && x.link) x.link.send({ t: 'kicked' }); setTimeout(() => seatGone(i, 'kick'), 150); }; });
+  box.querySelectorAll('.nh-kick[data-i]').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const x = ONL.seats[i]; if (!x) return; if (!x.link && x.bot) { kickBot(i); return; } if (x.link) x.link.send({ t: 'kicked' }); setTimeout(() => seatGone(i, 'kick'), 150); }; });
   box.querySelectorAll('.nh-acc[data-i]').forEach((b) => { b.onclick = () => {
     const i = +b.dataset.i; const x = ONL.seats[i];
     if (!x || !x.link) return;
     x.bot = false; x.back = false; x.wasHuman = false; x.link.send({ t: 'seat', state: 'ok' });
     log(`${S.players[i].name} is back.`); hostPanel();
   }; });
+}
+
+// 24 Dec: Kick pe un bot în joc: jucătorul iese din joc (turele lui se sar, nu mai poate fi întâlnit, eroul dispare de pe hartă).
+// Câștigători necesari = jucătorii rămași - 1 (minim 1); dacă sunt deja destui, jocul se termină.
+function kickBot(i) {
+  const x = ONL.seats[i], P = S && S.players[i];
+  if (!x || !P || x.kicked) return;
+  x.kicked = true; P.kicked = true; P.done = true;
+  log(`${P.name} was removed from the game.`);
+  const active = S.players.filter((p) => !p.kicked).length;
+  S.bossNeed = Math.max(1, active - 1);
+  hostPanel();
+  if (S.bossesDefeated >= S.bossNeed && S.bossesDefeated > 0) { S.over = true; clearTimer(); victory(); return; }
+  if (S.cur === i) { hideModal(); nextPlayer(); render(); } else render();
 }
 
 // Panoul „Online room” din dreapta: linkul, Copy și 4 locuri (P1 gazda, P2-P4 invitații, cele în plus cu lacăt).
@@ -3296,5 +3415,5 @@ window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
-  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
