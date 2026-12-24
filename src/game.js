@@ -2838,6 +2838,7 @@ function openTeaser() {
     w = document.createElement('div');
     w.id = 'teaser';
     w.innerHTML = '<div class="tz-box"><video width="960" height="540" controls playsinline preload="metadata"></video>'
+      + ['tl', 'tr', 'bl', 'br'].map((c) => `<i class="tz-c ${c}"></i>`).join('')
       + '<button class="tz-x" type="button" title="Close">✕</button>'
       + '<div class="tz-pick">' + TEASERS.map((_, i) => `<button class="tz-b" type="button" data-i="${i}">Teaser ${i + 1}</button>`).join('') + '</div></div>';
     document.body.appendChild(w);
