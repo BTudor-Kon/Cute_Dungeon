@@ -1123,8 +1123,9 @@ function openChest(zone) {
   const badge = `<div class="rar" style="background:${R.color}">${R.name}</div>`;
   const open = (title, body, done) => {
     sfx(`chest_${entry.r}`);
-    showModal(`<h2 style="color:${R.color === '#c5cbd3' ? '#3a2210' : R.color}">${title}</h2>${badge}${chest}<p class="info">${body}</p>`, [['Great!', done]]);
+    showModal(`<h2 style="color:${R.color === '#c5cbd3' ? '#3a2210' : R.color}">${title}</h2>${badge}${chest}<p class="info ch-body"><span>${body}</span></p>`, [['Great!', done]]);
     const mb = $('modal-box');
+    mb.classList.add('chestw'); // 24 Dec: mărime fixă, orice carte iese din cufăr
     mb.style.borderColor = R.color;
     mb.style.boxShadow = `0 0 ${[30, 60, 90, 130][Math.max(0, tier)]}px ${R.color}, 0 14px 50px #000`;
     if (!HEADLESS) chestFx(mb.querySelector('img'), R.color, Math.max(0, tier));
@@ -1214,6 +1215,7 @@ function animateRoll(zone, monster, done, pre = null) {
     return;
   }
   // B: zarurile zboară în cerc, se rostogolesc, apoi ard și apare totalul.
+  if (!tm || !tp || !sm || !sp || !box) return; // fereastra zarurilor nu mai e deschisă
   const throwIn = (tray, r, cls) => {
     tray.innerHTML = r.dice.map((d, i) => {
       const a = (i / r.dice.length) * Math.PI * 2 + Math.random() * 0.8, rad = r.dice.length > 1 ? 14 + Math.random() * 10 : 0;
@@ -1670,7 +1672,7 @@ function fight(m, bk = null) {
     // Rândul de joc: 6 locuri fixe, cu + între ele și = dmg la final.
     const slots = Array.from({ length: castMax }, (_, k) => {
       const i = F.played[k];
-      const card = i === undefined ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big ready', m.el, `data-p="${i}" data-el="${P.spells[i].el}" data-cost="${P.spells[i].cost}" data-tier="${spellTier(P.spells[i])}"`);
+      const card = i === undefined || !P.spells[i] ? '<div class="scard big ph"></div>' : spellCardHtml(P.spells[i], 'big ready', m.el, `data-p="${i}" data-el="${P.spells[i].el}" data-cost="${P.spells[i].cost}" data-tier="${spellTier(P.spells[i])}"`);
       return (k ? `<span class="sf-op ${i === undefined ? 'dim' : ''}">+</span>` : '') + card;
     }).join('');
     const t = total();
@@ -1733,6 +1735,7 @@ function fight(m, bk = null) {
   const finish = () => {
     const t = total();
     const res = document.querySelector('#modal-box .result');
+    if (!res) return; // fereastra luptei nu mai e deschisă (apel întârziat): nimic de făcut
     const used = F.played.map((i) => spellLabel(P.spells[i]));
     const k = stOf(P);
     m.fights = (m.fights || 0) + 1;
@@ -1840,7 +1843,8 @@ function bossFight(bk) {
     if (cell && cell.bossMon) cell.bossMon.cuteImg = m.cuteImg;
   }
   const go = () => showModal(monsterHtml(m, false, 'Try to tame the boss with your dice. If it fails, you fight it with spells.'), [['Tame', () => tame(m, bk)]]);
-  if (HEADLESS || S.bossIntro) return go();
+  if (HEADLESS) return go();
+  if (S.bossIntro) return; // 24 Dec: un al doilea apel cât rulează intro-ul (bot, clic dublu) nu mai deschide o a doua luptă peste prima
   S.bossIntro = true;
   bossIntroFx(m.name).catch(() => {}).then(() => { S.bossIntro = false; go(); });
 }
@@ -2566,7 +2570,7 @@ function log(text) {
 
 // ---------- Fereastra modală ----------
 function showModal(html, buttons, wrap = false) {
-  $('modal-box').classList.remove('wide', 'dropw');
+  $('modal-box').classList.remove('wide', 'dropw', 'chestw');
   $('modal-box').innerHTML = html + `<div class="buttons${wrap ? ' wrap' : ''}"></div>`;
   setButtons(buttons);
   $('modal').classList.remove('hidden');
@@ -3415,5 +3419,5 @@ window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
-  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
