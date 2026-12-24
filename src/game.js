@@ -1324,7 +1324,9 @@ function stealSpell(W, L, done) {
   showModal(`<div class="drop-box spell steal"><h2>Take 1 spell</h2>
     <div class="dn-l">You beat ${L.name}</div>
     <div class="drop-lab">Click one of ${L.name}'s spells and press <b>Take</b> (they lose it), or Skip.</div>
-    <div class="drop-grid spell">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div></div>`, []);
+    <div class="drop-grid spell">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div>
+    <div class="steal-mine"><div class="sm-lab">Your spells <b>${W.spells.length}/${spellCap(W)}</b><span class="sm-full">${W.spells.length >= spellCap(W) ? ' · full: after Take you drop one' : ''}</span></div>
+    <div class="sm-row">${W.spells.map((c) => spellCardHtml(c, 'big')).join('')}</div></div></div>`, []);
   $('modal-box').classList.add('dropw');
   $('modal-box')._bot = { kind: 'steal', cards: L.spells, tries: 0 };
   let sel = -1;
@@ -3484,5 +3486,5 @@ window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
-  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, stealSpell, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
