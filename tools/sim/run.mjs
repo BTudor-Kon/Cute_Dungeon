@@ -1,7 +1,7 @@
 // Rulează multe partide cu boți și scoate cifrele de balans.
 // Exemplu: node tools/sim/run.mjs --map diamond --players 2 --games 200 --bot smart
 // Opțiuni: --map rings|diamond|band|random  --size physical|digital  --start middle|corner|random (doar Random)
-//          --players 1-4  --games N  --bot simple|smart  --classes ABC (ce clase iau jucătorii, pe rând)
+//          --players 1-4  --games N  --bot simple|smart|expert (Basic / Normal / Expert)  --classes ABC (ce clase iau jucătorii, pe rând)
 //          --seed N  --maxTurns N  --json fișier.json  --workers N
 //          --workers N (câte procese în paralel, implicit 3)
 import { fork } from 'child_process';

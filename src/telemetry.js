@@ -2,6 +2,7 @@
 // Trimit evenimente către un Google Sheet (Apps Script). Dacă ENDPOINT e gol, nu se trimite nimic și nu apare niciun mesaj.
 // Nu trimit: numele scris pe carte, IP, nimic personal. Jucătorul poate opri trimiterea oricând (buton jos în stânga).
 export const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzRvazfYI0abfHcUIT_Vak4nflXFVvBpZiGJm0RnQgpq3uogueuR4RpinXXBoMAyB6c_A/exec'; // linkul .../exec de la Google
+import { APP_VERSION, LAST_UPDATE } from './version.js';
 export const VERSION = '2026-12-18'; // schimbă-l când schimbi balansul, ca să poți filtra datele în tabel
 
 const KEY = 'cd_stats';
@@ -51,8 +52,8 @@ export function mountNotice() {
   document.body.appendChild(box);
   const draw = () => {
     const on = enabled();
-    box.innerHTML = `<span class="sn-t">${on ? 'This game sends anonymous play statistics to help balance it. No names, no personal data.' : 'Statistics are off. Nothing is sent.'}</span>`
-      + `<button class="sn-b">${on ? 'Turn off' : 'Turn on'}</button>`;
+    box.innerHTML = `<div class="sn-v">Version ${APP_VERSION} · Last update: ${LAST_UPDATE}</div><div class="sn-r"><span class="sn-t">${on ? 'This game sends anonymous play statistics to help balance it. No names, no personal data.' : 'Statistics are off. Nothing is sent.'}</span>`
+      + `<button class="sn-b">${on ? 'Turn off' : 'Turn on'}</button></div>`;
     box.querySelector('button').onclick = () => { setEnabled(!enabled()); draw(); };
   };
   draw();

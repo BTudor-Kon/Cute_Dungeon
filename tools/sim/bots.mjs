@@ -32,8 +32,12 @@ export function winChance(spells, m, zone, bonus = 0) {
 const spellValue = (c) => c.dmg - c.cost * 0.35;
 const BONUS_RANK = { revive: 9, gdie: 8, shield: 8, dmg: 8, die: 7, spellslot: 6, steps: 4, move: 5, reroll: 5, fullhp: 4, hp: 3 };
 
+// Nivele (24 Dec): simple = Basic, smart = Normal, expert = Expert (ca Normal, dar mai îndrăzneț la boss:
+// îl atacă oricând are cel puțin 2 vieți, fiindcă o luptă pierdută costă doar o viață, iar fiecare încercare e o șansă la trofeu).
+export const BOT_LEVELS = [['simple', 'Basic'], ['smart', 'Normal'], ['expert', 'Expert']];
 export function makeBot(kind = 'simple') {
-  const smart = kind === 'smart';
+  const expert = kind === 'expert';
+  const smart = kind === 'smart' || expert;
   return {
     kind,
     // Un singur pas. Întoarce false când nu mai are ce face (partida s-a terminat).
@@ -137,6 +141,7 @@ export function makeBot(kind = 'simple') {
     bossReady(P, S) {
       const bonus = P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
       const m = { power: 16, mana: 6 };
+      if (expert) return P.lives >= 2 || winChance(P.spells, m, 3, bonus) >= 0.2 || S.turn > 60;
       return winChance(P.spells, m, 3, bonus) >= 0.34 || (P.lives >= 3 && P.spells.length >= 5) || S.turn > 100;
     },
 

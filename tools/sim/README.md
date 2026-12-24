@@ -21,7 +21,7 @@ Opțiuni:
 | `--start` | `middle`, `corner`, `random` (doar la Random) | `middle` |
 | `--players` | 1-4 | 1 |
 | `--games` | câte partide | 50 |
-| `--bot` | `simple`, `smart` | `smart` |
+| `--bot` | `simple` (Basic), `smart` (Normal), `expert` (Expert) | `smart` |
 | `--classes` | ce clase joacă, pe rând (ex. `A`, `AC`) | `ABC` |
 | `--seed` | sămânța | 1 |
 | `--maxTurns` | partida se oprește aici dacă bossul nu e învins | 200 |
@@ -42,6 +42,7 @@ Opțiuni:
   prin `globalThis.__cdTrack`.
 - `bots.mjs`:
   - **simple**: merge spre boss, joacă vrăjile cu dmg mare cât îi ajunge mana, ia tot, se luptă cu tot.
+  - **expert** (24 Dec): ca smart, dar atacă bossul oricând are cel puțin 2 vieți (sau șanse de 20%, sau după tura 60).
   - **smart**: alege cea mai bună combinație de vrăji (cu ×2 / ×½), păstrează vrăjile bune când e plin,
     păstrează bonusurile mai bune, sare peste monștri când are 1 viață, bea poțiunea,
     merge pe drumurile lui ca să pună mai aproape de boss, atacă bossul doar când are șanse (sau după tura 100).

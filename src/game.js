@@ -263,7 +263,7 @@ const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
 
 // ---------- Ecranul de alegere ----------
-const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', size: 'physical', samples: {}, turnSec: 45 };
+const SEL = { n: 1, slots: [null], mode: 'rings', start: 'middle', size: 'physical', samples: {}, turnSec: 45, botLevel: 'smart' };
 // Modul ales, cu mărimea aleasă (hărțile Casual au Physical 13 x 13 sau Digital, mai mare).
 const modeFor = (id) => (SEL.size === 'digital' && DIGITAL_MODES[id] ? DIGITAL_MODES[id] : MODES[id]);
 // Co-op online (vezi mai jos, „Co-op online”).
@@ -2643,7 +2643,7 @@ const BOT_OPTS = [
   ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]], // Square/Diamond/Band
   ['start', 'Start', [['middle', 'Middle'], ['corner', 'Corner'], ['random', 'Random']]], // doar Random map
   ['players', 'Players', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]],
-  ['bot', 'Bot', [['simple', 'Simple'], ['smart', 'Smart']]],
+  ['bot', 'Bot', [['simple', 'Basic'], ['smart', 'Normal'], ['expert', 'Expert']]],
   ['games', 'Games', [[20, '20'], [50, '50'], [100, '100'], [200, '200']]],
 ];
 // Rândul 2 are loc fix: Size (Square/Diamond/Band), Start (Random), sau gol invizibil (Free for all).
@@ -2939,7 +2939,7 @@ function bxInfo(it) {
     rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} of ${CHEST_TOTAL}`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'spellslot' || it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : ''}</div>`];
   }
   while (BX.tab !== 'bonuses' && rows.length < 7) rows.push('<div class="bx-r"></div>');
-  return `<div class="bx-pic${BX.rev && rev ? ' flip' : ''}">${pic}</div><div class="bx-n">${name}</div><div class="bx-s" style="${rc ? `color:${rc}` : ''}">${sub}</div>
+  return `<div class="bx-pic">${pic}</div><div class="bx-n">${name}</div><div class="bx-s" style="${rc ? `color:${rc}` : ''}">${sub}</div>
     <div class="bx-rows">${rows.slice(0, 7).join('')}</div>
     <button class="bx-rev" type="button" style="visibility:${rev ? 'visible' : 'hidden'}">⟲ Reverse</button>`;
 }
@@ -2953,7 +2953,24 @@ function bxRender(w) {
   w.querySelectorAll('.bx-tab').forEach((b) => { b.onclick = () => { BX.tab = b.dataset.k; BX.sub = 1; BX.sel = 0; BX.rev = false; bxRender(w); }; });
   w.querySelectorAll('.bx-sub').forEach((b) => { b.onclick = () => { BX.sub = +b.dataset.k; BX.sel = 0; BX.rev = false; bxRender(w); }; });
   g.querySelectorAll('.bx-t').forEach((t) => { t.onclick = () => { BX.sel = +t.dataset.i; BX.rev = false; bxRender(w); }; });
-  w.querySelector('.bx-rev').onclick = () => { BX.rev = !BX.rev; bxRender(w); };
+  // 24 Dec: Reverse întoarce cartea animat (jumătate de rotire, se schimbă fața, cealaltă jumătate), la fiecare apăsare.
+  w.querySelector('.bx-rev').onclick = () => {
+    if (BX.flipping) return;
+    BX.flipping = true;
+    const turn = (el, from, to, ease) => el.animate([{ transform: `perspective(800px) rotateY(${from}deg)` }, { transform: `perspective(800px) rotateY(${to}deg)` }], { duration: 230, easing: ease, fill: 'forwards' }).finished;
+    const img = w.querySelector('.bx-pic img');
+    (img ? turn(img, 0, 90, 'ease-in') : Promise.resolve()).catch(() => {})
+      .then(() => {
+        BX.rev = !BX.rev; bxRender(w);
+        const n = w.querySelector('.bx-pic img');
+        if (!n) return null;
+        n.style.transform = 'perspective(800px) rotateY(-90deg)';
+        // așteptăm poza nouă (cel mult 0,4 s), ca să nu se rotească o carte goală
+        return Promise.race([n.decode ? n.decode().catch(() => {}) : null, new Promise((r) => setTimeout(r, 400))]).then(() => turn(n, -90, 0, 'ease-out')).then(() => { n.style.transform = ''; });
+      })
+      .catch(() => {})
+      .finally(() => { BX.flipping = false; });
+  };
 }
 function openBestiary() {
   let w = document.getElementById('bestiary');
@@ -2984,7 +3001,7 @@ const pickIn = (p) => p && { classKey: p.classKey, ch: CLASSES[p.classKey].chara
 // Gazda: trimite tuturor cum arată lobby-ul acum.
 function lobbySend() {
   if (!ONL.on || ONL.role !== 'host') return;
-  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, turnSec: SEL.turnSec, seed: SEL.seed, slots: SEL.slots.map(pickOut),
+  const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, turnSec: SEL.turnSec, botLevel: SEL.botLevel, seed: SEL.seed, slots: SEL.slots.map(pickOut),
     seats: ONL.seats.map((x, i) => i === 0 || !!(x && (x.link || x.bot))), bots: ONL.seats.map((x) => !!(x && x.bot)) };
   ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'lobby', st, you: i }); });
 }
@@ -3086,7 +3103,7 @@ function onlineJoin(code) {
     if (d.t === 'lobby') {
       const st = d.st;
       ONL.my = d.you; ONL.seatsOn = st.seats; ONL.botsOn = st.bots || [];
-      Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size, turnSec: st.turnSec || 45, seed: st.seed });
+      Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size, turnSec: st.turnSec || 45, botLevel: st.botLevel || 'smart', seed: st.seed });
       const mine = SEL.slots[ONL.my];
       SEL.slots = st.slots.map(pickIn);
       const ae = document.activeElement;
@@ -3205,6 +3222,8 @@ function focusOn(P) {
 // la o fereastră nouă sau când schimbi tab-ul. Când se termină, jocul face pașii de AFK până se termină tura.
 const AFK = { t: Date.now(), cur: -1, turn: 0, end: 0, act: 0 };
 const TURN_TIMES = [30, 45, 60];
+// 24 Dec: nivelele boților (cheile din tools/sim/bots.mjs): Basic, Normal (fostul Smart), Expert (mai îndrăzneț la boss).
+const BOT_NAME = { simple: 'Basic', smart: 'Normal', expert: 'Expert' };
 function afkTouch() { /* 24 Dec: activitatea nu mai dă timp înapoi */ }
 // Bara de timp (stânga jos): verdele se golește pe măsură ce trece tura.
 function turnBar(frac, left) {
@@ -3213,9 +3232,10 @@ function turnBar(frac, left) {
 }
 let BOT = null, botBusy = false;
 async function botFor() {
+  if (BOT && BOT.bot.kind !== (SEL.botLevel || 'smart')) BOT.bot = BOT.makeBot(SEL.botLevel || 'smart'); // 24 Dec: nivelul ales în lobby
   if (BOT) return BOT;
   const { makeBot, bestCombo } = await import('../tools/sim/bots.mjs');
-  BOT = { bot: makeBot('smart'), bestCombo };
+  BOT = { bot: makeBot(SEL.botLevel || 'smart'), bestCombo, makeBot };
   return BOT;
 }
 const botG = () => ({
@@ -3423,7 +3443,7 @@ function renderLobby() {
       cls += ' in' + (bot ? ' bot' : '');
       if (p) face = `<span class="lb-face" style="${faceStyle(p)}"></span>`;
       t1 = `P${i + 1} · ${me ? 'You' : nm || who}${i === 0 ? ' (host)' : ''}`;
-      t2 = bot ? '🤖 Smart bot' : p ? `${p.ch.label} · ready` : 'choosing a hero…';
+      t2 = bot ? `🤖 ${BOT_NAME[SEL.botLevel] || 'Normal'} bot` : p ? `${p.ch.label} · ready` : 'choosing a hero…';
       if (host && i > 0 && !ONL.playing) act = `<button type="button" class="lb-x" data-i="${i}" title="${bot ? 'Remove the bot' : 'Kick'}">×</button>`;
     }
     if (act) cls += act.includes('lb-bot') ? ' act-b' : ' act-x';
@@ -3432,6 +3452,7 @@ function renderLobby() {
   box.innerHTML = `<h3>Online room</h3>
     <div class="lb-link${host ? '' : ' ghost'}"><input readonly value="${link}"><button type="button" class="lb-copy">Copy</button></div>
     ${cells}
+    <div class="lb-time lb-lvl${host && !ONL.playing ? '' : ' net-locked'}"><span>Bots</span>${Object.entries(BOT_NAME).map(([k, v]) => `<button type="button" class="lb-bl${SEL.botLevel === k ? ' on' : ''}" data-v="${k}">${v}</button>`).join('')}</div>
     <div class="lb-time${host && !ONL.playing ? '' : ' net-locked'}"><span>Time / turn</span>${TURN_TIMES.map((v) => `<button type="button" class="lb-tm${SEL.turnSec === v ? ' on' : ''}" data-v="${v}">${v}s</button>`).join('')}</div>
     <p class="lb-foot">${status || (host ? 'Pick the players and the map, then press Start. Empty seats can stay empty.' : 'The host picks the map and presses Start.')}</p>`;
   const cb = box.querySelector('.lb-copy');
@@ -3439,6 +3460,7 @@ function renderLobby() {
     const v = box.querySelector('.lb-link input').value;
     (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { cb.textContent = 'Copied'; setTimeout(() => { cb.textContent = 'Copy'; }, 1200); }, () => box.querySelector('.lb-link input').select());
   };
+  box.querySelectorAll('.lb-bl').forEach((b) => { b.onclick = () => { if (!host || ONL.playing) return; SEL.botLevel = b.dataset.v; renderLobby(); lobbySend(); }; });
   box.querySelectorAll('.lb-tm').forEach((b) => { b.onclick = () => { if (!host || ONL.playing) return; SEL.turnSec = +b.dataset.v; renderLobby(); lobbySend(); }; });
   box.querySelectorAll('.lb-bot').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const pk = freePick(); if (!pk) return; ONL.seats[i] = { bot: true }; SEL.slots[i] = pk; renderSelect(); lobbySend(); }; });
   box.querySelectorAll('.lb-x').forEach((b) => { b.onclick = () => {
