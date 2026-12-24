@@ -2912,19 +2912,19 @@ function bxThumb(it, i) {
 }
 // Info: poza (220 x 300), nume, rândul de sub nume, 7 rânduri fixe de date, Reverse. Ce lipsește rămâne gol, cu locul păstrat.
 function bxInfo(it) {
-  let pic = '', name = '', sub = '', rows = [], rev = false, rc = '';
+  let pic = '', name = '', sub = '', rows = [], rev = false, rc = '', src = null;
   const row = (k, v) => `<div class="bx-r"><span>${k}</span><b>${v}</b></div>`;
   if (BX.tab === 'characters') {
-    pic = `<img src="${bxCharImg(it, BX.rev)}" alt="">`; name = it.label; sub = `Class ${it.classKey} · ${BX.rev ? 'male' : 'female'}`; rev = true;
+    src = (r) => bxCharImg(it, r); name = it.label; sub = `Class ${it.classKey} · ${BX.rev ? 'male' : 'female'}`; rev = true;
     rows = [row('Lives', it.cls.lives), row('Energy / turn', it.cls.moves), row('Steps / turn', STEPS), row('Dice', `${it.cls.dice.length} × ${dieTxt(it.cls.dice[0])}`), row('Spells at start', START_SPELLS), row('Spell slots', SPELL_SLOTS)];
   } else if (BX.tab === 'monsters') {
     const z = ZONES[BX.sub - 1], prof = z.profiles ? z.profiles.map(([f, n]) => `+${f}/${n}`).join(' ') + ' (fixed/dice)' : `+${z.fixed[0]} or +${z.fixed[1]}, ${z.monsterDice[0]}-${z.monsterDice[1]} dice`;
-    pic = `<img src="assets/monsters/${BX.rev ? `hd/${it.key}_horror` : `${it.key}_cute`}.webp" alt="">`; name = it.name; sub = `${BX.rev ? 'Horror side · spell fight' : 'Cute side · taming'}`; rev = true;
+    src = (r) => `assets/monsters/${r ? `hd/${it.key}_horror` : `${it.key}_cute`}.webp`; name = it.name; sub = `${BX.rev ? 'Horror side · spell fight' : 'Cute side · taming'}`; rev = true;
     rows = [row('Zone', `${BX.sub} · ${ZONE_NAMES[BX.sub]}`), row('Taming', prof), row('Monster die', dieTxt(monsterDieFor(BX.sub))), row('Tamed gives', `+1 die ${dieTxt(PET_DICE[BX.sub])}`),
       row('Power', it.power), row('Mana', it.mana), row('Element', `<span class="bx-els">${ZONE_ELEMENTS[BX.sub].map((e) => elIcon(e)).join('')}</span>`)];
   } else if (BX.tab === 'bosses') {
     const ch = bxBossCute(it);
-    pic = `<img src="${BX.rev || !ch ? `assets/monsters/hd/${it.key}.webp` : bxCharImg(ch, false)}" alt="">`; name = it.name; sub = BX.rev ? 'Boss side · spell fight' : 'Cute side · taming'; rev = !!ch;
+    src = (r) => (r || !ch ? `assets/monsters/hd/${it.key}.webp` : bxCharImg(ch, false)); name = it.name; sub = BX.rev ? 'Boss side · spell fight' : 'Cute side · taming'; rev = !!ch;
     rows = [row('Zone', '3 · Cave'), row('Taming', `+${it.fixed} and ${it.dice} dice`), row('Boss die', dieTxt(PET_DICE[3])), row('Tamed', 'boss defeated, no pet'), row('Power', it.power), row('Mana', it.mana), row('Element', 'random, zone 3')];
   } else if (BX.tab === 'spells') {
     const E = ELEMENTS[it.el];
@@ -2938,6 +2938,8 @@ function bxInfo(it) {
     const val = { spellslot: { val: 1 }, dmg: { val: 1 }, shield: { charges: SHIELD_CHARGES } }[it.type] || {};
     rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} of ${CHEST_TOTAL}`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'spellslot' || it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : ''}</div>`];
   }
+  // 24 Dec: carte 3D cu două fețe (fața de acum și cea de pe spate) și margine groasă, ca la Reverse să se vadă cum se rotește.
+  if (src) pic = rev ? `<div class="bx-card"><img class="bx-f" src="${src(BX.rev)}" alt=""><img class="bx-b" src="${src(!BX.rev)}" alt=""><i class="bx-e l"></i><i class="bx-e r"></i></div>` : `<img src="${src(BX.rev)}" alt="">`;
   while (BX.tab !== 'bonuses' && rows.length < 7) rows.push('<div class="bx-r"></div>');
   return `<div class="bx-pic">${pic}</div><div class="bx-n">${name}</div><div class="bx-s" style="${rc ? `color:${rc}` : ''}">${sub}</div>
     <div class="bx-rows">${rows.slice(0, 7).join('')}</div>
@@ -2953,23 +2955,18 @@ function bxRender(w) {
   w.querySelectorAll('.bx-tab').forEach((b) => { b.onclick = () => { BX.tab = b.dataset.k; BX.sub = 1; BX.sel = 0; BX.rev = false; bxRender(w); }; });
   w.querySelectorAll('.bx-sub').forEach((b) => { b.onclick = () => { BX.sub = +b.dataset.k; BX.sel = 0; BX.rev = false; bxRender(w); }; });
   g.querySelectorAll('.bx-t').forEach((t) => { t.onclick = () => { BX.sel = +t.dataset.i; BX.rev = false; bxRender(w); }; });
-  // 24 Dec: Reverse întoarce cartea animat (jumătate de rotire, se schimbă fața, cealaltă jumătate), la fiecare apăsare.
+  // 24 Dec: Reverse rotește cartea 3D cu 180° (se vede spatele, apoi cealaltă față), apoi textele trec pe fața nouă.
   w.querySelector('.bx-rev').onclick = () => {
     if (BX.flipping) return;
+    const c = w.querySelector('.bx-card');
     BX.flipping = true;
-    const turn = (el, from, to, ease) => el.animate([{ transform: `perspective(800px) rotateY(${from}deg)` }, { transform: `perspective(800px) rotateY(${to}deg)` }], { duration: 230, easing: ease, fill: 'forwards' }).finished;
-    const img = w.querySelector('.bx-pic img');
-    (img ? turn(img, 0, 90, 'ease-in') : Promise.resolve()).catch(() => {})
-      .then(() => {
-        BX.rev = !BX.rev; bxRender(w);
-        const n = w.querySelector('.bx-pic img');
-        if (!n) return null;
-        n.style.transform = 'perspective(800px) rotateY(-90deg)';
-        // așteptăm poza nouă (cel mult 0,4 s), ca să nu se rotească o carte goală
-        return Promise.race([n.decode ? n.decode().catch(() => {}) : null, new Promise((r) => setTimeout(r, 400))]).then(() => turn(n, -90, 0, 'ease-out')).then(() => { n.style.transform = ''; });
-      })
-      .catch(() => {})
-      .finally(() => { BX.flipping = false; });
+    const done = () => { BX.rev = !BX.rev; BX.flipping = false; bxRender(w); };
+    if (!c || !c.animate) return done();
+    c.animate([
+      { transform: 'rotateY(0deg) scale(1)' },
+      { transform: 'rotateY(90deg) scale(1.08)', offset: 0.5 },
+      { transform: 'rotateY(180deg) scale(1)' },
+    ], { duration: 650, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {}).then(done);
   };
 }
 function openBestiary() {
