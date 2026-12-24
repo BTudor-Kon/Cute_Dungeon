@@ -497,7 +497,7 @@ function startGame(picks, modeId, startKind = 'middle') {
     mode, n, N: mode.N, cur: 0, turn: 1, over: false, view: 'table', setup: false, setupKind: null,
     board: new Map(), arrows: new Map(), zoomSz: null, pan: { x: 0, y: 0 }, curSz: 0, bossPos: null, zones: null, starts: null,
     bossNeed: Math.max(1, n - 1), bossesDefeated: 0, // 19 Dec: în toate modurile câștigă jucători - 1 (2 → 1, 3 → 2, 4 → 3)
-    bossesToDraw: n + 1, bossBag: [], timer: null, decks: {},
+    bossesToDraw: n + 2, bossBag: [], timer: null, decks: {}, // 24 Dec: Free for all are jucători + 2 bossi (mai ușor de găsit)
     players: picks.map((p, i) => {
       const cls = CLASSES[p.classKey];
       return {
