@@ -34,7 +34,7 @@ function ensure() {
 function loop(t) {
   raf = 0;
   ensure();
-  const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
+  const dt = Math.max(0, Math.min(0.05, (t - lastT) / 1000 || 0.016)); lastT = t;
   if (charging && !document.querySelector('#modal-box .sf-play')) charging = false;
   if (charging && !document.getElementById('modal').classList.contains('hidden') && !document.querySelector('#modal-box .sf-play.casting')) emitCharge(dt);
   cx.clearRect(0, 0, cv.width, cv.height);
