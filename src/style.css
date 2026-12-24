@@ -270,7 +270,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
   background: rgba(30, 18, 9, .9); border: 2px solid #b98a3a; border-radius: 14px; padding: 8px 14px 10px;
   text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.7); max-width: 92%; width: 740px; box-sizing: border-box;
 }
-#step-line { font-size: 14px; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#step-line { height: 26px; overflow: hidden; font-size: 14px; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
 #step-line .step { padding: 3px 10px; border-radius: 10px; opacity: .45; }
 #step-line .step.done { opacity: .7; text-decoration: line-through; }
 #step-line .step.on { opacity: 1; background: var(--pc); color: #fff; font-weight: bold; text-shadow: 0 1px 2px #000; }
@@ -279,6 +279,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #step-actions .sa-m { display: flex; gap: 10px; justify-content: center; }
 #step-actions .sa-r { display: flex; gap: 8px; justify-content: flex-end; }
 #step-actions .main { font-size: 18px; padding: 10px 22px; }
+/* 25 Dec: jucător + monstru pe placă = 3 butoane mari, puțin mai mici ca să încapă fără să miște End turn. */
+#step-actions .main.m3 { font-size: 16px; padding: 10px 14px; }
+/* 25 Dec: pasul roșu „Monster!” între Move și Place a tile; rândul rămâne pe o linie (text puțin mai mic, spații mai mici). */
+#step-line:has(.intr-st) { gap: 4px; font-size: 13px; }
 #step-actions .small { font-size: 13px; padding: 5px 12px; opacity: .85; }
 #step-actions .cd { display: inline-block; min-width: 34px; text-align: left; opacity: .85; }
 /* Săgețile din tura 0: toate gri închis */
@@ -843,7 +847,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-cell.pick { width: 130px; }
 
 /* Fereastra la hover pe un spell sau un tamed monster din panoul din dreapta (40% mai mică). Mărime fixă. */
-#hover-pop { position: fixed; z-index: 60; right: 378px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
+#hover-pop { position: fixed; z-index: 60; right: 410px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
   background: rgba(30, 20, 12, .96); border: 2px solid #ffd36b; box-shadow: 0 6px 20px rgba(0,0,0,.65); text-align: center; pointer-events: none; }
 #hover-pop.hidden { display: none; }
 /* Bonus (22 Dec): iconița mare, numele, raritatea și ce face. Aceeași mărime fixă 175x298; textul lung se taie. */

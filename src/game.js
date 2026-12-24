@@ -770,7 +770,7 @@ function artFor(h, cellZone) {
   return { id: t.id, rot: h.rot, special: t.special };
 }
 
-const canPlace = (P) => !S.over && !S.setup && P.movesLeft > 0 && !P.pending && !P.rotating && !P.meet;
+const canPlace = (P) => !S.over && !S.setup && P.movesLeft > 0 && !P.pending && !P.rotating && P.meet == null; // 25 Dec: meet = 0 (Player 1) era „fals” și lăsa jocul să meargă mai departe cu oferta de luptă deschisă
 
 function placeTile(r, c) {
   const P = cp();
@@ -919,7 +919,9 @@ function walkTo(k) {
   log(`You walked ${path.length} step${path.length > 1 ? 's' : ''}.`);
   // Ai ajuns pe placa altui jucător: Come in peace sau Fight (dacă nu e în cooldown).
   const other = S.players.find((o) => o !== P && !o.done && o.heroPos === k && o.cooldown <= 0);
-  if (other) P.meet = other.idx;
+  // 25 Dec: lupta cu un jucător doar cât stai pe placa lui (mergi mai departe = oferta dispare).
+  P.meet = other ? other.idx : null;
+  P.meetMon = null;
   // Te-ai întors la un boss pe care l-ai lăsat: Fight the boss sau Skip (Skip nu consumă energy).
   const cell = S.board.get(k);
   if (!other && cell.special === 'boss' && !cell.defeated) {
@@ -935,6 +937,9 @@ function walkTo(k) {
     P.pending = { type: 'foe', k, zone: cell.foe.zone, walked: true };
     log(`You came back to ${cell.foe.name}!`);
   }
+  // 25 Dec (user): pe placă sunt și un jucător și un monstru: Come in peace / Fight player / Fight monster.
+  if (other && cell.foe) P.meetMon = { type: 'foe', k, zone: cell.foe.zone, walked: true };
+  else if (other && cell.wild) P.meetMon = { type: 'monster', k, zone: cell.wild.zone, walked: true };
   render();
 }
 
@@ -1259,12 +1264,21 @@ const canAttack = (P) => P.pvpTurn == null || S.turn - P.pvpTurn >= 2;
 function comeInPeace() {
   const P = cp();
   const D = S.players[P.meet];
-  P.meet = null;
+  P.meet = null; P.meetMon = null;
   stOf(P).pvpPeace++;
   bump(P, 'peace');
   T('pvp_peace', { ...who(P), other: D.idx + 1, other_cls: D.classKey });
   log(`You meet Player ${D.idx + 1} (${D.name}) in peace.`);
   render();
+}
+
+// 25 Dec: „Fight monster” când pe placă e și un jucător: lași jucătorul în pace și lupți cu monstrul.
+function meetFightMonster() {
+  const P = cp();
+  if (!P.meetMon) return;
+  P.pending = P.meetMon;
+  P.meet = null; P.meetMon = null;
+  resolvePending();
 }
 
 function pvpHtml(A, D, zone) {
@@ -1283,8 +1297,8 @@ function pvpHtml(A, D, zone) {
 function pvpFight() {
   const A = cp();
   const D = S.players[A.meet];
-  if (!D || !canAttack(A)) return;
-  A.meet = null;
+  if (!D || !canAttack(A) || D.heroPos !== A.heroPos) return;
+  A.meet = null; A.meetMon = null;
   A.pvpTurn = S.turn;
   bump(A, 'pvp');
   const zone = (S.board.get(A.heroPos) || {}).zone || 1;
@@ -1906,7 +1920,7 @@ function endTurnNow() {
   // 24 Dec: și dacă termini tura fără să lupți, monstrul rămâne pe placă.
   if (P.pending && P.pending.type === 'monster') { const c = S.board.get(P.pending.k); if (c) c.wild = { zone: P.pending.zone }; }
   P.pending = null;
-  P.meet = null;
+  P.meet = null; P.meetMon = null;
   nextPlayer();
   render();
 }
@@ -2306,12 +2320,21 @@ function buildSteps(acts) {
   const tileIcon = `<span class="si-tile"><img src="assets/tiles/${DECKS[1].art}.jpg"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
   const icons = ['<span class="si">👣</span>', tileIcon, '<span class="si">⚔️</span>', '<span class="si">⏳</span>'];
   $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === step ? ' on' : ''}${i < step ? ' done' : ''}" style="--pc:${P.color}">${icons[i]}${i + 1}. ${t}</span>`).join('<span class="sarr">→</span>');
+  // 25 Dec (user, varianta B): ai mers pe o placă cu monstru / boss: Move e gata, apare pasul roșu „Monster!” imediat după el,
+  // iar 2-4 rămân neatinse (după Skip continui cu Place a tile). Rândul are clasa .intr (text mai mic, aceeași lățime).
+  if (P.pending && P.pending.walked && !P.meetMon) {
+    const lab = P.pending.type === 'boss' ? '🐉 Boss!' : '⚔️ Monster!';
+    $('step-line').innerHTML = names.map((t, i) => `<span class="step${i === 0 ? ' done' : ''}" style="--pc:${P.color}">${icons[i]}${i + 1}. ${t}</span>`
+      + (i === 0 ? `<span class="sarr">→</span><span class="step on intr-st" style="--pc:#b3121a">${lab}</span>` : '')).join('<span class="sarr">→</span>');
+  }
   if (P.meet != null) {
     const D = S.players[P.meet];
-    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">You meet Player ${D.idx + 1} (${D.name}). What do you do?</span>`;
-    btn('🕊️ Come in peace', 'main', comeInPeace);
-    const f = btn(canAttack(P) ? '⚔️ Fight' : '⚔️ Fight (next turn)', 'main', pvpFight);
+    const mon = !!P.meetMon;
+    $('step-line').innerHTML = `<span class="step on" style="--pc:${P.color}">You meet Player ${D.idx + 1} (${D.name})${mon ? ' and a monster' : ''}. What do you do?</span>`;
+    btn('🕊️ Come in peace', mon ? 'main m3' : 'main', comeInPeace);
+    const f = btn(mon ? (canAttack(P) ? '⚔️ Fight player' : '⚔️ Fight player (next turn)') : (canAttack(P) ? '⚔️ Fight' : '⚔️ Fight (next turn)'), mon ? 'main m3' : 'main', pvpFight);
     if (!canAttack(P)) { f.disabled = true; f.title = 'You attacked a player last turn. Wait one turn.'; }
+    if (mon) btn('🐾 Fight monster', 'main m3', meetFightMonster);
     btn('End turn ⏭', 'small', endTurnNow).id = 'endturn-btn';
     return;
   }
@@ -2775,6 +2798,8 @@ function wireHoverPop(rowId, build) {
     const a = $('pet-row').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
     const mid = (a.top + a.height / 2 + c.top + c.height / 2) / 2;
     h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
+    // 25 Dec: cartea stă mereu lângă panou (10 px în stânga lui), nu peste el, la orice mărime a ferestrei.
+    h.style.right = `${Math.max(0, innerWidth - $('panel').getBoundingClientRect().left + 10)}px`;
     h.classList.remove('hidden');
   });
   row.addEventListener('mouseleave', hideHoverPop);
@@ -3488,5 +3513,5 @@ window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
-  meetMonster, fight, bossFight, stealSpell, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, stealSpell, meetFightMonster, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
