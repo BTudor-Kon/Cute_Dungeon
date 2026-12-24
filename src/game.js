@@ -2829,25 +2829,34 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
   };
 });
 
-// 24 Dec: Teaser = clipul jocului la calitatea originală (848x480), pe mijlocul ecranului, cu X sus în dreapta.
+// 24 Dec: Teaser = clipurile jocului (1920x1080, arătate la 960x540), pe mijlocul ecranului, cu X sus în dreapta.
+// Se deschide mereu Teaser 1; în stânga jos sunt butoanele Teaser 1 / Teaser 2. Ambele pornesc la 40% volum.
+const TEASERS = ['assets/video/teaser1.mp4', 'assets/video/teaser2.mp4'];
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {
     w = document.createElement('div');
     w.id = 'teaser';
-    w.innerHTML = '<div class="tz-box"><video src="assets/video/teaser.mp4" width="848" height="480" controls playsinline preload="metadata"></video>'
-      + '<button class="tz-x" type="button" title="Close">✕</button></div>';
+    w.innerHTML = '<div class="tz-box"><video width="960" height="540" controls playsinline preload="metadata"></video>'
+      + '<button class="tz-x" type="button" title="Close">✕</button>'
+      + '<div class="tz-pick">' + TEASERS.map((_, i) => `<button class="tz-b" type="button" data-i="${i}">Teaser ${i + 1}</button>`).join('') + '</div></div>';
     document.body.appendChild(w);
     const close = () => { const v = w.querySelector('video'); v.pause(); w.classList.add('hidden'); if (window.__cdMusicResume) window.__cdMusicResume(); };
     w.querySelector('.tz-x').onclick = close;
+    w.querySelectorAll('.tz-b').forEach((b) => { b.onclick = () => playTeaser(w, +b.dataset.i); });
     w.addEventListener('mousedown', (e) => { if (e.target === w) close(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && !w.classList.contains('hidden')) close(); });
   }
   w.classList.remove('hidden');
-  const v = w.querySelector('video');
-  v.currentTime = 0;
-  v.volume = 0.4; // 24 Dec: pornește la 40% volum (se poate da mai tare din bara clipului)
   if (window.__cdMusicPause) window.__cdMusicPause();
+  playTeaser(w, 0);
+}
+function playTeaser(w, i) {
+  const v = w.querySelector('video');
+  w.querySelectorAll('.tz-b').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
+  if (!v.src.endsWith(TEASERS[i])) v.src = TEASERS[i];
+  v.currentTime = 0;
+  v.volume = 0.4;
   v.play().catch(() => {});
 }
 
