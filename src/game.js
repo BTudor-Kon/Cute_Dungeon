@@ -2839,8 +2839,14 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
 });
 
 // 24 Dec: Teaser = clipurile jocului (1920x1080, arătate la 960x540), pe mijlocul ecranului, cu X sus în dreapta.
-// Se deschide mereu Teaser 1; în stânga jos sunt butoanele Teaser 1 / Teaser 2. Ambele pornesc la 40% volum.
-const TEASERS = ['assets/video/teaser1.mp4', 'assets/video/teaser2.mp4'];
+// Se deschide mereu primul; în stânga jos sunt butoanele Teaser 1 A / 1 B / 2 / 3 (numele date de utilizator, 24 Dec).
+// Toate pornesc la 40% volum.
+const TEASERS = [
+  ['assets/video/teaser1a.mp4', 'Teaser 1 A'],
+  ['assets/video/teaser1b.mp4', 'Teaser 1 B'],
+  ['assets/video/teaser2.mp4', 'Teaser 2'],
+  ['assets/video/teaser3.mp4', 'Teaser 3'],
+];
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {
@@ -2849,7 +2855,7 @@ function openTeaser() {
     w.innerHTML = '<div class="tz-box"><video width="960" height="540" controls playsinline preload="metadata"></video>'
       + ['tl', 'tr', 'bl', 'br'].map((c) => `<i class="tz-c ${c}"></i>`).join('')
       + '<button class="tz-x" type="button" title="Close">✕</button>'
-      + '<div class="tz-pick">' + TEASERS.map((_, i) => `<button class="tz-b" type="button" data-i="${i}">Teaser ${i + 1}</button>`).join('') + '</div></div>';
+      + '<div class="tz-pick">' + TEASERS.map(([, name], i) => `<button class="tz-b" type="button" data-i="${i}">${name}</button>`).join('') + '</div></div>';
     document.body.appendChild(w);
     const close = () => { const v = w.querySelector('video'); v.pause(); w.classList.add('hidden'); if (window.__cdMusicResume) window.__cdMusicResume(); };
     w.querySelector('.tz-x').onclick = close;
@@ -2864,7 +2870,7 @@ function openTeaser() {
 function playTeaser(w, i) {
   const v = w.querySelector('video');
   w.querySelectorAll('.tz-b').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
-  if (!v.src.endsWith(TEASERS[i])) v.src = TEASERS[i];
+  if (!v.src.endsWith(TEASERS[i][0])) v.src = TEASERS[i][0];
   v.currentTime = 0;
   v.volume = 0.4;
   v.play().catch(() => {});
