@@ -1483,12 +1483,12 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-box { position: relative; width: 960px; height: 540px; margin-bottom: 64px; border: none; border-radius: 0; background: #000; box-shadow: 0 10px 50px #000; }
 #teaser video { display: block; width: 960px; height: 540px; }
 /* 24 Dec: fără contur, doar colțuri ornamentate (aceleași ca în joc), aurii ca să se vadă pe fundalul întunecat. */
-#teaser .tz-c { position: absolute; width: 64px; height: 64px; background: #d9a441; pointer-events: none;
-  -webkit-mask: var(--m) center / 64px 64px no-repeat; mask: var(--m) center / 64px 64px no-repeat; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
-#teaser .tz-c.tl { left: -10px; top: -10px; --m: var(--c-tl); }
-#teaser .tz-c.tr { right: -10px; top: -10px; --m: var(--c-tr); }
-#teaser .tz-c.bl { left: -10px; bottom: -10px; --m: var(--c-bl); }
-#teaser .tz-c.br { right: -10px; bottom: -10px; --m: var(--c-br); }
+#teaser .tz-c { position: absolute; width: 40px; height: 40px; background: #d9a441; pointer-events: none;
+  -webkit-mask: var(--m) center / 40px 40px no-repeat; mask: var(--m) center / 40px 40px no-repeat; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
+#teaser .tz-c.tl { left: -7px; top: -7px; --m: var(--c-tl); }
+#teaser .tz-c.tr { right: -7px; top: -7px; --m: var(--c-tr); }
+#teaser .tz-c.bl { left: -7px; bottom: -7px; --m: var(--c-bl); }
+#teaser .tz-c.br { right: -7px; bottom: -7px; --m: var(--c-br); }
 /* Butoanele Teaser 1 / Teaser 2: sub clip, în stânga jos, mărime fixă. */
 #teaser .tz-pick { position: absolute; left: 0; top: calc(100% + 20px); display: flex; gap: 10px; }
 #teaser .tz-b { width: 120px; height: 38px; padding: 0; border-radius: 8px; border: 2px solid #8a6a3a; background: linear-gradient(#7a5326, #4a311f);
