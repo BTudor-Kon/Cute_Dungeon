@@ -405,7 +405,7 @@ function renderSelect() {
   const sb = $('start-btn');
   sb.classList.toggle('net-wait', isGuest());
   if (isGuest()) { sb.disabled = true; sb.textContent = 'Waiting for the host…'; } else { sb.disabled = !full; sb.textContent = 'Start'; }
-  sb.onclick = () => { if (isGuest()) return; SEL.useSeed = true; SEL.seedN = SEL.n; if (ONL.on) onlineStart(); else startGame(SEL.slots, SEL.mode, SEL.start); SEL.useSeed = false; };
+  sb.onclick = () => { if (isGuest()) return; SEL.useSeed = true; SEL.seedN = SEL.n; if (ONL.on) onlineStart(); else { startGame(SEL.slots, SEL.mode, SEL.start); if (S && S.n > 1 && !S.mode.free) { focusOn(cp()); render(); } } SEL.useSeed = false; };
   renderLobby(); // și când ieși din online: atunci se ascunde
   const list = $('class-list');
   list.innerHTML = '';
@@ -1944,7 +1944,7 @@ function nextPlayer() {
     P.discardUsed = false;
     break;
   }
-  if (S.n > 1 && S.cur !== prev) { if (ONL.on && ONL.playing && ONL.role === 'host') focusOn(cp()); showTurnModal(); }
+  if (S.n > 1 && S.cur !== prev) { if (!ONL.on || (ONL.playing && ONL.role === 'host')) focusOn(cp()); showTurnModal(); } // 24 Dec: și offline, camera merge pe cel de la rând
   else { S.turnT = Date.now(); S.turnActed = false; }
 }
 
@@ -2190,7 +2190,7 @@ function renderBoard() {
           cell.onmouseenter = () => { S.walkHover = k; drawWalkPath(P, walk.get(k)); };
           cell.onmouseleave = () => { if (S.walkHover === k) { S.walkHover = null; drawWalkPath(P, null); } };
         }
-        const here = S.players.filter((p) => p.heroPos === k);
+        const here = S.players.filter((p) => p.heroPos === k && !p.kicked);
         // Jucătorul activ: placa lui are un glow în culoarea lui dedesubt.
         if (here.includes(P) && !S.setup) { cell.classList.add('active-tile'); cell.style.setProperty('--pc', P.color); }
         if (S.cue && S.cue.p === P.idx && here.includes(P) && !S.setup) {
@@ -3283,13 +3283,18 @@ setInterval(() => {
   const seat = ONL.seats[actor()];
   const open = !$('modal').classList.contains('hidden');
   if (AFK.cur !== S.cur || AFK.turn !== S.turn) { AFK.cur = S.cur; AFK.turn = S.turn; AFK.end = Date.now() + (SEL.turnSec || 45) * 1000; AFK.act = 0; }
+  const total = (SEL.turnSec || 45) * 1000, ms = Math.max(0, AFK.end - Date.now());
+  const left = Math.ceil(ms / 1000);
+  turnBar(ms / total, left);
+  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left, frac: ms / total }); }
   // Locul unui bot (adăugat în lobby sau în locul cuiva plecat): botul Smart face câte un pas la 0,7 secunde.
-  if (seat && seat.bot) {
-    if (NETW.NET.left != null) { NETW.NET.left = null; NETW.NET.frac = null; NETW.toAll({ t: 'clock', left: null, frac: null }); if (NETW.NET.banner) NETW.NET.banner(); }
+  // 24 Dec: și botul are timpul turei. De obicei termină repede; dacă se blochează, la 0 jocul face pașii de AFK și tura trece.
+  if (seat && seat.bot && ms > 0) {
     if (botBusy || Date.now() - (AFK.botT || 0) < 700) return;
     AFK.botT = Date.now(); botBusy = true;
     botFor().then(({ bot }) => {
       try {
+        if (globalThis.__cdBotHold) return; // test: botul „blocat”
         const G = botG();
         if (G.modalOpen() && !G.buttons().some((x) => !x.disabled) && !document.querySelector('#modal-box .rw, #modal-box .sfight')) return; // animație: așteaptă
         if (G.modalOpen() && autoPick()) return;
@@ -3298,10 +3303,6 @@ setInterval(() => {
     }).finally(() => { botBusy = false; });
     return;
   }
-  const total = (SEL.turnSec || 45) * 1000, ms = Math.max(0, AFK.end - Date.now());
-  const left = Math.ceil(ms / 1000);
-  turnBar(ms / total, left);
-  if (NETW.NET.left !== left) { NETW.NET.left = left; NETW.toAll({ t: 'clock', left, frac: ms / total }); }
   if (ms <= 0) {
     // o fereastră fără butoane (zarurile se rostogolesc, efecte): mai așteptăm puțin
     const mb = $('modal-box');
@@ -3322,19 +3323,33 @@ function hostPanel() {
   const rows = [1, 2, 3].map((i) => {
     const x = ONL.seats[i], P = S.players[i];
     if (!P || !x) return '<div class="nh-row ghost"></div>';
-    const st = x.back ? '🔔 is back' : x.bot ? (x.wasHuman ? '🤖 bot (left)' : '🤖 bot') : '● online';
+    const st = x.kicked ? '✕ removed' : x.back ? '🔔 is back' : x.bot ? (x.wasHuman ? '🤖 bot (left)' : '🤖 bot') : '● online';
     const acc = x.back ? `<button class="nh-acc" data-i="${i}">Accept</button>` : '<button class="nh-acc ghost" disabled>Accept</button>';
-    const kick = x.link || x.back ? `<button class="nh-kick" data-i="${i}">Kick</button>` : '<button class="nh-kick ghost" disabled>Kick</button>';
+    const kick = !x.kicked ? `<button class="nh-kick" data-i="${i}">Kick</button>` : '<button class="nh-kick ghost" disabled>Kick</button>';
     return `<div class="nh-row" style="--pc:${P.color}"><span class="nh-n">P${i + 1} · ${P.name}</span><span class="nh-s${x.back ? ' back' : ''}">${st}</span>${acc}${kick}</div>`;
   }).join('');
   box.innerHTML = `<div class="nh-t">Online players</div>${rows}`;
-  box.querySelectorAll('.nh-kick[data-i]').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const x = ONL.seats[i]; if (x && x.link) x.link.send({ t: 'kicked' }); setTimeout(() => seatGone(i, 'kick'), 150); }; });
+  box.querySelectorAll('.nh-kick[data-i]').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; const x = ONL.seats[i]; if (!x) return; if (!x.link && x.bot) { kickBot(i); return; } if (x.link) x.link.send({ t: 'kicked' }); setTimeout(() => seatGone(i, 'kick'), 150); }; });
   box.querySelectorAll('.nh-acc[data-i]').forEach((b) => { b.onclick = () => {
     const i = +b.dataset.i; const x = ONL.seats[i];
     if (!x || !x.link) return;
     x.bot = false; x.back = false; x.wasHuman = false; x.link.send({ t: 'seat', state: 'ok' });
     log(`${S.players[i].name} is back.`); hostPanel();
   }; });
+}
+
+// 24 Dec: Kick pe un bot în joc: jucătorul iese din joc (turele lui se sar, nu mai poate fi întâlnit, eroul dispare de pe hartă).
+// Câștigători necesari = jucătorii rămași - 1 (minim 1); dacă sunt deja destui, jocul se termină.
+function kickBot(i) {
+  const x = ONL.seats[i], P = S && S.players[i];
+  if (!x || !P || x.kicked) return;
+  x.kicked = true; P.kicked = true; P.done = true;
+  log(`${P.name} was removed from the game.`);
+  const active = S.players.filter((p) => !p.kicked).length;
+  S.bossNeed = Math.max(1, active - 1);
+  hostPanel();
+  if (S.bossesDefeated >= S.bossNeed && S.bossesDefeated > 0) { S.over = true; clearTimer(); victory(); return; }
+  if (S.cur === i) { hideModal(); nextPlayer(); render(); } else render();
 }
 
 // Panoul „Online room” din dreapta: linkul, Copy și 4 locuri (P1 gazda, P2-P4 invitații, cele în plus cu lacăt).
