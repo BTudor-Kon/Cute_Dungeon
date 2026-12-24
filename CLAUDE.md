@@ -12,3 +12,7 @@
 - Claude (any session, any thread) NEVER merges a pull request, never pushes to main and never changes branch protection.
 - Claude opens the PR and sends the link. The owner always merges it himself on GitHub.
 - Words like "merge", "da merge" or "ok merge" from the owner mean HE will merge. They are never a request for Claude to merge.
+
+## Version number: update it in every PR
+- `src/version.js`: `APP_VERSION` = the new PR number / 100 (PR 107 = "1.07", PR 200 = "2.00"), `LAST_UPDATE` = today's date (for example "24 Dec 2026").
+- It is shown bottom-left on the start screen, above the statistics notice.
