@@ -1041,7 +1041,7 @@ const CUT = [[100, 14], [0, 86]];
 const CUT_TOP = 'polygon(0% 0%, 100% 0%, 100% 14%, 0% 86%)';
 const CUT_BOT = 'polygon(100% 14%, 100% 100%, 0% 100%, 0% 86%)';
 const CUT_SVG = '<svg class="cut-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="106,9.8 50.5,50.65 -6,90.2 49.5,49.35"/></svg>';
-function askDrop(title, kind, olds, newHtml, done) {
+function askDrop(title, kind, olds, newHtml, done, bot = null) {
   const word = kind === 'spell' ? 'spell' : 'monster';
   showModal(`<div class="drop-box ${kind}"><h2>${title}</h2>
     <div class="dn-l">New ${word}</div>
@@ -1049,6 +1049,7 @@ function askDrop(title, kind, olds, newHtml, done) {
     <div class="drop-lab">No more room. Click your ${word}s to drop them · <b class="drop-n">0 selected</b></div>
     <div class="drop-grid ${kind}">${olds.map((h, i) => `<div class="pick" data-i="${i}"><div class="half top" style="clip-path:${CUT_TOP}">${h}</div><div class="half bot" style="clip-path:${CUT_BOT}">${h}</div>${CUT_SVG}</div>`).join('')}</div></div>`, []);
   $('modal-box').classList.add('dropw');
+  $('modal-box')._bot = bot && { kind, ...bot, tries: 0 }; // 24 Dec: datele pentru alegerea boților (smartPick)
   const sel = new Set();
   const go = (v) => { hideModal(); done(v); };
   setButtons([['Skip', () => go(null), 'drop-skip'], ['Take', () => sel.size && go([...sel].sort((a, b) => a - b)), 'main-take']]);
@@ -1108,7 +1109,7 @@ function gainPet(m, next) {
     if (sel) { log(`${sel.map((i) => P.pets[i].name).join(', ')} left, ${m.name} stays with you.`); P.pets = P.pets.filter((_, i) => !sel.includes(i)); put(); }
     else log(`You let ${m.name} go.`);
     next();
-  });
+  }, { olds: P.pets, nw: m });
 }
 
 function openChest(zone) {
@@ -1325,6 +1326,7 @@ function stealSpell(W, L, done) {
     <div class="drop-lab">Click one of ${L.name}'s spells and press <b>Take</b> (they lose it), or Skip.</div>
     <div class="drop-grid spell">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div></div>`, []);
   $('modal-box').classList.add('dropw');
+  $('modal-box')._bot = { kind: 'steal', cards: L.spells, tries: 0 };
   let sel = -1;
   setButtons([['Skip', () => { hideModal(); log(`${W.name} took no spell.`); end(); }, 'drop-skip'],
     ['Take', () => {
@@ -1616,7 +1618,7 @@ function gainSpell(P, c, next) {
     if (sel) { log(`You dropped ${sel.length} spell${sel.length > 1 ? 's' : ''} and took ${spellLabel(c)}.`); P.spells = P.spells.filter((_, i) => !sel.includes(i)); P.spells.push(c); }
     else log('You left the new spell.');
     next();
-  });
+  }, { olds: P.spells, nw: c });
 }
 
 // Când cazi (fără vieți) pierzi jumătate din vrăji, la întâmplare.
@@ -1773,6 +1775,7 @@ function fight(m, bk = null) {
         mon.insertAdjacentHTML('beforeend', `<div class="rw rw3${picks.length > 3 ? ' rw4' : ''}"><div class="rw-t">Choose 1 card</div>
           <div class="rw-row">${picks.map((c, k) => `<div class="rw-card" data-k="${k}" data-el="${c.el}" style="--ec:${ELEMENTS[c.el].color}"><div class="rw-in"><div class="rw-back"></div><div class="rw-front">${spellCardHtml(c, 'zoom')}</div></div></div>`).join('')}</div>
           <button class="rw-x" title="Take none of these spells">Skip</button></div>`);
+        $('modal-box')._bot = { kind: 'reward', picks, tries: 0 };
         mon.querySelectorAll('.rw-card').forEach((e) => {
           e.querySelectorAll('[title]').forEach((t) => t.removeAttribute('title')); // tooltip-ul nativ vine abia după ~1 s
           formFx(e.querySelector('.rw-in') || e, e.dataset.el, +e.dataset.k * 260);
@@ -1983,7 +1986,7 @@ function defeat() {
 
 function victory() {
   endReport('win');
-  // Clasament: locurile se dau în ordinea în care s-au învins bossii (locuri = bossNeed: 1 în modurile cu un singur Dragon, jucători - 1 în Free for all).
+  // Clasament: locurile se dau în ordinea în care s-au învins bossii (locuri = bossNeed = jucători - 1, minim 1, în toate modurile).
   const order = [...new Set(S.placings && S.placings.length ? S.placings : S.players.filter((p) => p.trophies > 0).map((p) => p.idx))].map((i) => S.players[i]);
   const ORD = ['first', 'second', 'third'];
   if (S.n === 1) {
@@ -2571,6 +2574,7 @@ function log(text) {
 // ---------- Fereastra modală ----------
 function showModal(html, buttons, wrap = false) {
   $('modal-box').classList.remove('wide', 'dropw', 'chestw');
+  $('modal-box')._bot = null;
   $('modal-box').innerHTML = html + `<div class="buttons${wrap ? ' wrap' : ''}"></div>`;
   setButtons(buttons);
   $('modal').classList.remove('hidden');
@@ -3224,6 +3228,40 @@ const botG = () => ({
 // 24 Dec: alegerea de cărți pentru boți și AFK (nimic nu mai rămâne blocat aici):
 // „Choose 1 card”: cu loc liber ia una la întâmplare; fără loc 50% Skip, 50% ia una și aruncă una la întâmplare.
 // „Spells full” / „Monsters full”: 50% Skip, 50% taie una dintre ale tale și Take.
+// 24 Dec: boții din co-op aleg cea mai bună carte (vrăji după dmg - 0,35 × mana, monștri după zonă).
+// Dacă ceva nu merge (lipsesc datele, eroare, fereastra rămâne deschisă după 2 încercări), trec la regula 50/50 din autoPick.
+const cardValue = (c) => (c ? c.dmg - c.cost * 0.35 : -99);
+function smartPick() {
+  const P = cp(), mb = $('modal-box'), d = mb._bot;
+  if (!d || ++d.tries > 2) return false;
+  try {
+    const btn = (re) => [...mb.querySelectorAll('.buttons button')].find((b) => re.test(b.textContent));
+    const worstI = (arr, val) => arr.reduce((w, x, i) => (val(x) < val(arr[w]) ? i : w), 0);
+    if (d.kind === 'reward') {
+      const cards = [...mb.querySelectorAll('.rw-card')], skip = mb.querySelector('.rw-x');
+      if (!cards.length || !skip) return false;
+      const best = d.picks.reduce((b, c, i) => (cardValue(c) > cardValue(d.picks[b]) ? i : b), 0);
+      const full = P.spells.length >= spellCap(P);
+      if (!full || cardValue(d.picks[best]) > cardValue(P.spells[worstI(P.spells, cardValue)])) cards[best].click(); else skip.click();
+      return true;
+    }
+    if (d.kind === 'steal') {
+      const cards = [...mb.querySelectorAll('.steal .pick')], take = btn(/Take/);
+      if (!cards.length || !take) return false;
+      cards[d.cards.reduce((b, c, i) => (cardValue(c) > cardValue(d.cards[b]) ? i : b), 0)].click(); take.click();
+      return true;
+    }
+    if (d.kind === 'spell' || d.kind === 'monster') {
+      const mine = [...mb.querySelectorAll('.drop-grid .pick')], take = btn(/Take/), skip = btn(/Skip/);
+      if (!mine.length || !take || !skip) return false;
+      const val = d.kind === 'spell' ? cardValue : (p) => (p ? p.zone || 1 : 0);
+      const w = worstI(d.olds, val);
+      if (val(d.nw) > val(d.olds[w])) { mine[w].click(); take.click(); } else skip.click();
+      return true;
+    }
+  } catch (e) { return false; }
+  return false;
+}
 function autoPick() {
   const P = cp(), mb = $('modal-box');
   if (mb.querySelector('.rw')) {
@@ -3301,7 +3339,7 @@ setInterval(() => {
         if (globalThis.__cdBotHold) return; // test: botul „blocat”
         const G = botG();
         if (G.modalOpen() && !G.buttons().some((x) => !x.disabled) && !document.querySelector('#modal-box .rw, #modal-box .sfight')) return; // animație: așteaptă
-        if (G.modalOpen() && autoPick()) return;
+        if (G.modalOpen() && (smartPick() || autoPick())) return; // cea mai bună carte; dacă nu merge, 50/50
         bot.act(G);
       } catch (e) { if ($('modal').classList.contains('hidden')) endTurnNow(); }
     }).finally(() => { botBusy = false; });
@@ -3419,5 +3457,5 @@ window.__cd = {
   get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
-  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, fight, bossFight, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
