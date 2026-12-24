@@ -1491,7 +1491,7 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-c.tr { right: -7px; top: -7px; --m: var(--c-tr); }
 #teaser .tz-c.bl { left: -7px; bottom: -7px; --m: var(--c-bl); }
 #teaser .tz-c.br { right: -7px; bottom: -7px; --m: var(--c-br); }
-/* Butoanele Teaser 1 / Teaser 2: sub clip, în stânga jos, mărime fixă. */
+/* Butoanele Teaser 1 A / 1 B / 2 / 3: sub clip, în stânga jos, mărime fixă. */
 #teaser .tz-pick { position: absolute; left: 0; top: calc(100% + 20px); display: flex; gap: 10px; }
 #teaser .tz-b { width: 120px; height: 38px; padding: 0; border-radius: 8px; border: 2px solid #8a6a3a; background: linear-gradient(#7a5326, #4a311f);
   color: #f3e2bf; font: bold 15px Georgia, serif; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
