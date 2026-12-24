@@ -17,7 +17,7 @@ export const MAP_CM = 65; // marimea fizica a hartii
 export const CLASSES = {
   A: {
     lives: 4, moves: 1,
-    dice: [[3, 2, 1, 1, 0, 0]], // 1 zar
+    dice: [[3, 2, 1, 1, 1, 0]], // 1 zar (25 Dec, user: 321110, era 321100)
     characters: [
       { name: 'warrior', label: 'Warrior', female: 'warrior_05.jpg', male: 'warrior_08.jpg' },
       { name: 'vampire', label: 'Vampire', female: 'vampire_04.jpg', male: 'vampire_05.jpg' },

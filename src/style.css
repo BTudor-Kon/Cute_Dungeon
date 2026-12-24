@@ -270,7 +270,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
   background: rgba(30, 18, 9, .9); border: 2px solid #b98a3a; border-radius: 14px; padding: 8px 14px 10px;
   text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.7); max-width: 92%; width: 740px; box-sizing: border-box;
 }
-#step-line { font-size: 14px; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#step-line { height: 26px; overflow: hidden; font-size: 14px; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
 #step-line .step { padding: 3px 10px; border-radius: 10px; opacity: .45; }
 #step-line .step.done { opacity: .7; text-decoration: line-through; }
 #step-line .step.on { opacity: 1; background: var(--pc); color: #fff; font-weight: bold; text-shadow: 0 1px 2px #000; }
@@ -279,6 +279,10 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #step-actions .sa-m { display: flex; gap: 10px; justify-content: center; }
 #step-actions .sa-r { display: flex; gap: 8px; justify-content: flex-end; }
 #step-actions .main { font-size: 18px; padding: 10px 22px; }
+/* 25 Dec: jucător + monstru pe placă = 3 butoane mari, puțin mai mici ca să încapă fără să miște End turn. */
+#step-actions .main.m3 { font-size: 16px; padding: 10px 14px; }
+/* 25 Dec: pasul roșu „Monster!” între Move și Place a tile; rândul rămâne pe o linie (text puțin mai mic, spații mai mici). */
+#step-line:has(.intr-st) { gap: 4px; font-size: 13px; }
 #step-actions .small { font-size: 13px; padding: 5px 12px; opacity: .85; }
 #step-actions .cd { display: inline-block; min-width: 34px; text-align: left; opacity: .85; }
 /* Săgețile din tura 0: toate gri închis */
@@ -843,7 +847,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .ec-cell.pick { width: 130px; }
 
 /* Fereastra la hover pe un spell sau un tamed monster din panoul din dreapta (40% mai mică). Mărime fixă. */
-#hover-pop { position: fixed; z-index: 60; right: 378px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
+#hover-pop { position: fixed; z-index: 60; right: 410px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
   background: rgba(30, 20, 12, .96); border: 2px solid #ffd36b; box-shadow: 0 6px 20px rgba(0,0,0,.65); text-align: center; pointer-events: none; }
 #hover-pop.hidden { display: none; }
 /* Bonus (22 Dec): iconița mare, numele, raritatea și ce face. Aceeași mărime fixă 175x298; textul lung se taie. */
@@ -1504,13 +1508,15 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
   color: #fff4dc; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px #000; }
 #teaser .tz-x:hover { border-color: #ffd36b; color: #ffd36b; }
 /* 24 Dec: simbolul Dark din cercul monstrului e cu 20% mai mare (25px -> 30px). */
-.sf-el[data-el="dark"] > svg { width: 30px; height: 30px; }
+.sf-el[data-el="dark"] > svg { width: 31.5px; height: 31.5px; transform: translate(.25px, .25px); } /* 25 Dec: +5% (user) */
 /* Simbolurile exact la mijlocul cercului (măsurat pe pixeli, 24 Dec). */
 .sf-el[data-el="fire"], .sf-el[data-el="water"] { padding-top: 1px; box-sizing: border-box; }
 .sf-el[data-el="light"] { padding-top: 1px; padding-left: .5px; box-sizing: border-box; }
+/* 25 Dec: pe Windows emoji-ul ☀️ (Segoe UI Emoji) stă ~1 px mai jos decât aici (măsurat pe poza utilizatorului); îl urcăm doar acolo. */
+.win .sf-el[data-el="light"] { padding-top: 0; padding-bottom: 1.2px; }
 .sf-el[data-el="grass"] > svg { transform: translate(-1px, -.4px); }
-.sf-el[data-el="air"] > svg { transform: translate(-.5px, -.9px); }
-.sf-el[data-el="rock"] > svg { transform: translate(-.1px, -.75px); }
+.sf-el[data-el="air"] > svg { width: 26.25px; height: 26.25px; flex: none; transform: translate(-.25px, -.65px); } /* 25 Dec: +5% */
+.sf-el[data-el="rock"] > svg { width: 27.5px; height: 27.5px; flex: none; transform: translate(.4px, 0px); } /* 25 Dec: +10% */
 
 /* 24 Dec: bara turei online stă în stânga jos (nu mai acoperă titlul de sus); verdele scade cu timpul. */
 #net-banner, #net-mirror .nm-wait { left: 12px; top: auto; bottom: 12px; transform: none; width: 300px; height: 30px; border-radius: 15px; overflow: hidden; }
@@ -1534,7 +1540,16 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 /* 24 Dec: după o luptă între jucători: alegi 1 vrajă a celuilalt (aceeași fereastră ca Spells full, fără tăietură). */
 .drop-box.steal .dn-l { margin-top: 6px; }
 .drop-box.steal .drop-lab { margin: 14px 0 10px; width: 680px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.drop-box.steal .drop-grid { height: 300px; }
+.drop-box.steal { height: auto; }
+#modal-box.dropw.stealw { height: auto; }
+#modal-box.dropw.stealw .buttons { margin-top: 18px; }
+/* 25 Dec: jos, vrăjile tale (doar de văzut), ca să alegi mai ușor ce iei. Mărime fixă: 1 rând, ce nu încape se taie. */
+.drop-box.steal .steal-mine { width: 680px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 211, 107, .35); box-sizing: border-box; }
+.steal-mine .sm-lab { height: 20px; line-height: 20px; font-size: 14px; color: #d9c7a5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steal-mine .sm-lab b { color: #ffd36b; } .steal-mine .sm-full { color: #ff9a8a; }
+.steal-mine .sm-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: flex-start; margin-top: 8px; overflow: hidden; pointer-events: none; }
+.steal-mine .sm-row .scard.big { width: 81px; height: 122px; flex: none; }
+.steal-mine .sm-row .scard.big .sc-el { font-size: 30px; } .steal-mine .sm-row .scard.big .sc-dmg { font-size: 28px; }
 .drop-box.steal .pick { cursor: pointer; border-radius: 8px; transition: filter .12s; }
 .drop-box.steal .pick:hover { filter: drop-shadow(0 0 6px var(--ec)); }
 .drop-box.steal .pick.sel { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--ec)); transform: translateY(-6px); }
