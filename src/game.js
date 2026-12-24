@@ -1317,6 +1317,8 @@ function pvpFight() {
 
 // 24 Dec: după o luptă între jucători, câștigătorul W alege o vrajă a lui L (L o pierde), sau Skip.
 // Dacă W e cel atacat, alegerea e a lui (online: doar el poate apăsa, prin S.actor). Fereastra are mărime fixă.
+// 25 Dec (user): fereastra e strânsă pe conținut; cu mai multe rânduri de cărți crește pe verticală (7 cărți pe rând).
+const rowsH = (n) => { const r = Math.max(1, Math.ceil(n / 7)); return r * 122 + (r - 1) * 8 + 14; };
 function stealSpell(W, L, done) {
   if (!L.spells.length || HEADLESS) return done();
   S.actor = W.idx;
@@ -1324,10 +1326,10 @@ function stealSpell(W, L, done) {
   showModal(`<div class="drop-box spell steal"><h2>Take 1 spell</h2>
     <div class="dn-l">You beat ${L.name}</div>
     <div class="drop-lab">Click one of ${L.name}'s spells and press <b>Take</b> (they lose it), or Skip.</div>
-    <div class="drop-grid spell">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div>
+    <div class="drop-grid spell" style="height:${rowsH(L.spells.length)}px">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div>
     <div class="steal-mine"><div class="sm-lab">Your spells <b>${W.spells.length}/${spellCap(W)}</b><span class="sm-full">${W.spells.length >= spellCap(W) ? ' · full: after Take you drop one' : ''}</span></div>
-    <div class="sm-row">${W.spells.map((c) => spellCardHtml(c, 'big')).join('')}</div></div></div>`, []);
-  $('modal-box').classList.add('dropw');
+    <div class="sm-row" style="height:${rowsH(W.spells.length) - 14}px">${W.spells.map((c) => spellCardHtml(c, 'big')).join('')}</div></div></div>`, []);
+  $('modal-box').classList.add('dropw', 'stealw');
   $('modal-box')._bot = { kind: 'steal', cards: L.spells, tries: 0 };
   let sel = -1;
   setButtons([['Skip', () => { hideModal(); log(`${W.name} took no spell.`); end(); }, 'drop-skip'],
@@ -2593,7 +2595,7 @@ function setButtons(buttons) {
     wrap.appendChild(b);
   }
 }
-function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
+function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const mb = $('modal-box'); mb.classList.remove('wide', 'dropw', 'stealw'); mb.style.borderColor = ''; mb.style.boxShadow = ''; }
 
 // ---------- Taste și evenimente ----------
 // ---------- Consola de admin (tasta ~) ----------

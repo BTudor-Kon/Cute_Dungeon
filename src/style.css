@@ -1536,12 +1536,14 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 /* 24 Dec: după o luptă între jucători: alegi 1 vrajă a celuilalt (aceeași fereastră ca Spells full, fără tăietură). */
 .drop-box.steal .dn-l { margin-top: 6px; }
 .drop-box.steal .drop-lab { margin: 14px 0 10px; width: 680px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.drop-box.steal .drop-grid { height: 270px; }
+.drop-box.steal { height: auto; }
+#modal-box.dropw.stealw { height: auto; }
+#modal-box.dropw.stealw .buttons { margin-top: 18px; }
 /* 25 Dec: jos, vrăjile tale (doar de văzut), ca să alegi mai ușor ce iei. Mărime fixă: 1 rând, ce nu încape se taie. */
-.drop-box.steal .steal-mine { width: 680px; height: 170px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 211, 107, .35); box-sizing: border-box; }
+.drop-box.steal .steal-mine { width: 680px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 211, 107, .35); box-sizing: border-box; }
 .steal-mine .sm-lab { height: 20px; line-height: 20px; font-size: 14px; color: #d9c7a5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .steal-mine .sm-lab b { color: #ffd36b; } .steal-mine .sm-full { color: #ff9a8a; }
-.steal-mine .sm-row { display: flex; gap: 8px; justify-content: center; height: 130px; margin-top: 8px; overflow: hidden; pointer-events: none; }
+.steal-mine .sm-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: flex-start; margin-top: 8px; overflow: hidden; pointer-events: none; }
 .steal-mine .sm-row .scard.big { width: 81px; height: 122px; flex: none; }
 .steal-mine .sm-row .scard.big .sc-el { font-size: 30px; } .steal-mine .sm-row .scard.big .sc-dmg { font-size: 28px; }
 .drop-box.steal .pick { cursor: pointer; border-radius: 8px; transition: filter .12s; }
