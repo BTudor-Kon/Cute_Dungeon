@@ -2805,6 +2805,8 @@ wireHoverPop('pet-row', (i) => {
   return p && { pic: `<img src="assets/monsters/${p.key}_cute.webp" alt="">`, title: p.name, sub: `Tamed · +1 die ${PET_DICE[p.zone || 1].join(' ')}` };
 });
 
+// 25 Dec: emoji-urile arată diferit pe Windows; clasa .win permite corecturi mici de centrare doar acolo.
+if (/Win/i.test(navigator.userAgentData?.platform || navigator.platform || '')) document.documentElement.classList.add('win');
 renderSelect();
 mountNotice();
 watchModal();

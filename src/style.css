@@ -1504,13 +1504,15 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
   color: #fff4dc; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px #000; }
 #teaser .tz-x:hover { border-color: #ffd36b; color: #ffd36b; }
 /* 24 Dec: simbolul Dark din cercul monstrului e cu 20% mai mare (25px -> 30px). */
-.sf-el[data-el="dark"] > svg { width: 30px; height: 30px; }
+.sf-el[data-el="dark"] > svg { width: 31.5px; height: 31.5px; transform: translate(.25px, .25px); } /* 25 Dec: +5% (user) */
 /* Simbolurile exact la mijlocul cercului (măsurat pe pixeli, 24 Dec). */
 .sf-el[data-el="fire"], .sf-el[data-el="water"] { padding-top: 1px; box-sizing: border-box; }
 .sf-el[data-el="light"] { padding-top: 1px; padding-left: .5px; box-sizing: border-box; }
+/* 25 Dec: pe Windows emoji-ul ☀️ (Segoe UI Emoji) stă ~1 px mai jos decât aici (măsurat pe poza utilizatorului); îl urcăm doar acolo. */
+.win .sf-el[data-el="light"] { padding-top: 0; padding-bottom: 1.2px; }
 .sf-el[data-el="grass"] > svg { transform: translate(-1px, -.4px); }
-.sf-el[data-el="air"] > svg { transform: translate(-.5px, -.9px); }
-.sf-el[data-el="rock"] > svg { transform: translate(-.1px, -.75px); }
+.sf-el[data-el="air"] > svg { width: 26.25px; height: 26.25px; flex: none; transform: translate(-.25px, -.65px); } /* 25 Dec: +5% */
+.sf-el[data-el="rock"] > svg { width: 27.5px; height: 27.5px; flex: none; transform: translate(.4px, 0px); } /* 25 Dec: +10% */
 
 /* 24 Dec: bara turei online stă în stânga jos (nu mai acoperă titlul de sus); verdele scade cu timpul. */
 #net-banner, #net-mirror .nm-wait { left: 12px; top: auto; bottom: 12px; transform: none; width: 300px; height: 30px; border-radius: 15px; overflow: hidden; }
