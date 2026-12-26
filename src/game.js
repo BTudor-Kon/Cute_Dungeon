@@ -2924,7 +2924,7 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
 });
 
 // 24 Dec: Teaser = clipurile jocului (1920x1080, arătate la 960x540), pe mijlocul ecranului, cu X sus în dreapta.
-// Se deschide mereu primul; în stânga jos sunt butoanele Teaser 1 A / 1 B / 2 / 3 / 4 (numele date de utilizator, 24 Dec).
+// Se deschide mereu primul; în stânga jos sunt butoanele Teaser 1 A / 1 B / 2 / 3 / 4 / 5 / 6 Final (numele date de utilizator, 24 Dec).
 // Litera A / B e mai mică (small). Toate pornesc la 25% volum (24 Dec).
 const TEASERS = [
   ['assets/video/teaser1a.mp4', 'Teaser 1', 'A'],
@@ -2932,6 +2932,8 @@ const TEASERS = [
   ['assets/video/teaser2.mp4', 'Teaser 2', ''],
   ['assets/video/teaser3.mp4', 'Teaser 3', ''],
   ['assets/video/teaser4.mp4', 'Teaser 4', ''], // 26 Dec: clipul „Dav Teaser 5” al utilizatorului
+  ['assets/video/teaser5.mp4', 'Teaser 5', ''], // 27 Dec: clipul „Dav Teaser 6” (848x480, arătat tot la 960x540)
+  ['assets/video/teaser6.mp4', 'Teaser 6', 'Final'], // 27 Dec: clipul „Dav Teaser 7”, numit de utilizator „Teaser 6: Final”
 ];
 function openTeaser() {
   let w = document.getElementById('teaser');
