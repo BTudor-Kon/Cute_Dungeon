@@ -1105,8 +1105,7 @@ function gainBonus(b, next) {
   });
 }
 
-function gainPet(m, next) {
-  const P = cp();
+function gainPet(m, next, P = cp()) {
   const put = () => P.pets.push({ key: m.key, name: m.name, zone: m.zone || 1 });
   if (P.pets.length < P.petCap) { put(); return next(); }
   askDrop('Monsters full', 'monster', P.pets.map(petCardHtml), petCardHtml(m), (sel) => {
@@ -1291,7 +1290,7 @@ function pvpHtml(A, D, zone) {
       <div class="vs"><div class="tray tm" style="--pc:${D.color}"></div><b>VS</b><div class="tray tp" style="--pc:${A.color}"></div></div>
       <div class="side hero"><div class="sd sd-p"></div><div class="pic">${img(A)}${stat(A)}</div></div>
     </div>
-    <p class="ftie">⚖️ On a tie the defender wins.</p><p class="ftext">Player ${A.idx + 1} attacks Player ${D.idx + 1}. The loser loses 1 life.</p><div class="rolls"></div><div class="result"></div></div>`;
+    <p class="ftie">⚖️ On a tie the defender wins.</p><p class="ftext">Player ${A.idx + 1} attacks Player ${D.idx + 1}. The loser loses 1 life and the winner takes loot.</p><div class="rolls"></div><div class="result"></div></div>`;
 }
 
 function pvpFight() {
@@ -1323,43 +1322,98 @@ function pvpFight() {
         if (L === A && A.lives <= 0) return knockedOut();
         if (L === D && D.lives <= 0) downOther(D);
         render(); afterMove();
-      });
+      }, !won);
     }]]);
     render();
   }, { p: rollFor(A), m: rollFor(D), name: D.name, mc: '' });
 }
 
-// 24 Dec: după o luptă între jucători, câștigătorul W alege o vrajă a lui L (L o pierde), sau Skip.
-// Dacă W e cel atacat, alegerea e a lui (online: doar el poate apăsa, prin S.actor). Fereastra are mărime fixă.
+// 24 Dec: după o luptă între jucători, câștigătorul W ia de la L (L pierde ce ia), sau Skip.
+// 26 Dec (user): atacatorul câștigă = ia 1 spell SAU 1 monstru; atacatorul pierde = cel atacat ia 1 monstru ȘI 1 spell.
+// both = true: câte una din fiecare rând. Dacă W e cel atacat, alegerea e a lui (online: doar el poate apăsa, prin S.actor).
 // 25 Dec (user): fereastra e strânsă pe conținut; cu mai multe rânduri de cărți crește pe verticală (7 cărți pe rând).
-const rowsH = (n) => { const r = Math.max(1, Math.ceil(n / 7)); return r * 122 + (r - 1) * 8 + 14; };
-function stealSpell(W, L, done) {
-  if (!L.spells.length || HEADLESS) return done();
+const rowsH = (n, h = 122) => { const r = Math.max(1, Math.ceil(n / 7)); return r * h + (r - 1) * 8 + 14; };
+const stealMonHtml = (p) => `<div class="smon" style="--ec:${ZONE_GLOW[p.zone || 1]}"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.name}</span></div>`;
+function stealSpell(W, L, done, both = false) {
+  if ((!L.spells.length && !L.pets.length) || HEADLESS) return done();
   S.actor = W.idx;
   const end = () => { S.actor = null; render(); done(); };
-  showModal(`<div class="drop-box spell steal"><h2>Take 1 spell</h2>
-    <div class="dn-l">You beat ${L.name}</div>
-    <div class="drop-lab">Click one of ${L.name}'s spells and press <b>Take</b> (they lose it), or Skip.</div>
-    <div class="drop-grid spell" style="height:${rowsH(L.spells.length)}px">${L.spells.map((c, i) => `<div class="pick" data-i="${i}" style="--ec:${ELEMENTS[c.el].color}">${spellCardHtml(c, 'big')}</div>`).join('')}</div>
-    <div class="steal-mine"><div class="sm-lab">Your spells <b>${W.spells.length}/${spellCap(W)}</b><span class="sm-full">${W.spells.length >= spellCap(W) ? ' · full: after Take you drop one' : ''}</span></div>
-    <div class="sm-row" style="height:${rowsH(W.spells.length) - 14}px">${W.spells.map((c) => spellCardHtml(c, 'big')).join('')}</div></div></div>`, []);
+  const title = both ? 'Take 1 spell and 1 monster' : 'Take 1 spell or 1 monster';
+  const how = both ? `Pick one spell and one monster of ${L.name} and press <b>Take</b> (they lose them), or Skip.`
+    : `Pick one spell or one monster of ${L.name} and press <b>Take</b> (they lose it), or Skip.`;
+  // 26 Dec (user): dacă ai sloturile pline, tai aici una de-a ta (jos), apoi Take devine verde. Nu mai apare altă fereastră.
+  const full = { s: W.spells.length >= spellCap(W), m: W.pets.length >= W.petCap };
+  const loot = (k, i, ec, h) => `<div class="pick loot" data-k="${k}" data-i="${i}" style="--ec:${ec}">${h}</div>`;
+  const own = (k, i, h) => `<div class="pick own ${full[k] ? '' : 'lock'}" data-k="${k}" data-i="${i}"><div class="half top" style="clip-path:${CUT_TOP}">${h}</div><div class="half bot" style="clip-path:${CUT_BOT}">${h}</div>${CUT_SVG}</div>`;
+  const grp = (lab, n, cap, body) => `<div class="sm-g"><div class="sm-lab">${lab} <b>${n}/${cap}</b></div><div class="sm-row">${body}</div></div>`;
+  showModal(`<div class="drop-box spell steal"><h2>${title}</h2>
+    <div class="dn-l">${both ? `${L.name} attacked you and you won` : `You beat ${L.name}`}</div>
+    <div class="drop-lab">${how}</div>
+    <div class="st-lab">${L.name}'s spells <b>${L.spells.length}</b></div>
+    <div class="drop-grid spell" style="height:${rowsH(L.spells.length)}px">${L.spells.length ? L.spells.map((c, i) => loot('s', i, ELEMENTS[c.el].color, spellCardHtml(c, 'big'))).join('') : '<div class="st-none">No spells</div>'}</div>
+    <div class="st-lab">${L.name}'s monsters <b>${L.pets.length}</b></div>
+    <div class="drop-grid spell" style="height:${rowsH(L.pets.length)}px">${L.pets.length ? L.pets.map((p, i) => loot('m', i, ZONE_GLOW[p.zone || 1], stealMonHtml(p))).join('') : '<div class="st-none">No monsters</div>'}</div>
+    <div class="steal-mine">${grp('Your spells', W.spells.length, spellCap(W), W.spells.map((c, i) => own('s', i, spellCardHtml(c, 'big'))).join(''))}${grp('Your monsters', W.pets.length, W.petCap, W.pets.map((p, i) => own('m', i, stealMonHtml(p))).join(''))}</div>
+    <div class="st-hint"></div></div>`, []);
   $('modal-box').classList.add('dropw', 'stealw');
-  $('modal-box')._bot = { kind: 'steal', cards: L.spells, tries: 0 };
-  let sel = -1;
-  setButtons([['Skip', () => { hideModal(); log(`${W.name} took no spell.`); end(); }, 'drop-skip'],
+  const sel = { s: -1, m: -1 }, cut = { s: -1, m: -1 };
+  const picks = [...document.querySelectorAll('#modal-box .steal .pick.loot')];
+  const owns = [...document.querySelectorAll('#modal-box .steal .pick.own')];
+  // Take merge doar dacă tot ce iei are loc: pentru fiecare fel luat, cu slotul plin trebuie tăiată exact una de-a ta.
+  const ok = () => (sel.s >= 0 || sel.m >= 0) && ['s', 'm'].every((k) => (sel[k] >= 0 ? (!full[k] || cut[k] >= 0) : cut[k] < 0));
+  const hint = () => {
+    const need = ['s', 'm'].filter((k) => sel[k] >= 0 && full[k] && cut[k] < 0).map((k) => (k === 's' ? 'spell' : 'monster'));
+    return need.length ? `Your ${need.join(' and ')} slots are full: cut one of yours below.` : '';
+  };
+  const upd = () => {
+    picks.forEach((x) => x.classList.toggle('sel', sel[x.dataset.k] === +x.dataset.i));
+    owns.forEach((x) => x.classList.toggle('on', cut[x.dataset.k] === +x.dataset.i));
+    btn.disabled = !ok();
+    $('modal-box').querySelector('.st-hint').textContent = hint();
+  };
+  setButtons([['Skip', () => { hideModal(); log(`${W.name} took nothing.`); end(); }, 'drop-skip'],
     ['Take', () => {
-      if (sel < 0) return;
-      const c = L.spells.splice(sel, 1)[0];
-      T('pvp_steal', { ...who(W), from: L.idx + 1, spell: sl(c), spell_el: c.el });
-      log(`${W.name} took ${spellLabel(c)} from ${L.name}.`);
+      if (!ok()) return;
+      if (cut.s >= 0) log(`${W.name} dropped ${spellLabel(W.spells.splice(cut.s, 1)[0])}.`);
+      if (cut.m >= 0) log(`${W.pets.splice(cut.m, 1)[0].name} left ${W.name}.`);
+      const c = sel.s >= 0 ? L.spells.splice(sel.s, 1)[0] : null;
+      const m = sel.m >= 0 ? L.pets.splice(sel.m, 1)[0] : null;
+      if (c) T('pvp_steal', { ...who(W), from: L.idx + 1, spell: sl(c), spell_el: c.el });
+      if (m) T('pvp_steal', { ...who(W), from: L.idx + 1, monster: m.name, monster_zone: m.zone });
+      log(`${W.name} took ${[c && spellLabel(c), m && m.name].filter(Boolean).join(' and ')} from ${L.name}.`);
       hideModal();
-      gainSpell(W, c, end);
+      const pet = () => (m ? gainPet(m, end, W) : end());
+      if (c) gainSpell(W, c, pet); else pet();
     }, 'main-take']]);
   const btn = document.querySelectorAll('#modal-box .buttons button')[1];
-  btn.disabled = true;
-  document.querySelectorAll('#modal-box .steal .pick').forEach((e) => {
-    e.onclick = () => { sel = +e.dataset.i; document.querySelectorAll('#modal-box .steal .pick').forEach((x) => x.classList.toggle('sel', x === e)); btn.disabled = false; };
+  picks.forEach((e) => {
+    e.onclick = () => {
+      const k = e.dataset.k, i = +e.dataset.i;
+      if (both) sel[k] = sel[k] === i ? -1 : i;
+      else { const was = sel[k] === i; sel.s = -1; sel.m = -1; if (!was) sel[k] = i; }
+      ['s', 'm'].forEach((x) => { if (sel[x] < 0) cut[x] = -1; }); // ce nu mai iei nu mai cere tăietură
+      upd();
+    };
   });
+  owns.forEach((e) => {
+    e.onclick = () => {
+      const k = e.dataset.k, i = +e.dataset.i;
+      if (!full[k] || sel[k] < 0) return; // tai doar când iei ceva de felul ăsta și n-ai loc
+      cut[k] = cut[k] === i ? -1 : i;
+      if (cut[k] >= 0) sfx('cut');
+      upd();
+    };
+  });
+  // Boți / AFK: după ce aleg, taie automat una de-a lor unde e nevoie (smart = cea mai slabă, altfel la întâmplare).
+  $('modal-box')._bot = { kind: 'steal', cards: L.spells, pets: L.pets, both, tries: 0,
+    autoCut: (smart) => ['s', 'm'].forEach((k) => {
+      if (sel[k] < 0 || !full[k] || cut[k] >= 0) return;
+      const arr = k === 's' ? W.spells : W.pets;
+      const val = k === 's' ? cardValue : (p) => p.zone || 1;
+      cut[k] = smart ? arr.reduce((w, x, i) => (val(x) < val(arr[w]) ? i : w), 0) : Math.floor(Math.random() * arr.length);
+      upd();
+    }) };
+  upd();
 }
 // Celălalt jucător a rămas fără vieți în lupta ta: poțiunea îl ridică, altfel aceleași reguli ca la defeat().
 function downOther(D) {
@@ -2870,13 +2924,14 @@ document.querySelectorAll('#main-menu .mm-b').forEach((b) => {
 });
 
 // 24 Dec: Teaser = clipurile jocului (1920x1080, arătate la 960x540), pe mijlocul ecranului, cu X sus în dreapta.
-// Se deschide mereu primul; în stânga jos sunt butoanele Teaser 1 A / 1 B / 2 / 3 (numele date de utilizator, 24 Dec).
+// Se deschide mereu primul; în stânga jos sunt butoanele Teaser 1 A / 1 B / 2 / 3 / 4 (numele date de utilizator, 24 Dec).
 // Litera A / B e mai mică (small). Toate pornesc la 25% volum (24 Dec).
 const TEASERS = [
   ['assets/video/teaser1a.mp4', 'Teaser 1', 'A'],
   ['assets/video/teaser1b.mp4', 'Teaser 1', 'B'],
   ['assets/video/teaser2.mp4', 'Teaser 2', ''],
   ['assets/video/teaser3.mp4', 'Teaser 3', ''],
+  ['assets/video/teaser4.mp4', 'Teaser 4', ''], // 26 Dec: clipul „Dav Teaser 5” al utilizatorului
 ];
 function openTeaser() {
   let w = document.getElementById('teaser');
@@ -3300,9 +3355,16 @@ function smartPick() {
       return true;
     }
     if (d.kind === 'steal') {
-      const cards = [...mb.querySelectorAll('.steal .pick')], take = btn(/Take/);
-      if (!cards.length || !take) return false;
-      cards[d.cards.reduce((b, c, i) => (cardValue(c) > cardValue(d.cards[b]) ? i : b), 0)].click(); take.click();
+      const take = btn(/Take/);
+      const sp = [...mb.querySelectorAll('.steal .pick.loot[data-k="s"]')], mo = [...mb.querySelectorAll('.steal .pick.loot[data-k="m"]')];
+      if ((!sp.length && !mo.length) || !take) return false;
+      // Cea mai bună vrajă (dmg - 0,35 × mana) și cel mai bun monstru (zona cea mai mare).
+      const bs = sp.length ? sp[d.cards.reduce((b, c, i) => (cardValue(c) > cardValue(d.cards[b]) ? i : b), 0)] : null;
+      const bm = mo.length ? mo[d.pets.reduce((b, p, i) => ((p.zone || 1) > (d.pets[b].zone || 1) ? i : b), 0)] : null;
+      if (d.both) { if (bs) bs.click(); if (bm) bm.click(); }
+      else if (bm && (!bs || (d.pets[+bm.dataset.i].zone || 1) >= 2)) bm.click(); else bs.click();
+      d.autoCut(true);
+      take.click();
       return true;
     }
     if (d.kind === 'spell' || d.kind === 'monster') {
@@ -3326,10 +3388,16 @@ function autoPick() {
     return true;
   }
   if (mb.querySelector('.steal')) {
-    const cards = [...mb.querySelectorAll('.steal .pick')];
+    const cards = [...mb.querySelectorAll('.steal .pick.loot')];
     const btns = [...mb.querySelectorAll('.buttons button')];
     const skip = btns.find((b) => /Skip/.test(b.textContent)), take = btns.find((b) => /Take/.test(b.textContent));
-    if (cards.length && take && Math.random() < 0.5) { pick(cards).click(); take.click(); } else if (skip) skip.click();
+    const both = mb._bot && mb._bot.both;
+    if (cards.length && take && Math.random() < 0.5) {
+      if (both) ['s', 'm'].forEach((k) => { const c = cards.filter((x) => x.dataset.k === k); if (c.length) pick(c).click(); });
+      else pick(cards).click();
+      if (mb._bot && mb._bot.autoCut) mb._bot.autoCut(false);
+      take.click();
+    } else if (skip) skip.click();
     return true;
   }
   if (mb.querySelector('.drop-box')) {

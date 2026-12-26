@@ -1547,7 +1547,7 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 .drop-box.steal .steal-mine { width: 680px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 211, 107, .35); box-sizing: border-box; }
 .steal-mine .sm-lab { height: 20px; line-height: 20px; font-size: 14px; color: #d9c7a5; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .steal-mine .sm-lab b { color: #ffd36b; } .steal-mine .sm-full { color: #ff9a8a; }
-.steal-mine .sm-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: flex-start; margin-top: 8px; overflow: hidden; pointer-events: none; }
+.steal-mine .sm-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: flex-start; margin-top: 8px; overflow: visible; }
 .steal-mine .sm-row .scard.big { width: 81px; height: 122px; flex: none; }
 .steal-mine .sm-row .scard.big .sc-el { font-size: 30px; } .steal-mine .sm-row .scard.big .sc-dmg { font-size: 28px; }
 .drop-box.steal .pick { cursor: pointer; border-radius: 8px; transition: filter .12s; }
@@ -1622,3 +1622,23 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 /* 24 Dec: rândul „Bots” din lobby (Easy / Smart / Expert), aceeași înălțime ca „Time / turn”. */
 #lobby .lb-bl { width: 48px; height: 26px; padding: 0; font-size: 11px; border-radius: 5px; background: #4a311f; border: 1px solid #8a6a3a; color: #f3e2c0; cursor: pointer; }
 #lobby .lb-bl.on { background: #3f9a52; border-color: #bfe8c6; color: #fff; }
+/* 26 Dec: Take window cu 2 rânduri (vrăjile și monștrii celui bătut). Monștrii = cărți 81x122 ca vrăjile. */
+.drop-box.steal .st-lab { height: 20px; line-height: 20px; font-size: 14px; color: #d9c7a5; text-align: center; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 680px; }
+.drop-box.steal .st-lab b { color: #ffd36b; }
+.drop-box.steal .drop-grid { padding-top: 8px; }
+.drop-box.steal .st-none { height: 122px; line-height: 122px; color: #8d7a5c; font-style: italic; }
+.smon { width: 81px; height: 122px; border-radius: 8px; overflow: hidden; background: #1a120c; border: 3px solid var(--ec); box-sizing: border-box; display: flex; flex-direction: column; flex: none; }
+.smon img { width: 75px; height: 96px; object-fit: contain; display: block; }
+.smon span { height: 20px; line-height: 20px; font-size: 11px; font-weight: bold; color: #fff4dc; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.steal-mine .sm-row .smon { width: 54px; height: 81px; border-width: 2px; }
+.steal-mine .sm-row .smon img { width: 50px; height: 62px; } .steal-mine .sm-row .smon span { height: 15px; line-height: 15px; font-size: 9px; }
+.steal-mine .sm-row .scard.big { width: 54px; height: 81px; }
+.steal-mine .sm-row .scard.big .sc-el { font-size: 20px; } .steal-mine .sm-row .scard.big .sc-dmg { font-size: 18px; }
+/* 26 Dec: jos = vrăjile și monștrii tăi, fiecare grup cu eticheta pe mijloc deasupra. Cu slotul plin tai una (katana). */
+.drop-box.steal .steal-mine { display: flex; justify-content: center; align-items: flex-start; gap: 28px; }
+.steal-mine .sm-g { display: flex; flex-direction: column; align-items: center; max-width: 440px; }
+.steal-mine .sm-row { height: auto; }
+.steal-mine .pick.own.lock { cursor: default; }
+.steal-mine .pick.own.lock:hover { transform: none; }
+.steal-mine .pick.own:not(.lock) { cursor: pointer; }
+.drop-box.steal .st-hint { height: 20px; line-height: 20px; margin-top: 8px; font-size: 14px; color: #ffd36b; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 680px; }
