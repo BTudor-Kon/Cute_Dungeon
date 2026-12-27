@@ -34,8 +34,21 @@
   <!-- Ecranul 2: jocul -->
   <section id="game-screen" class="screen hidden">
     <div id="board-wrap">
-      <button id="view-btn"></button>
-      <button id="fit-btn" class="hidden" title="Fit the whole map on screen">⤢ Fit all</button>
+      <!-- 27 Dec: View menu (top left): Camera settings + Map settings, one box of fixed size -->
+      <div id="view-menu">
+        <button id="vm-btn" type="button">☰ View</button>
+        <div id="vm-panel" class="hidden">
+          <div class="vm-h">Camera settings</div>
+          <button id="view-btn" class="vm-r" type="button"></button>
+          <button id="fit-btn" class="vm-r" type="button" title="Fit the whole map on screen">⤢ Fit all</button>
+          <button id="lock-btn" class="vm-r" type="button" title="No zoom by scroll or click, so you do not zoom by mistake"><span>🔒 Lock view</span><i class="vm-sw"></i></button>
+          <div class="vm-sep"></div>
+          <div class="vm-h">Map settings</div>
+          <button id="tilt-btn" class="vm-r" type="button" title="Look at the map from 45°"><span>📐 45° view</span><i class="vm-sw"></i></button>
+          <button id="sun-btn" class="vm-r" type="button" title="Sun on / off (shadows)"><span>☀️ Sun</span><i class="vm-sw"></i></button>
+          <button id="grid-btn" class="vm-r" type="button" title="A thin line around every tile"><span>▦ Grid</span><i class="vm-sw"></i></button>
+        </div>
+      </div>
       <div id="board"></div>
       <!-- Pașii turei, jos la mijloc: Place a tile -> Fight / Explore -> End turn -->
       <div id="step-bar">

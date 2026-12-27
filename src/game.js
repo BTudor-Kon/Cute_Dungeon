@@ -492,7 +492,7 @@ function renderSelect() {
 let TUT_NEXT = null;
 function startGame(picks, modeId, startKind = 'middle') {
   // 22 Dec: fiecare meci nou pornește cu consola de admin resetată (nimic activ din meciul trecut).
-  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false;
   const mode = modeFor(modeId);
   const n = picks.length;
   const sides = SIDE_ORDER[n];
@@ -729,7 +729,14 @@ function aroundCells(P) {
 // Regula (21 Dec, înlocuiește regula din 20 Dec): o placă se pune DOAR pe zona ei (zona 1 pe verde, 2 pe albastru, 3 pe mov),
 // în toate modurile în afară de Free for all.
 const zoneOk = (h, r, c) => S.mode.free || zoneOf(r, c) === tileById(h.id).zone;
+// Admin Free place (consola ~): orice loc liber de pe hartă, fără drum spre erou; doar regula de zonă rămâne.
+function adminFreeCells() {
+  const out = [];
+  for (let r = 0; r < S.N; r++) for (let c = 0; c < S.N; c++) if (isFree(r, c)) out.push([r, c]);
+  return out;
+}
 function validCells(h, P = cp()) {
+  if (ADM.place) return adminFreeCells().filter(([r, c]) => zoneOk(h, r, c)).map(([r, c]) => key(r, c));
   const roads = handRoads(h);
   return candidateCells(P).filter(([r, c]) => fitsFor(P, roads, r, c) && zoneOk(h, r, c)).map(([r, c]) => key(r, c));
 }
@@ -773,7 +780,7 @@ function artFor(h, cellZone) {
   return { id: t.id, rot: h.rot, special: t.special };
 }
 
-const canPlace = (P) => !S.over && !S.setup && P.movesLeft > 0 && !P.pending && !P.rotating && P.meet == null; // 25 Dec: meet = 0 (Player 1) era „fals” și lăsa jocul să meargă mai departe cu oferta de luptă deschisă
+const canPlace = (P) => !S.over && !S.setup && (ADM.place || (P.movesLeft > 0 && !P.pending)) && !P.rotating && P.meet == null; // 25 Dec: meet = 0 (Player 1) era „fals” și lăsa jocul să meargă mai departe cu oferta de luptă deschisă
 
 function placeTile(r, c) {
   const P = cp();
@@ -788,6 +795,15 @@ function placeTile(r, c) {
   const k = key(r, c);
   S.board.set(k, { id: art.id, rot: art.rot, roads, zone, special: art.special, owner: P.idx });
   (S.fxCells = S.fxCells || []).push({ k, kind: 'place' });
+  // Admin Free place: the tile goes down empty, the hero stays where he is and no energy is used.
+  if (ADM.place) {
+    hand.splice(P.selected, 1);
+    hand.push(drawTile(P));
+    P.selected = Math.min(P.selected, hand.length - 1);
+    syncHandZone(P);
+    render();
+    return;
+  }
     P.heroPos = k;
   P.forced = null;
   P.arrowDir = null;
@@ -870,7 +886,7 @@ function skipPending() {
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
 // Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
-const ADM = { tele: false, easy: false, die20: false, luck: false };
+const ADM = { tele: false, easy: false, die20: false, luck: false, place: false };
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
@@ -2202,7 +2218,15 @@ function renderBoard() {
   b.style.gridTemplateRows = `repeat(${rows}, ${sz}px)`;
   S.curSz = sz;
   b.style.transform = S.view === 'zoom' ? `translate(${S.pan.x}px, ${S.pan.y}px)` : '';
-  $('fit-btn').classList.toggle('hidden', S.view !== 'zoom');
+  // 27 Dec: 45° view (View menu, every map). The map always starts in top view.
+  // It tilts around the point in the middle of the screen, so what you look at stays in the middle.
+  if (S.cam === 'iso') {
+    const pan = S.view === 'zoom' && S.pan ? S.pan : { x: 0, y: 0 };
+    b.style.transform = `${b.style.transform} rotateX(45deg)`.trim();
+    b.style.transformOrigin = `calc(50% - ${pan.x}px) calc(50% - ${pan.y}px)`;
+  } else b.style.transformOrigin = '';
+  if (S.mode.demo && S.grid) b.classList.add('grid');
+  viewMenuPaint();
   $('board-wrap').classList.toggle('zoomed', S.view === 'zoom');
   $('board-wrap').classList.toggle('table-mode', S.view === 'table');
   setBackground(sz, r0, r1, c0, c1);
@@ -2213,7 +2237,8 @@ function renderBoard() {
   const h = handOf(P)[P.selected];
   const canAct = canPlace(P);
   const valid = new Set(h && canAct && !P.retrace ? validCells(h) : []);
-  const around = new Set(h && canAct && !P.retrace && !P.rotating ? aroundCells(P).map(([r, c]) => key(r, c)) : []);
+  // Admin Free place: only the green cells show (no red on the whole map).
+  const around = ADM.place ? valid : new Set(h && canAct && !P.retrace && !P.rotating ? aroundCells(P).map(([r, c]) => key(r, c)) : []);
   if (!around.has(S.hoverCell)) S.hoverCell = null;
   const retr = new Set(P.retrace && canAct ? retraceTargets(P) : []);
   const walk = walkTargets(P);
@@ -2706,7 +2731,7 @@ function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const m
 // ---------- Consola de admin (tasta ~) ----------
 function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
 function adminClear() {
-  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false;
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false;
   if (S) { S.players.forEach((P) => { P.spells = P.admStash || P.spells.filter((c) => !c.admin); P.admStash = null; }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
 }
 function adminRender() {
@@ -2718,6 +2743,7 @@ function adminRender() {
     ${row('easy', '⚔️', 'Easy fights', 'Mana 0, only 7 spells of 20 dmg', ADM.easy)}
     ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
     ${row('luck', '🍀', 'Luck', 'Every chest gives a legendary card', ADM.luck)}
+    ${row('place', '🧱', 'Free place', 'Any number of tiles, anywhere, still only on their zone', ADM.place)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
     <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
   box.querySelectorAll('.ad-b').forEach((b) => {
@@ -2737,6 +2763,7 @@ function adminRender() {
       }
       if (a === 'die') ADM.die20 = !ADM.die20;
       if (a === 'luck') ADM.luck = !ADM.luck;
+      if (a === 'place') ADM.place = !ADM.place;
       if (a === 'clear') adminClear();
       if (a === 'easy' || a === 'clear') fightRefresh?.();
       render(); adminRender();
@@ -2813,12 +2840,30 @@ $('board').addEventListener('contextmenu', (e) => { e.preventDefault(); rotateSe
 // Clic pe masă (nu pe un loc verde) mărește harta.
 // Masă: clic oriunde pe masă = zoom in (lupa +). Zoom: clic în afara hărții = înapoi la masă (lupa -).
 $('board-wrap').addEventListener('click', (e) => {
-  if (!S || S.over || e.target.closest('button, #step-bar, #decks, .cell.valid, .cell.invalid, .cell.walk')) return;
+  if (!S || S.over || e.target.closest('button, #step-bar, #decks, #view-menu, .cell.valid, .cell.invalid, .cell.walk')) return;
+  if (S.lock) return; // Lock view: no zoom by click
   if (S.view === 'table') { if (e.target.closest('#board')) { S.view = 'zoom'; render(); } return; }
   if (!e.target.closest('#board')) { S.view = 'table'; render(); }
 });
 $('view-btn').onclick = () => { S.view = S.view === 'table' ? 'zoom' : 'table'; render(); };
 $('fit-btn').onclick = () => { S.zoomSz = null; S.pan = { x: 0, y: 0 }; render(); };
+// ---------- View menu (27 Dec): Camera settings (See the table, Fit all, Lock view) + Map settings (45° view, Sun, Grid) ----------
+// Sun and Grid are only on Demo Test; on the other maps their rows keep their space, invisible.
+function viewMenuPaint() {
+  if (!S) return;
+  const on = (id, v) => $(id).classList.toggle('on', !!v);
+  $('fit-btn').disabled = S.view !== 'zoom';
+  on('lock-btn', S.lock); on('tilt-btn', S.cam === 'iso'); on('sun-btn', S.sun !== false); on('grid-btn', S.grid);
+  $('sun-btn').classList.toggle('gone', !S.mode.demo);
+  $('grid-btn').classList.toggle('gone', !S.mode.demo);
+}
+$('vm-btn').onclick = (e) => { e.stopPropagation(); const p = $('vm-panel'); p.classList.toggle('hidden'); $('vm-btn').classList.toggle('open', !p.classList.contains('hidden')); };
+$('vm-panel').addEventListener('click', (e) => e.stopPropagation()); // a click in the menu never zooms the map
+addEventListener('mousedown', (e) => { if (!e.target.closest('#view-menu')) { $('vm-panel').classList.add('hidden'); $('vm-btn').classList.remove('open'); } });
+$('lock-btn').onclick = () => { S.lock = !S.lock; viewMenuPaint(); };
+$('tilt-btn').onclick = () => { S.cam = S.cam === 'iso' ? 'top' : 'iso'; render(); };
+$('sun-btn').onclick = () => { S.sun = S.sun === false; render(); };
+$('grid-btn').onclick = () => { S.grid = !S.grid; render(); };
 // Scroll = zoom in / out (în vederea Zoom), rămâne sub cursor. Tragi cu mouse-ul ca să muți harta.
 let lastSpin = 0;
 $('board-wrap').addEventListener('wheel', (e) => {
@@ -2831,6 +2876,7 @@ $('board-wrap').addEventListener('wheel', (e) => {
   }
   if (S.view !== 'zoom') return;
   e.preventDefault();
+  if (S.lock) return; // Lock view: no zoom by scroll
   const base = S.curSz, next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, base * Math.pow(1.0015, -e.deltaY)));
   if (Math.round(next) === base) return;
   const rect = $('board-wrap').getBoundingClientRect();

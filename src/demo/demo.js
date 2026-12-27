@@ -146,7 +146,7 @@ const BUILD = {
 const DARK = new Set(['crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones', 'stal', 'gpool', 'skulls', 'ore', 'gold']);
 
 const ST = {
-  on: false, cam: 'iso', sun: true,
+  on: false, cam: 'top', sun: true,
   tiles: new Map(), // key -> { theme, ground, shadowCv, glowCv, objs, sig, ver }
   sprites: new Map(), // `${key}|${view}` -> baked sprite (or null while waiting)
   queue: [], // sprites / grounds waiting to be drawn
@@ -419,27 +419,16 @@ function coinCanvas(tk) {
 
 // ---- drawing the objects canvas above the map ----
 function ensureUI(wrap) {
-  if (!ST.cv) {
-    ST.cv = document.createElement('canvas'); ST.cv.id = 'demo-layer';
-    const cam = document.createElement('button'); cam.id = 'demo-cam'; cam.type = 'button';
-    cam.onclick = (e) => { e.stopPropagation(); ST.cam = ST.cam === 'iso' ? 'top' : 'iso'; if (ST.S) ST.S.demoCam = ST.cam; ST.rerender && ST.rerender(); };
-    const sun = document.createElement('button'); sun.id = 'demo-sun'; sun.type = 'button'; sun.title = 'Sun on / off (shadows)';
-    sun.onclick = (e) => { e.stopPropagation(); ST.sun = !ST.sun; paintButtons(); for (const t of ST.tiles.values()) setCellImg(t); };
-    wrap.append(ST.cv, cam, sun);
-  }
-  if (!ST.cv.isConnected) wrap.append(ST.cv, $id('demo-cam'), $id('demo-sun'));
-  paintButtons();
+  if (!ST.cv) { ST.cv = document.createElement('canvas'); ST.cv.id = 'demo-layer'; }
+  if (!ST.cv.isConnected) wrap.append(ST.cv);
 }
 const $id = (id) => document.getElementById(id);
-const SUN_SVG = (off) => `<svg viewBox="0 0 32 32" width="26" height="26"><g stroke="${off ? '#9a9488' : '#e8a020'}" stroke-width="2.4" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * Math.PI / 4; return `<line x1="${16 + Math.cos(a) * 9}" y1="${16 + Math.sin(a) * 9}" x2="${16 + Math.cos(a) * 13.5}" y2="${16 + Math.sin(a) * 13.5}"/>`; }).join('')}</g><circle cx="16" cy="16" r="6" fill="${off ? '#c8c2b4' : '#ffc83a'}"/>${off ? '<line x1="6" y1="26" x2="26" y2="6" stroke="#c03030" stroke-width="3" stroke-linecap="round"/>' : ''}</svg>`;
-function paintButtons() {
-  const cam = $id('demo-cam'), sun = $id('demo-sun');
-  if (!cam) return;
-  cam.textContent = ST.cam === 'iso' ? '⬛ Top view' : '📐 45° view';
-  sun.innerHTML = SUN_SVG(!ST.sun);
-  sun.classList.toggle('off', !ST.sun);
-  const wrap = $id('board-wrap');
-  wrap.classList.toggle('demo-nosun', !ST.sun);
+// Sun on / off (shadows). Called by the View menu in game.js.
+export function setSun(on) {
+  on = !!on;
+  if (ST.sun === on) return;
+  ST.sun = on;
+  for (const t of ST.tiles.values()) setCellImg(t);
 }
 
 const PROF = { frame: [], draw: 0 };
@@ -539,18 +528,13 @@ function frame0() {
 // ---- called by game.js after every board render (Demo Test map only) ----
 export function decorate(b, S, tokens, rerender) {
   ST.on = true; ST.S = S; ST.board = b; ST.tokens = tokens || []; ST.rerender = rerender;
-  if (S.demoCam) ST.cam = S.demoCam; else S.demoCam = ST.cam;
+  ST.cam = S.cam === 'iso' ? 'iso' : 'top'; // the 45° tilt itself is set by game.js (View menu, every map)
   if (ST.game !== S) { ST.game = S; ST.tiles.clear(); ST.ver = 0; }
   const wrap = b.parentNode;
   wrap.classList.add('demo');
   b.classList.add('demo');
   ensureUI(wrap);
-  // tilt around the point that is in the middle of the screen, so what you look at stays in the middle
-  if (ST.cam === 'iso') {
-    const pan = S.view === 'zoom' && S.pan ? S.pan : { x: 0, y: 0 };
-    b.style.transform = `${b.style.transform || ''} rotateX(${ISO_DEG}deg)`.trim();
-    b.style.transformOrigin = `calc(50% - ${pan.x}px) calc(50% - ${pan.y}px)`;
-  } else b.style.transformOrigin = '';
+  setSun(S.sun !== false);
   b.classList.toggle('demo-iso', ST.cam === 'iso');
   // new tiles: pick a theme, queue the ground; then lay out objects of every tile whose neighbours changed
   const now = performance.now();
@@ -574,7 +558,7 @@ export function decorate(b, S, tokens, rerender) {
     for (const o of t.objs) { const id = `${o.key}@${o.x.toFixed(1)},${o.y.toFixed(1)}`; o.born = old.has(id) ? oldBorn.get(id) : (t.first ? now + Math.random() * 250 : now); }
     t.lastBorn = Math.max(...t.objs.map((o) => o.born), 0); ST.lastBorn = Math.max(ST.lastBorn || 0, t.lastBorn);
     t.first = false; t.sig = sig; t.fxDirty = true; t.comp = {}; changed = true;
-    for (const o of t.objs) { getSprite(o.key, 'iso'); if (ST.cam === 'top') getSprite(o.key, 'top'); }
+    for (const o of t.objs) { if (ST.cam === 'top') getSprite(o.key, 'top'); getSprite(o.key, 'iso'); } // iso sprites also give the shadows
   }
   if (changed) ST.ver = (ST.ver || 0) + 1;
   // where each cell sits inside the board (layout pixels, before the 45° tilt)
@@ -598,8 +582,8 @@ export function off() {
   if (!ST.on) return;
   ST.on = false;
   const wrap = document.getElementById('board-wrap');
-  wrap.classList.remove('demo', 'demo-nosun');
-  for (const id of ['demo-layer', 'demo-cam', 'demo-sun']) { const e = $id(id); if (e) e.remove(); }
+  wrap.classList.remove('demo');
+  for (const id of ['demo-layer']) { const e = $id(id); if (e) e.remove(); }
   const b = document.getElementById('board');
   if (b) b.classList.remove('demo', 'demo-iso');
 }
