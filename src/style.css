@@ -1508,6 +1508,40 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-b small { font-size: 11px; position: relative; top: 1px; }
 #teaser .tz-b:hover { border-color: #ffd36b; }
 #teaser .tz-b.on { border-color: #ffd36b; color: #ffd36b; box-shadow: 0 0 8px rgba(255, 211, 107, .55); }
+/* 27 Dec: teaserul bonus secret. Pătrățel 38 x 38 transparent; hover: lumină rotundă, ochi deschis, halo, aripi; apăsat: ochi roșu. */
+#teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; border: 1px solid rgba(255, 232, 170, .22);
+  border-radius: 6px; background: rgba(255, 255, 255, .03); box-shadow: none; transition: border-radius .25s, background .25s, box-shadow .25s, border-color .25s; }
+#teaser .tz-secret .se-svg { position: absolute; left: 50%; top: 50%; width: 88px; height: 53px; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+#teaser .tz-secret .se-glow, #teaser .tz-secret .se-wing, #teaser .tz-secret .se-halo, #teaser .tz-secret .se-open { opacity: 0; transition: opacity .3s, transform .35s; }
+#teaser .tz-secret .se-wing { transform-box: fill-box; }
+#teaser .tz-secret .se-wing.l { transform-origin: right center; transform: scale(.4) rotate(18deg); }
+#teaser .tz-secret .se-wing.r { transform-origin: left center; transform: scale(.4) rotate(-18deg); }
+#teaser .tz-secret .se-wing path { fill: #fffaf0; stroke: #e7c46a; stroke-width: .9; stroke-linejoin: round; }
+#teaser .tz-secret .se-wing .se-f { fill: none; stroke: #d9b55a; stroke-width: .7; stroke-linecap: round; }
+#teaser .tz-secret .se-halo { fill: none; stroke: #ffe28a; stroke-width: 1.8; filter: drop-shadow(0 0 2px #ffd25e); transform: translateY(3px); }
+#teaser .tz-secret .se-white { fill: #fffdf4; }
+#teaser .tz-secret .se-lid { fill: none; stroke: #e7c46a; stroke-width: 1.3; }
+#teaser .tz-secret .se-pupil { fill: #3a2408; }
+#teaser .tz-secret .se-shine { fill: #fff; }
+#teaser .tz-secret .se-red { opacity: 0; transition: opacity .12s; }
+#teaser .tz-secret .se-shut path { fill: none; stroke: rgba(255, 236, 190, .7); stroke-width: 1.6; stroke-linecap: round; transition: opacity .2s; }
+#teaser .tz-secret .se-open { transform-box: fill-box; transform-origin: center; transform: scaleY(.1); }
+#teaser .tz-b.tz-secret:hover, #teaser .tz-b.tz-secret.on { border-radius: 50%; border-color: rgba(255, 226, 138, .7); background: rgba(255, 240, 190, .16);
+  box-shadow: 0 0 14px rgba(255, 226, 138, .55), inset 0 0 10px rgba(255, 240, 200, .35); }
+#teaser .tz-secret:hover .se-glow, #teaser .tz-secret:hover .se-halo, #teaser .tz-secret:hover .se-open,
+#teaser .tz-secret.on .se-glow, #teaser .tz-secret.on .se-halo, #teaser .tz-secret.on .se-open { opacity: 1; }
+#teaser .tz-secret:hover .se-halo, #teaser .tz-secret.on .se-halo { transform: none; }
+#teaser .tz-secret:hover .se-open, #teaser .tz-secret.on .se-open { transform: none; }
+#teaser .tz-secret:hover .se-wing, #teaser .tz-secret.on .se-wing { opacity: 1; transform: none; }
+#teaser .tz-secret:hover .se-shut, #teaser .tz-secret.on .se-shut { opacity: 0; }
+/* apăsat: ochiul devine roșu, haloul și aripile se întunecă puțin (evil) */
+#teaser .tz-b.tz-secret:active { border-color: rgba(255, 70, 50, .8); background: rgba(120, 0, 0, .25); box-shadow: 0 0 16px rgba(255, 40, 30, .65), inset 0 0 10px rgba(255, 60, 40, .35); }
+#teaser .tz-secret:active .se-red { opacity: 1; }
+#teaser .tz-secret:active .se-pupil { fill: #1a0000; }
+#teaser .tz-secret:active .se-lid { stroke: #ff5a3c; }
+#teaser .tz-secret:active .se-halo { stroke: #ff6a4a; filter: drop-shadow(0 0 2px #ff2a1a); }
+#teaser .tz-secret:active .se-wing path { fill: #3a1418; stroke: #ff5a3c; }
+#teaser .tz-secret:active .se-glow { opacity: .5; }
 #teaser .tz-x { position: absolute; top: -10px; right: -58px; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #8a6a3a; background: linear-gradient(#7a5326, #4a311f);
   color: #fff4dc; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px #000; }
 #teaser .tz-x:hover { border-color: #ffd36b; color: #ffd36b; }

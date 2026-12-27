@@ -3046,7 +3046,27 @@ const TEASERS = [
   ['assets/video/teaser4.mp4', 'Teaser 4', ''], // 26 Dec: clipul „Dav Teaser 5” al utilizatorului
   ['assets/video/teaser5.mp4', 'Teaser 5', ''], // 27 Dec: clipul „Dav Teaser 6” (848x480, arătat tot la 960x540)
   ['assets/video/teaser6.mp4', 'Teaser 6', 'Final'], // 27 Dec: clipul „Dav Teaser 7”, numit de utilizator „Teaser 6: Final”
+  ['assets/video/teaser8.mp4', 'Secret', 'bonus'], // 27 Dec: clipul „Dav Teaser 8”, teaserul bonus secret (butonul cu ochi)
 ];
+// 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
+// ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
+// fără să-i schimbe mărimea (38 x 38).
+const SECRET_EYE = '<svg class="se-svg" viewBox="-50 -30 100 60" aria-hidden="true">'
+  + '<defs><radialGradient id="se-glow"><stop offset="0" stop-color="#fff6d6" stop-opacity=".85"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>'
+  + '<radialGradient id="se-iris"><stop offset="0" stop-color="#fff7c9"/><stop offset=".55" stop-color="#ffd25e"/><stop offset="1" stop-color="#c98a12"/></radialGradient>'
+  + '<radialGradient id="se-red"><stop offset="0" stop-color="#ff8a6a"/><stop offset=".5" stop-color="#e81c1c"/><stop offset="1" stop-color="#6e0000"/></radialGradient></defs>'
+  + '<circle class="se-glow" r="26" fill="url(#se-glow)"/>'
+  + '<g class="se-wing l"><path d="M-14 2 C-22 -12 -36 -18 -46 -14 C-40 -10 -40 -6 -44 -3 C-37 -2 -37 1 -41 4 C-33 5 -32 8 -35 11 C-26 10 -19 8 -14 2 Z"/>'
+  + '<path class="se-f" d="M-18 1 C-26 -6 -34 -9 -41 -9 M-19 4 C-27 1 -33 1 -38 2 M-18 6 C-24 6 -29 7 -32 9"/></g>'
+  + '<g class="se-wing r"><path d="M14 2 C22 -12 36 -18 46 -14 C40 -10 40 -6 44 -3 C37 -2 37 1 41 4 C33 5 32 8 35 11 C26 10 19 8 14 2 Z"/>'
+  + '<path class="se-f" d="M18 1 C26 -6 34 -9 41 -9 M19 4 C27 1 33 1 38 2 M18 6 C24 6 29 7 32 9"/></g>'
+  + '<ellipse class="se-halo" cx="0" cy="-19" rx="11" ry="3.2"/>'
+  + '<g class="se-open"><path class="se-white" d="M-13 2 Q0 -10 13 2 Q0 13 -13 2 Z"/>'
+  + '<circle class="se-iris" cy="2" r="5.6" fill="url(#se-iris)"/><circle class="se-red" cy="2" r="5.6" fill="url(#se-red)"/>'
+  + '<ellipse class="se-pupil" cy="2" rx="1.3" ry="4.2"/><circle class="se-shine" cx="2" cy="-.4" r="1.2"/>'
+  + '<path class="se-lid" d="M-13 2 Q0 -10 13 2 Q0 13 -13 2 Z"/></g>'
+  + '<g class="se-shut"><path d="M-12 1 Q0 9 12 1"/><path d="M-8 5 L-10 9 M-3 6.6 L-3.6 10.8 M3 6.6 L3.6 10.8 M8 5 L10 9"/></g>'
+  + '</svg>';
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {
@@ -3055,7 +3075,9 @@ function openTeaser() {
     w.innerHTML = '<div class="tz-box"><video width="960" height="540" controls playsinline preload="metadata"></video>'
       + ['tl', 'tr', 'bl', 'br'].map((c) => `<i class="tz-c ${c}"></i>`).join('')
       + '<button class="tz-x" type="button" title="Close">✕</button>'
-      + '<div class="tz-pick">' + TEASERS.map(([, name, sub], i) => `<button class="tz-b" type="button" data-i="${i}">${name}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') + '</div></div>';
+      + '<div class="tz-pick">' + TEASERS.map(([, name, sub], i) => (name === 'Secret'
+        ? `<button class="tz-b tz-secret" type="button" data-i="${i}" title="">${SECRET_EYE}</button>`
+        : `<button class="tz-b" type="button" data-i="${i}">${name}${sub ? `<small>${sub}</small>` : ''}</button>`)).join('') + '</div></div>';
     document.body.appendChild(w);
     const close = () => { const v = w.querySelector('video'); v.pause(); w.classList.add('hidden'); if (window.__cdMusicResume) window.__cdMusicResume(); };
     w.querySelector('.tz-x').onclick = close;
