@@ -609,7 +609,7 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     for (const [x, y, z, r, col, str] of sp.glows) {
       const cx = L.x + x * L.ps * Z, cy = L.y + (y * P - z) * L.ps * Z, rr = Math.max(3, r * L.ps * 0.6);
       const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      const a = Math.min(1, str * pulse * L.a * 0.75);
+      const a = Math.min(1, str * pulse * L.a * 0.45);
       gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${a})`);
       gr.addColorStop(0.35, `rgba(${col[0]},${col[1]},${col[2]},${a * 0.35})`);
       gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
@@ -618,7 +618,7 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     }
     g.globalCompositeOperation = 'source-over';
     // the eye pixels themselves stay bright in the dark
-    g.globalAlpha = L.a * pulse;
+    g.globalAlpha = L.a * pulse * 0.7;
     g.drawImage(sp.eyes || (sp.eyes = eyeLayer(sp)), dx, dy, dw, dh);
     g.globalAlpha = 1;
   }
