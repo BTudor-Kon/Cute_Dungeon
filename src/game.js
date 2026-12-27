@@ -3051,7 +3051,7 @@ const TEASERS = [
 // 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
 // ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
 // fără să-i schimbe mărimea (38 x 38).
-// 27 Dec: desen original în stil tatuaj (tuș cu pensulă), făcut cu tools/secret-button/draw.py, poze în assets/ui/secret/.
+// 27 Dec: straturi decupate din cele 4 poze date de owner (ochi angelic, schiță albă, inele roșii, ochi demonic) cu tools/secret-button/cut.py, poze în assets/ui/secret/.
 // Repaus: ochi închis. Hover: pătratul devine alb ca hârtia, se deschid aripile și ochiul (pupila la centru).
 // Click: animație (contur alb schițat, apoi inele roșii) și rămâne ochiul demonic, cu aripi negre pline, cât rulează teaserul.
 const SECRET_EYE = ['t-closed:shut', 't-wing-l:aw l', 't-wing-r:aw r', 't-angel-eye:ae', 't-sketch0:sk s0', 't-sketch1:sk s1', 't-rings:rg',

@@ -1517,9 +1517,9 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-secret .se { position: absolute; left: -30px; top: -20px; width: 96px; height: 72px; pointer-events: none; user-select: none; opacity: 0; }
 #teaser .tz-secret .se.shut { opacity: 1; transition: opacity .15s; }
 #teaser .tz-secret .aw, #teaser .tz-secret .ae { transition: opacity .25s, transform .45s cubic-bezier(.2, .9, .25, 1.2); }
-#teaser .tz-secret .aw.l { transform-origin: 48px 38px; transform: rotate(35deg) scale(.25); }
-#teaser .tz-secret .aw.r { transform-origin: 48px 38px; transform: rotate(-35deg) scale(.25); }
-#teaser .tz-secret .ae { transform-origin: 48px 38px; transform: scaleY(.1); }
+#teaser .tz-secret .aw.l { transform-origin: 50px 37px; transform: rotate(35deg) scale(.25); }
+#teaser .tz-secret .aw.r { transform-origin: 50px 37px; transform: rotate(-35deg) scale(.25); }
+#teaser .tz-secret .ae { transform-origin: 50px 37px; transform: scaleY(.1); }
 #teaser .tz-b.tz-secret:hover:not(.evil) { background: #ebe7dd; border-color: #1a1214; box-shadow: 0 0 10px rgba(255, 244, 220, .35); }
 #teaser .tz-secret:hover:not(.evil) .shut { opacity: 0; }
 #teaser .tz-secret:hover:not(.evil) .aw, #teaser .tz-secret:hover:not(.evil) .ae { opacity: 1; transform: none; }
@@ -1528,8 +1528,8 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-secret.evil .shut { opacity: 0; }
 #teaser .tz-secret.evil .s0 { animation: se-s0 1.2s forwards; }
 #teaser .tz-secret.evil .s1 { animation: se-s1 1.2s forwards; }
-#teaser .tz-secret.evil .rg { transform-origin: 48px 38px; animation: se-rg 1.2s forwards; }
-#teaser .tz-secret.evil .ew.l, #teaser .tz-secret.evil .ew.r, #teaser .tz-secret.evil .ee { transform-origin: 48px 38px; animation: se-ev 1.2s forwards; }
+#teaser .tz-secret.evil .rg { transform-origin: 50px 37px; animation: se-rg 1.2s forwards; }
+#teaser .tz-secret.evil .ew.l, #teaser .tz-secret.evil .ew.r, #teaser .tz-secret.evil .ee { transform-origin: 50px 37px; animation: se-ev 1.2s forwards; }
 #teaser .tz-secret.evil .ew.l { --rot: 30deg; } #teaser .tz-secret.evil .ew.r { --rot: -30deg; }
 @keyframes se-bg { 0% { background: #ebe7dd; } 8% { background: #050505; box-shadow: none; } 45% { background: #120606; }
   70% { background: #2a0404; box-shadow: 0 0 16px rgba(232, 22, 15, .7); } 100% { background: #0a0405; box-shadow: 0 0 10px rgba(232, 22, 15, .55); } }
