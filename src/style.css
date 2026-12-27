@@ -150,8 +150,8 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #count-row { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; margin-bottom: 4px; }
 .count-btn { width: 44px; height: 44px; font-size: 20px; padding: 0; }
 .count-btn.active { background: #e8a93a; color: #3a2210; border-color: #fff4d6; }
-.char-card .power { height: 32px; margin: 0 0 6px; font-size: 12px; line-height: 16px; font-weight: bold; color: #7a3d1c; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.char-card .row2 { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+.char-card .power { height: 18px; margin: 0 0 4px; font-size: 13px; line-height: 18px; font-weight: bold; color: #7a3d1c; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* 27 Dec: 1 rând, 1px mai mare, fără steluță */
+.char-card .row2 { display: flex; gap: 6px; justify-content: center; margin-bottom: 22px; } /* 27 Dec: Female / Male urcă 16px, Choose rămâne pe loc */
 .char-card .g { padding: 4px 10px; font-size: 14px; background: #d8c3a0; color: #3a2210; border-color: #b98a3a; box-shadow: none; }
 .char-card .g.active { background: #7a3d1c; color: #fff4d6; border-color: #f1c25a; }
 .char-card .choose { width: 100%; }
