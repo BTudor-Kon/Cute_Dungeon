@@ -1,5 +1,4 @@
-# Cuts the eye out of the owner's red rings picture (the wide open eye with the slit pupil) for the secret button.
-# Old note: cuts the owner's red rings picture into layers of the secret button (288x216, 3x of the 96x72 layer box).
+# Cuts the owner's red rings picture into 2 layers of the secret button (288x216, 3x of the 96x72 layer box).
 # Usage: python3 cut.py <rings.png> <output folder, e.g. assets/ui/secret/>
 # rings.png: red scratchy rings around a slit eye, on black. Layers: t-rings (rings only), t-reye (the eye inside).
 import sys, numpy as np
@@ -25,4 +24,4 @@ def layer(m,name,s=0.139):
     rgba=np.dstack([np.full_like(sq,232),np.full_like(sq,22),np.full_like(sq,18),sq*m*255]).astype(np.uint8)
     im=Image.fromarray(rgba,'RGBA'); n=round(2*R*s); im=im.resize((n,n),Image.LANCZOS)
     can=Image.new('RGBA',(W,H),(0,0,0,0)); can.alpha_composite(im,(round(EX-n/2),round(EY-n/2))); can.save(sys.argv[2].rstrip('/')+'/'+name+'.png')
-layer(eye,'t-reye',0.17)   # the rings themselves come from rings.py
+layer(~eye,'t-rings'); layer(eye,'t-reye')
