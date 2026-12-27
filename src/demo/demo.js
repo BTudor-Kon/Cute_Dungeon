@@ -194,7 +194,7 @@ function bakeOne(job) {
     }
     ST.sprites.set(spriteKeyView(job.key, job.view), sp);
     // the tiles that use it need their shadows / glows drawn again
-    for (const t of ST.tiles.values()) if (t.objs && t.objs.some((o) => o.key === job.key)) { t.fxDirty = true; t.comp = {}; }
+    for (const t of ST.tiles.values()) if (t.objs && t.objs.some((o) => o.key === job.key)) { t.fxDirty = true; t.comp = {}; if (sp && sp.glows && sp.glows.length) lightNeighbours(t.k); }
   } else if (job.type === 'ground') {
     const t = ST.tiles.get(job.k);
     if (t && !t.ground) { t.ground = bakeGround(job.r, job.c, job.cell); t.fxDirty = true; }
@@ -211,6 +211,11 @@ const THEMES = {
 const FIELD = new Set(['forest', 'birches', 'pines', 'crystals', 'shrooms', 'stalag', 'deadwood']); // objects spread over a density field
 const GROUP = new Set(['farm', 'yard', 'cabin', 'mine']); // share one fence / yard
 const parseK = (k) => k.split(',').map(Number);
+// the 8 tiles around k draw their ground light again (glows spill over the tile border)
+function lightNeighbours(k) {
+  const [r, c] = parseK(k);
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const n = (dr || dc) && ST.tiles.get(`${r + dr},${c + dc}`); if (n) { n.fxDirty = true; ST.fxPending = true; } }
+}
 const DIR4 = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S W
 
 function themeFor(k, cell) {
@@ -354,15 +359,22 @@ function drawTileFx(t) {
   const g = cv.getContext('2d');
   g.drawImage(t.ground, 0, 0);
   g.globalCompositeOperation = 'lighter';
-  for (const o of t.objs) {
+  // 27 Dec: the glow of a crystal (or torch) near the edge also lights the tiles next to it, so it no longer stops at the tile border
+  const [tr, tc] = parseK(t.k);
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+  const nt = dr || dc ? ST.tiles.get(`${tr + dr},${tc + dc}`) : t;
+  if (!nt || !nt.objs) continue;
+  for (const o of nt.objs) {
     const sp = ST.sprites.get(spriteKeyView(o.key, 'iso'));
     if (!sp) continue;
     for (const [gx, gy, , gr, col, gs] of sp.glows) {
-      const cx = (o.x + gx) * GK, cy = (o.y + gy) * GK, rad = gr * 0.9 * GK;
+      const cx = (o.x + gx + dc * T) * GK, cy = (o.y + gy + dr * T) * GK, rad = gr * 0.9 * GK;
+      if (cx + rad < 0 || cy + rad < 0 || cx - rad > W || cy - rad > W) continue; // does not reach this tile
       const grd = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
       grd.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.45 * gs})`); grd.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
       g.fillStyle = grd; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
     }
+  }
   }
   g.globalCompositeOperation = 'source-over';
   const ver = (t.fxVer = (t.fxVer || 0) + 1);
@@ -757,7 +769,7 @@ export function decorate(b, S, tokens, rerender) {
     t.objs = layoutTile(k, t);
     for (const o of t.objs) { const id = `${o.key}@${o.x.toFixed(1)},${o.y.toFixed(1)}`; o.born = old.has(id) ? oldBorn.get(id) : (t.first ? now + Math.random() * 250 : now); }
     t.lastBorn = Math.max(...t.objs.map((o) => o.born), 0); ST.lastBorn = Math.max(ST.lastBorn || 0, t.lastBorn);
-    t.first = false; t.sig = sig; t.fxDirty = true; t.comp = {}; changed = true;
+    t.first = false; t.sig = sig; t.fxDirty = true; t.comp = {}; changed = true; lightNeighbours(k);
     for (const o of t.objs) { if (ST.cam === 'top') getSprite(o.key, 'top'); getSprite(o.key, 'iso'); } // iso sprites also give the shadows
   }
   if (changed) ST.ver = (ST.ver || 0) + 1;
