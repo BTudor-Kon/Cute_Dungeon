@@ -534,3 +534,52 @@ export const LURK_SIZE = {
   crystalGolem: 2.1, caveWorm: 3.4, bats: 0.75, slime: 1, tentaclePit: 2, ghoul: 0.9, mimic: 0.75, gargoyle: 1.2,
   scorpion: 1.7, ratSwarm: 0.8, skeletonKnight: 0.75, hydra: 4.2, basilisk: 1.8,
 };
+
+// 27 Dec: how each monster moves (demo.js bakes 8 pictures of the loop, bending the voxels).
+// legs: the voxels under legH (part of the height) swing along the walk axis like walking legs, the body bobs.
+//   axis 'x' = the monster stands sideways (it walks left and right across the tile, turning around), 'y' = it faces you.
+//   group: several small creatures (the legs alternate in stripes instead of left / right of one body).
+// spider: the long legs step one after the other. slither: a wave runs along the body. sway: the top sways more than the base.
+// fly: the parts far from the middle flap up and down. breathe: the body swells a little.
+export const LURK_ANIM = {
+  eyeShrooms: { t: 'sway', A: 1.4, z0: 0.2, P: 3.2 },
+  blueFeeder: { t: 'legs', axis: 'x', legH: 0.35, P: 1.4 },
+  bear: { t: 'legs', axis: 'y', legH: 0.25, P: 1.3 },
+  snake: { t: 'sway', A: 2.2, z0: 0.25, P: 2.6 },
+  shadowStalker: { t: 'legs', axis: 'y', legH: 0.5, A: 3, P: 1.8, arms: 1 },
+  werewolf: { t: 'legs', axis: 'y', legH: 0.4, P: 1.2, arms: 1 },
+  darkWolves: { t: 'legs', axis: 'y', legH: 0.35, group: 1, P: 0.9 },
+  toad: { t: 'breathe', A: 0.08, P: 1.6 },
+  evilTree: { t: 'sway', A: 2.6, z0: 0.3, P: 4 },
+  giantBoar: { t: 'legs', axis: 'y', legH: 0.3, P: 1 },
+  strigoi: { t: 'sway', A: 1.6, z0: 0, P: 2.4, float: 1.5 },
+  goblins: { t: 'legs', axis: 'y', legH: 0.4, group: 1, P: 0.8 },
+  skinwalker: { t: 'legs', axis: 'x', legH: 0.6, A: 2.6, P: 1.5 },
+  giantLizard: { t: 'legs', axis: 'x', legH: 0.55, A: 2.4, P: 1, tail: 1 },
+  groundSerpent: { t: 'slither', axis: 'x', A: 3, f: 0.18, P: 2.2 },
+  longSpider: { t: 'spider', body: 8, A: 5, P: 2.4 },
+  yeti: { t: 'legs', axis: 'y', legH: 0.3, P: 1.5, arms: 1 },
+  iceWraith: { t: 'sway', A: 2, z0: 0, P: 3, float: 3 },
+  frostWolves: { t: 'legs', axis: 'y', legH: 0.35, group: 1, P: 0.9 },
+  wendigo: { t: 'legs', axis: 'y', legH: 0.45, P: 1.7, arms: 1 },
+  troll: { t: 'legs', axis: 'y', legH: 0.3, P: 1.6, arms: 1 },
+  harpy: { t: 'fly', A: 5, P: 0.7, float: 3 },
+  iceGolem: { t: 'legs', axis: 'y', legH: 0.3, P: 2, arms: 1 },
+  banshee: { t: 'sway', A: 2.2, z0: 0, P: 2.6, float: 2.5 },
+  snowSerpent: { t: 'slither', axis: 'y', A: 3, f: 0.16, P: 2.6 },
+  griffin: { t: 'legs', axis: 'x', legH: 0.35, P: 1.2, wings: 1 },
+  chimera: { t: 'legs', axis: 'x', legH: 0.35, P: 1.1, tail: 1 },
+  crystalGolem: { t: 'legs', axis: 'y', legH: 0.3, P: 2, arms: 1 },
+  caveWorm: { t: 'sway', A: 3, z0: 0, P: 2.2 },
+  bats: { t: 'fly', A: 4, P: 0.45, float: 4 },
+  slime: { t: 'breathe', A: 0.12, P: 1.8 },
+  tentaclePit: { t: 'sway', A: 3, z0: 0.15, P: 2.6 },
+  ghoul: { t: 'legs', axis: 'y', legH: 0.4, P: 1.3, arms: 1 },
+  mimic: { t: 'breathe', A: 0.1, P: 1.2, chomp: 1 },
+  gargoyle: { t: 'fly', A: 3, P: 1.2 },
+  scorpion: { t: 'legs', axis: 'y', legH: 0.25, P: 0.8, tail: 1 },
+  ratSwarm: { t: 'legs', axis: 'y', legH: 0.5, group: 1, A: 1.5, P: 0.5 },
+  skeletonKnight: { t: 'legs', axis: 'y', legH: 0.4, P: 1.4, arms: 1 },
+  hydra: { t: 'sway', A: 3, z0: 0.3, P: 2.8, legs: 1 },
+  basilisk: { t: 'legs', axis: 'x', legH: 0.4, P: 1.1, tail: 1 },
+};
