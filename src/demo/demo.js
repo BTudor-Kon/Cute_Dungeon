@@ -497,8 +497,9 @@ function frame0() {
     if (ST.fog && heroTk) {
       const lk = lurkerOf(k, t);
       if (lk) {
-        const [hr, hc] = parseK(heroTk.k), d = Math.max(Math.abs(pos.r - hr), Math.abs(parseK(k)[1] - hc));
-        if (d >= 2) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: d === 2 ? 0.55 : 1 });
+        const [hr, hc] = parseK(heroTk.k), d = Math.hypot(pos.r - hr, parseK(k)[1] - hc);
+        // monsters stay hidden inside the light circle, faint at its edge
+        if (d >= FOG_R1) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: d < FOG_R1 + 0.6 ? 0.55 : 1 });
       }
     }
     if (now - (t.lastBorn || 0) > 850) {
@@ -560,8 +561,9 @@ function frame0() {
 }
 
 // ---- fog of war (View menu > Light settings) ----
-// The hero sees the 3 x 3 tiles around him (his tile in the middle). After that a soft fade into a dark night.
+// The hero sees a round light around him (about 2 tiles each way). After that a soft fade into a dark night.
 // Some tiles in the dark have a monster: only a dim shape and its glowing eyes (they hide when you come close).
+const FOG_R0 = 1.7, FOG_R1 = 2.7; // light circle radius in tiles (clear, then end of the fade)
 function lurkerOf(k, t) {
   if (t.lurk !== undefined) return t.lurk;
   const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
@@ -584,12 +586,21 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
   const el = heroTk && ST.board.querySelector(`.cell[data-k="${heroTk.k}"]`);
   if (el) {
     const r = el.getBoundingClientRect(), X = r.left - wr.left, Y = r.top - wr.top, cw = r.width, ch = r.height;
-    const blur = Math.max(4, cw * 0.42);
+    // a round light around the hero: fully clear up to FOG_R0 tiles, soft fade to FOG_R1 tiles
+    const cx = X + cw / 2, cy = Y + ch / 2;
     fg.globalCompositeOperation = 'destination-out';
-    fg.filter = `blur(${blur}px)`;
-    fg.fillStyle = '#000';
-    fg.fillRect(X - cw - blur * 0.8, Y - ch - blur * 0.8, cw * 3 + blur * 1.6, ch * 3 + blur * 1.6);
-    fg.filter = 'none';
+    fg.save();
+    fg.translate(cx, cy);
+    fg.scale(1, ch / cw); // squashed into an ellipse in the 45 degree view
+    const gr = fg.createRadialGradient(0, 0, cw * FOG_R0, 0, 0, cw * FOG_R1);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(0.5, 'rgba(0,0,0,0.6)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    fg.fillStyle = gr;
+    fg.beginPath();
+    fg.arc(0, 0, cw * FOG_R1, 0, Math.PI * 2);
+    fg.fill();
+    fg.restore();
     fg.globalCompositeOperation = 'source-over';
   }
   g.drawImage(f, 0, 0, W, H);
