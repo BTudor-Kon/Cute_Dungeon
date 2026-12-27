@@ -458,6 +458,25 @@ export function setSun(on) {
 }
 
 const PROF = { frame: [], draw: 0 };
+// the objects canvas is SLIDE_M px bigger than the map window on every side, so it can slide that far during a drag
+const SLIDE_M = 200;
+const geoOf = (wr, br) => `${wr.width}x${wr.height}|${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fogShape}`;
+function slide(wr, br, now) {
+  const D = ST.drawn;
+  if (!D || now - (ST.panT || 0) > 160 || D.geo !== geoOf(wr, br)) return false;
+  const dx = Math.round(br.left - D.left), dy = Math.round(br.top - D.top);
+  if (Math.abs(dx) > SLIDE_M - 20 || Math.abs(dy) > SLIDE_M - 20) return false;
+  ST.cv.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : '';
+  ST.slid = [dx, dy];
+  return true;
+}
+// game.js calls this right after it moves the map, so the objects move in the same screen frame
+export function nudge() {
+  if (!ST.on || !ST.board || !ST.cv) return;
+  ST.panT = performance.now();
+  const wrap = ST.board.parentNode;
+  slide(wrap.getBoundingClientRect(), ST.board.getBoundingClientRect(), ST.panT);
+}
 export function qlen() { return ST.queue.length; }
 export function profReset() { PROF.frame.length = 0; }
 export function prof() { const f = PROF.frame.slice(-30); return { avgFrame: f.reduce((a, b) => a + b, 0) / (f.length || 1), n: f.length }; }
@@ -485,12 +504,18 @@ function frame0() {
   const objs = anim || ST.dirty || sig !== ST.last;
   if (!objs && !fogTick) return;
   if (!objs) { drawFogLayer(wr, heroTk, ST.lurks || [], ST.cam === 'iso' ? 'iso' : 'top', now); return; } // only the fog moved
+  // 27 Dec: while the map is being dragged, the objects picture is only slid along with the map (same screen frame,
+  // nothing drawn again, so the voxels never lag behind the tiles). It is drawn again, sharp, when the drag stops.
+  if (!anim && !ST.dirty && slide(wr, br, now)) { if (ST.fog) drawFogLayer(wr, heroTk, ST.lurks || [], ST.cam === 'iso' ? 'iso' : 'top', now, ST.slid); return; }
   ST.last = sig; ST.dirty = false;
-  const cv = ST.cv, dpr = window.devicePixelRatio || 1;
-  if (cv.width !== Math.round(wr.width * dpr) || cv.height !== Math.round(wr.height * dpr)) { cv.width = Math.round(wr.width * dpr); cv.height = Math.round(wr.height * dpr); }
+  const cv = ST.cv, dpr = window.devicePixelRatio || 1, M = SLIDE_M;
+  const cw = Math.round((wr.width + 2 * M) * dpr), chh = Math.round((wr.height + 2 * M) * dpr);
+  if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
+  cv.style.transform = ''; ST.slid = [0, 0];
+  ST.drawn = { geo: geoOf(wr, br), left: br.left, top: br.top };
   const g = cv.getContext('2d');
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, wr.width, wr.height);
+  g.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr); // the canvas is M px bigger on every side than the map window
+  g.clearRect(-M, -M, wr.width + 2 * M, wr.height + 2 * M);
   const sx = br.width / b.offsetWidth, sy = br.height / b.offsetHeight;
   const view = ST.cam === 'iso' ? 'iso' : 'top';
   const items = [], lurks = [];
@@ -499,7 +524,7 @@ function frame0() {
     if (!pos || !t.objs) continue;
     const X = br.left - wr.left + (b.clientLeft + pos.x) * sx, Y = br.top - wr.top + (b.clientTop + pos.y) * sy;
     const ps = (pos.w * sx) / T, pv = (pos.w * sy) / T;
-    if (X > wr.width + 200 || Y > wr.height + 300 || X + pos.w * sx < -200 || Y + pos.w * sy < -100) continue;
+    if (X > wr.width + SLIDE_M || Y > wr.height + SLIDE_M + 100 || X + pos.w * sx < -SLIDE_M || Y + pos.w * sy < -SLIDE_M) continue;
     if (ST.fog && heroTk) {
       const lk = lurkerOf(k, t);
       if (lk) {
@@ -534,7 +559,9 @@ function frame0() {
     others.forEach((tk, i) => { items.push({ d: pos.r * T + 56 + i * 0.1, coin: tk, x: X + (98 - i * 20) * ps, y: Y + (56 + i * 6) * pv, ps }); });
   }
   items.sort((a, b2) => a.d - b2.d);
-  for (const it of items) {
+  // 27 Dec: the coins (heroes, monsters, bosses, chests) are always drawn last, above every voxel object
+  const ordered = items.filter((it) => !it.coin).concat(items.filter((it) => it.coin));
+  for (const it of ordered) {
     if (it.coin) {
       const cvs = coinCanvas(it.coin), size = (it.coin.kind === 'hero' ? 44 : 38) * it.ps;
       g.imageSmoothingEnabled = true;
@@ -569,7 +596,7 @@ function frame0() {
   drawFogLayer(wr, heroTk, lurks, view, now);
 }
 // the fog canvas: same size as the objects canvas; empty (and not drawn again) while the fog is off
-function drawFogLayer(wr, heroTk, lurks, view, now) {
+function drawFogLayer(wr, heroTk, lurks, view, now, off = ST.slid || [0, 0]) {
   const fc = ST.fcv;
   if (!fc) return;
   if (!ST.fog) { if (ST.fogDrawn) { fc.getContext('2d').clearRect(0, 0, fc.width, fc.height); ST.fogDrawn = false; } return; }
@@ -579,7 +606,7 @@ function drawFogLayer(wr, heroTk, lurks, view, now) {
   const g = fc.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, wr.width, wr.height);
-  drawFog(g, wr, heroTk, lurks, view, now);
+  drawFog(g, wr, heroTk, lurks, view, now, off);
 }
 
 // ---- fog of war (View menu > Light settings) ----
@@ -641,7 +668,7 @@ function glowSprite(col) {
   GLOWS.set(k, c);
   return c;
 }
-function drawFog(g, wr, heroTk, lurks, view, now) {
+function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
   const W = wr.width, H = wr.height, dpr = window.devicePixelRatio || 1;
   // g is the fog's own canvas, already cleared: night first, then the light is cut out of it, then the monsters on top
   g.globalCompositeOperation = 'source-over';
@@ -655,7 +682,8 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     g.drawImage(m.cv, X - m.ox, Y - m.oy, m.w, m.h);
     g.globalCompositeOperation = 'source-over';
   }
-  // the monsters in the dark: a dim shape, then the eyes glowing on top
+  // the monsters in the dark: a dim shape, then the eyes glowing on top (moved along while the map slides)
+  g.save(); g.translate(off[0], off[1]);
   lurks.sort((a, b) => a.d - b.d);
   const P = view === 'iso' ? P_ISO : 1;
   for (const L of lurks) {
@@ -682,6 +710,7 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     g.drawImage(sp.eyes || (sp.eyes = eyeLayer(sp)), dx, dy, dw, dh);
     g.globalAlpha = 1;
   }
+  g.restore();
 }
 // only the very bright pixels of a sprite (the eyes), so they can be drawn again above the dark shape
 function eyeLayer(sp) {
