@@ -500,7 +500,7 @@ function frame0() {
         const [hr, hc] = parseK(heroTk.k), dr = pos.r - hr, dc = parseK(k)[1] - hc;
         // monsters stay hidden inside the light, faint at its edge
         const circle = ST.fogShape === 'circle', d = circle ? Math.hypot(dr, dc) : Math.max(Math.abs(dr), Math.abs(dc));
-        const show = circle ? d >= FOG_R1 : d >= 2, faint = circle ? d < FOG_R1 + 0.6 : d === 2;
+        const show = circle ? d >= FOG_LURK : d >= 2, faint = circle ? d < FOG_LURK + 0.6 : d === 2;
         if (show) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: faint ? 0.55 : 1 });
       }
     }
@@ -565,7 +565,7 @@ function frame0() {
 // ---- fog of war (View menu > Light settings) ----
 // The hero sees the 3 x 3 tiles around him (Square, the default) or a round light of about 2 tiles (Circle). After that a soft fade into a dark night.
 // Some tiles in the dark have a monster: only a dim shape and its glowing eyes (they hide when you come close).
-const FOG_R0 = 1.7, FOG_R1 = 2.7; // light circle radius in tiles (clear, then end of the fade)
+const FOG_R0 = 1.2, FOG_R1 = 3.4, FOG_LURK = 2.7; // light circle in tiles: clear up to R0, long soft fade to R1; monsters show from FOG_LURK
 function lurkerOf(k, t) {
   if (t.lurk !== undefined) return t.lurk;
   const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
@@ -604,9 +604,7 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     fg.translate(cx, cy);
     fg.scale(1, ch / cw); // squashed into an ellipse in the 45 degree view
     const gr = fg.createRadialGradient(0, 0, cw * FOG_R0, 0, 0, cw * FOG_R1);
-    gr.addColorStop(0, 'rgba(0,0,0,1)');
-    gr.addColorStop(0.5, 'rgba(0,0,0,0.6)');
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    for (let i = 0; i <= 12; i++) { const t = i / 12, sm = 1 - t * t * (3 - 2 * t); gr.addColorStop(t, `rgba(0,0,0,${sm.toFixed(3)})`); } // smoothstep: no hard edge
     fg.fillStyle = gr;
     fg.beginPath();
     fg.arc(0, 0, cw * FOG_R1, 0, Math.PI * 2);
