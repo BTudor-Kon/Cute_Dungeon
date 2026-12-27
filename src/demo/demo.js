@@ -442,6 +442,9 @@ function coinCanvas(tk) {
 function ensureUI(wrap) {
   if (!ST.cv) { ST.cv = document.createElement('canvas'); ST.cv.id = 'demo-layer'; }
   if (!ST.cv.isConnected) wrap.append(ST.cv);
+  // 27 Dec: the fog has its own canvas above the objects, so the glowing eyes can move without drawing all the objects again
+  if (!ST.fcv) { ST.fcv = document.createElement('canvas'); ST.fcv.id = 'demo-fog'; }
+  if (!ST.fcv.isConnected) wrap.append(ST.fcv);
 }
 const $id = (id) => document.getElementById(id);
 // Fog of war on / off. Called by the View menu in game.js.
@@ -455,6 +458,8 @@ export function setSun(on) {
 }
 
 const PROF = { frame: [], draw: 0 };
+export function qlen() { return ST.queue.length; }
+export function profReset() { PROF.frame.length = 0; }
 export function prof() { const f = PROF.frame.slice(-30); return { avgFrame: f.reduce((a, b) => a + b, 0) / (f.length || 1), n: f.length }; }
 function frame() {
   ST.raf = requestAnimationFrame(frame);
@@ -477,8 +482,9 @@ function frame0() {
   const heroTk = ST.fog ? ST.tokens.find((t) => t.kind === 'hero' && t.cur) : null;
   const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fog}|${ST.fogShape}|${heroTk ? heroTk.k : ''}`;
   const fogTick = ST.fog && now - (ST.fogT || 0) > 70; // the eyes in the fog glow slowly, ~14 pictures a second
-  if (!anim && !ST.dirty && !fogTick && sig === ST.last) return;
-  if (ST.fog) ST.fogT = now;
+  const objs = anim || ST.dirty || sig !== ST.last;
+  if (!objs && !fogTick) return;
+  if (!objs) { drawFogLayer(wr, heroTk, ST.lurks || [], ST.cam === 'iso' ? 'iso' : 'top', now); return; } // only the fog moved
   ST.last = sig; ST.dirty = false;
   const cv = ST.cv, dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(wr.width * dpr) || cv.height !== Math.round(wr.height * dpr)) { cv.width = Math.round(wr.width * dpr); cv.height = Math.round(wr.height * dpr); }
@@ -559,7 +565,21 @@ function frame0() {
     const top = it.y - sp.oy * ps * k;
     g.drawImage(sp.cv, Math.round(it.x - sp.ox * ps), top, w, h * k);
   }
-  if (ST.fog) drawFog(g, wr, heroTk, lurks, view, now);
+  ST.lurks = lurks;
+  drawFogLayer(wr, heroTk, lurks, view, now);
+}
+// the fog canvas: same size as the objects canvas; empty (and not drawn again) while the fog is off
+function drawFogLayer(wr, heroTk, lurks, view, now) {
+  const fc = ST.fcv;
+  if (!fc) return;
+  if (!ST.fog) { if (ST.fogDrawn) { fc.getContext('2d').clearRect(0, 0, fc.width, fc.height); ST.fogDrawn = false; } return; }
+  ST.fogT = now; ST.fogDrawn = true;
+  const dpr = window.devicePixelRatio || 1;
+  if (fc.width !== Math.round(wr.width * dpr) || fc.height !== Math.round(wr.height * dpr)) { fc.width = Math.round(wr.width * dpr); fc.height = Math.round(wr.height * dpr); }
+  const g = fc.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, wr.width, wr.height);
+  drawFog(g, wr, heroTk, lurks, view, now);
 }
 
 // ---- fog of war (View menu > Light settings) ----
@@ -575,45 +595,66 @@ function lurkerOf(k, t) {
   t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
   return t.lurk;
 }
+// 27 Dec: the fog is a dark overlay with a mask for the light: the night colour, then one ready-made light picture
+// is cut out of it at the hero. The light picture (soft square or soft circle) is made once for each tile size, so the
+// costly blur is not done again at every frame (that was the lag).
+function lightMask(shape, cw, ch, dpr) {
+  const key = `${shape}|${Math.round(cw)}|${Math.round(ch)}|${dpr}`;
+  if (ST.mask && ST.mask.key === key) return ST.mask;
+  let w, h, ox, oy;
+  const c = document.createElement('canvas');
+  if (shape !== 'circle') {
+    const blur = Math.max(4, cw * 0.42), pad = blur * 2.6;
+    w = cw * 3 + pad * 2; h = ch * 3 + pad * 2; ox = cw + pad; oy = ch + pad;
+    c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+    const x = c.getContext('2d'); x.scale(dpr, dpr);
+    x.filter = `blur(${blur}px)`; x.fillStyle = '#000';
+    x.fillRect(pad - blur * 0.8, pad - blur * 0.8, cw * 3 + blur * 1.6, ch * 3 + blur * 1.6);
+  } else {
+    const R = cw * FOG_R1;
+    w = R * 2; h = R * 2 * (ch / cw); ox = R - cw / 2; oy = R * (ch / cw) - ch / 2;
+    c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+    const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(R, R * (ch / cw)); x.scale(1, ch / cw);
+    const gr = x.createRadialGradient(0, 0, cw * FOG_R0, 0, 0, R);
+    for (let i = 0; i <= 12; i++) { const t = i / 12, sm = 1 - t * t * (3 - 2 * t); gr.addColorStop(t, `rgba(0,0,0,${sm.toFixed(3)})`); } // smoothstep: no hard edge
+    x.fillStyle = gr; x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fill();
+  }
+  ST.mask = { key, cv: c, w, h, ox, oy };
+  return ST.mask;
+}
+// a monster in the dark, darkened once (not with a filter at every frame)
+function darkBody(sp) {
+  if (sp.dark) return sp.dark;
+  const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
+  const x = c.getContext('2d'); x.filter = 'brightness(0.26) saturate(0.35)'; x.drawImage(sp.cv, 0, 0);
+  return (sp.dark = c);
+}
+// a soft round glow of one colour, made once and then only scaled
+const GLOWS = new Map();
+function glowSprite(col) {
+  const k = col.join(',');
+  if (GLOWS.has(k)) return GLOWS.get(k);
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${k},1)`); gr.addColorStop(0.35, `rgba(${k},0.35)`); gr.addColorStop(1, `rgba(${k},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  GLOWS.set(k, c);
+  return c;
+}
 function drawFog(g, wr, heroTk, lurks, view, now) {
   const W = wr.width, H = wr.height, dpr = window.devicePixelRatio || 1;
-  const f = ST.fogCv || (ST.fogCv = document.createElement('canvas'));
-  if (f.width !== Math.round(W * dpr) || f.height !== Math.round(H * dpr)) { f.width = Math.round(W * dpr); f.height = Math.round(H * dpr); }
-  const fg = f.getContext('2d');
-  fg.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fg.globalCompositeOperation = 'source-over';
-  fg.clearRect(0, 0, W, H);
-  fg.fillStyle = 'rgba(5, 7, 22, 0.9)'; // night
-  fg.fillRect(0, 0, W, H);
-  const el = heroTk && ST.board.querySelector(`.cell[data-k="${heroTk.k}"]`);
+  // g is the fog's own canvas, already cleared: night first, then the light is cut out of it, then the monsters on top
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'rgba(5, 7, 22, 0.9)'; // night
+  g.fillRect(0, 0, W, H);
+  const el = heroTk && (ST.cellEls.get(heroTk.k) || ST.board.querySelector(`.cell[data-k="${heroTk.k}"]`));
   if (el) {
-    const r = el.getBoundingClientRect(), X = r.left - wr.left, Y = r.top - wr.top, cw = r.width, ch = r.height;
-    if (ST.fogShape !== 'circle') {
-      // Square: the 3 x 3 tiles around the hero, with a soft edge
-      const blur = Math.max(4, cw * 0.42);
-      fg.globalCompositeOperation = 'destination-out';
-      fg.filter = `blur(${blur}px)`;
-      fg.fillStyle = '#000';
-      fg.fillRect(X - cw - blur * 0.8, Y - ch - blur * 0.8, cw * 3 + blur * 1.6, ch * 3 + blur * 1.6);
-      fg.filter = 'none';
-    } else {
-    // Circle: a round light around the hero, fully clear up to FOG_R0 tiles, soft fade to FOG_R1 tiles
-    const cx = X + cw / 2, cy = Y + ch / 2;
-    fg.globalCompositeOperation = 'destination-out';
-    fg.save();
-    fg.translate(cx, cy);
-    fg.scale(1, ch / cw); // squashed into an ellipse in the 45 degree view
-    const gr = fg.createRadialGradient(0, 0, cw * FOG_R0, 0, 0, cw * FOG_R1);
-    for (let i = 0; i <= 12; i++) { const t = i / 12, sm = 1 - t * t * (3 - 2 * t); gr.addColorStop(t, `rgba(0,0,0,${sm.toFixed(3)})`); } // smoothstep: no hard edge
-    fg.fillStyle = gr;
-    fg.beginPath();
-    fg.arc(0, 0, cw * FOG_R1, 0, Math.PI * 2);
-    fg.fill();
-    fg.restore();
-    }
-    fg.globalCompositeOperation = 'source-over';
+    const r = el.getBoundingClientRect(), X = r.left - wr.left, Y = r.top - wr.top;
+    const m = lightMask(ST.fogShape === 'circle' ? 'circle' : 'square', r.width, r.height, dpr);
+    g.globalCompositeOperation = 'destination-out';
+    g.drawImage(m.cv, X - m.ox, Y - m.oy, m.w, m.h);
+    g.globalCompositeOperation = 'source-over';
   }
-  g.drawImage(f, 0, 0, W, H);
   // the monsters in the dark: a dim shape, then the eyes glowing on top
   lurks.sort((a, b) => a.d - b.d);
   const P = view === 'iso' ? P_ISO : 1;
@@ -625,22 +666,16 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     const dx = Math.round(L.x - sp.ox * L.ps * Z), dy = Math.round(L.y - sp.oy * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
     // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
     g.globalAlpha = 0.85 * L.a;
-    g.filter = 'brightness(0.26) saturate(0.35)';
-    g.drawImage(sp.cv, dx, dy, dw, dh);
-    g.filter = 'none';
+    g.drawImage(darkBody(sp), dx, dy, dw, dh);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'lighter';
     const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed);
     for (const [x, y, z, r, col, str] of sp.glows) {
       const cx = L.x + x * L.ps * Z, cy = L.y + (y * P - z) * L.ps * Z, rr = Math.max(3, r * L.ps * 0.6);
-      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      const a = Math.min(1, str * pulse * L.a * 0.45);
-      gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${a})`);
-      gr.addColorStop(0.35, `rgba(${col[0]},${col[1]},${col[2]},${a * 0.35})`);
-      gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
-      g.fillStyle = gr;
-      g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      g.globalAlpha = Math.min(1, str * pulse * L.a * 0.45);
+      g.drawImage(glowSprite(col), cx - rr, cy - rr, rr * 2, rr * 2);
     }
+    g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     // the eye pixels themselves stay bright in the dark
     g.globalAlpha = L.a * pulse * 0.7;
@@ -719,7 +754,7 @@ export function off() {
   ST.on = false;
   const wrap = document.getElementById('board-wrap');
   wrap.classList.remove('demo');
-  for (const id of ['demo-layer']) { const e = $id(id); if (e) e.remove(); }
+  for (const id of ['demo-layer', 'demo-fog']) { const e = $id(id); if (e) e.remove(); }
   const b = document.getElementById('board');
   if (b) b.classList.remove('demo', 'demo-iso');
 }

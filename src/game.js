@@ -217,7 +217,7 @@ function syncHandZone(P) {
   if (c && c.zone && c.zone !== P.handZone) { P.handZone = c.zone; P.selected = 0; }
   fillHand(P);
 }
-const zoneTabOpen = (P, z) => S.mode.free || z <= P.zoneReached + 1;
+const zoneTabOpen = (P, z) => S.mode.free || ADM.place || z <= P.zoneReached + 1; // Admin Free place: every zone tab is open
 
 // ---------- Bonusuri ----------
 const BONUS = {
@@ -806,7 +806,7 @@ function placeTile(r, c) {
     hand.splice(P.selected, 1);
     hand.push(drawTile(P));
     P.selected = Math.min(P.selected, hand.length - 1);
-    syncHandZone(P);
+    fillHand(P); // 27 Dec: the zone tab you picked stays (no jump back to the hero's zone)
     render();
     return;
   }
@@ -2915,19 +2915,22 @@ $('board-wrap').addEventListener('wheel', (e) => {
   if (S.view !== 'zoom') return;
   e.preventDefault();
   if (S.lock) return; // Lock view: no zoom by scroll
-  const base = S.curSz, next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, base * Math.pow(1.0015, -e.deltaY)));
+  const base = S.zoomRaf ? S.zoomSz : S.curSz, next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, base * Math.pow(1.0015, -e.deltaY)));
   if (Math.round(next) === base) return;
   const rect = $('board-wrap').getBoundingClientRect();
   const mx = e.clientX - (rect.left + rect.width / 2), my = e.clientY - (rect.top + rect.height / 2);
   const f = next / base;
   S.pan = { x: mx - (mx - S.pan.x) * f, y: my - (my - S.pan.y) * f };
   S.zoomSz = next;
-  render();
+  // 27 Dec: many wheel steps in one screen frame = one redraw of the map
+  if (!S.zoomRaf) S.zoomRaf = requestAnimationFrame(() => { S.zoomRaf = 0; renderBoard(); flushCellFx(); });
 }, { passive: false });
 let drag = null, dragMoved = false;
 $('board-wrap').addEventListener('mousedown', (e) => {
-  if (!S || S.view !== 'zoom' || e.button !== 0 || e.target.closest('button')) return;
-  drag = { x: e.clientX, y: e.clientY, px: S.pan.x, py: S.pan.y };
+  // 27 Dec: left button or the mouse wheel held down (middle button) both pan the map
+  if (!S || S.view !== 'zoom' || (e.button !== 0 && e.button !== 1) || e.target.closest('button')) return;
+  if (e.button === 1) e.preventDefault(); // no browser auto-scroll
+  drag = { x: e.clientX, y: e.clientY, px: S.pan.x, py: S.pan.y, mid: e.button === 1 };
   dragMoved = false;
 });
 addEventListener('mousemove', (e) => {
@@ -2936,8 +2939,27 @@ addEventListener('mousemove', (e) => {
   if (!dragMoved && Math.hypot(dx, dy) < 5) return;
   dragMoved = true;
   S.pan = { x: drag.px + dx, y: drag.py + dy };
-  render();
+  panOnly();
 });
+// 27 Dec: panning only moves the map (once per screen frame); it does not build all the cells again like render() does.
+let panRaf = 0;
+function panOnly() {
+  if (panRaf) return;
+  panRaf = requestAnimationFrame(() => {
+    panRaf = 0;
+    if (!S) return;
+    const b = $('board');
+    const { r0, r1, c0, c1 } = viewBounds();
+    setBackground(S.curSz, r0, r1, c0, c1);
+    b.style.transform = S.view === 'zoom' ? `translate(${S.pan.x}px, ${S.pan.y}px)` : '';
+    if (S.cam === 'iso') {
+      const pan = S.view === 'zoom' && S.pan ? S.pan : { x: 0, y: 0 };
+      b.style.transform = `${b.style.transform} rotateX(45deg)`.trim();
+      b.style.transformOrigin = `calc(50% - ${pan.x}px) calc(50% - ${pan.y}px)`;
+    }
+    hideHoverPop();
+  });
+}
 // Clickul care vine imediat după tragere e înghițit o singură dată. Dacă browserul nu trimite acel click
 // (placa de sub mouse e redesenată în timpul tragerii), steagul se șterge oricum, ca să nu mănânce următorul click (ex. End turn).
 addEventListener('mouseup', () => { drag = null; if (dragMoved) setTimeout(() => { dragMoved = false; }, 0); });
