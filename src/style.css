@@ -1652,7 +1652,7 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 
 /* 27 Dec: View menu, top left under the sound icon. One button opens a box with Camera settings and Map settings.
    Fixed sizes: the box is always 236 x 332, rows that a map does not use (Sun, Grid) keep their space, invisible. */
-#view-menu { position: absolute; left: 12px; top: 74px; z-index: 4; }
+#view-menu { position: absolute; left: 12px; top: 96px; z-index: 4; }
 #vm-btn { width: 112px; height: 40px; box-sizing: border-box; padding: 0 12px; text-align: left; white-space: nowrap; }
 #vm-btn.open { background: #a0602a; }
 #vm-panel { position: absolute; left: 0; top: 48px; width: 236px; height: 332px; box-sizing: border-box; padding: 10px 12px;
