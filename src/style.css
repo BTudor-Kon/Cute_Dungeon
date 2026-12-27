@@ -1521,7 +1521,8 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-secret:hover:not(.evil) .shut { filter: brightness(1.15) drop-shadow(0 0 3px rgba(255, 236, 190, .7)); }
 #teaser .tz-b.tz-secret.evil { animation: se-bg 1.6s forwards; border-color: #e8160f; }
 #teaser .tz-secret.evil .shut { animation: se-shut 1.6s forwards; }
-#teaser .tz-secret.evil .rg { animation: se-rg 1.6s forwards, se-spin 7s linear 1.6s infinite; }  /* cât e selectat, cercul se învârte mereu */
+#teaser .tz-secret.evil .rg { animation: se-rg 1.6s forwards, se-spin 14s linear 1.6s infinite; }  /* cât e selectat, cercurile se învârt mereu */
+#teaser .tz-secret.evil .rg2 { animation: se-rg 1.6s forwards, se-spin 14s linear 1.6s infinite reverse; }  /* cercul mare, în sens opus */
 #teaser .tz-secret.evil .re { animation: se-re 1.6s forwards; }
 @keyframes se-spin { 0% { transform: rotate(0deg); filter: none; } 50% { transform: scale(1.03) rotate(180deg); filter: drop-shadow(0 0 3px rgba(255, 40, 30, .8)); }
   100% { transform: rotate(360deg); filter: none; } }

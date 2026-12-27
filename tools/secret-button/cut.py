@@ -24,4 +24,5 @@ def layer(m,name,s=0.139):
     rgba=np.dstack([np.full_like(sq,232),np.full_like(sq,22),np.full_like(sq,18),sq*m*255]).astype(np.uint8)
     im=Image.fromarray(rgba,'RGBA'); n=round(2*R*s); im=im.resize((n,n),Image.LANCZOS)
     can=Image.new('RGBA',(W,H),(0,0,0,0)); can.alpha_composite(im,(round(EX-n/2),round(EY-n/2))); can.save(sys.argv[2].rstrip('/')+'/'+name+'.png')
-layer(~eye,'t-rings'); layer(eye,'t-reye')
+rr=np.hypot(xx,yy)
+layer(~eye&(rr<375),'t-rings'); layer(rr>=375,'t-rings2'); layer(eye,'t-reye')   # inner ring, outer ring (they spin opposite ways), eye
