@@ -3051,22 +3051,38 @@ const TEASERS = [
 // 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
 // ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
 // fără să-i schimbe mărimea (38 x 38).
-const SECRET_EYE = '<svg class="se-svg" viewBox="-50 -30 100 60" aria-hidden="true">'
-  + '<defs><radialGradient id="se-glow"><stop offset="0" stop-color="#fff6d6" stop-opacity=".85"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>'
-  + '<radialGradient id="se-iris"><stop offset="0" stop-color="#fff7c9"/><stop offset=".55" stop-color="#ffd25e"/><stop offset="1" stop-color="#c98a12"/></radialGradient>'
-  + '<radialGradient id="se-red"><stop offset="0" stop-color="#ff8a6a"/><stop offset=".5" stop-color="#e81c1c"/><stop offset="1" stop-color="#6e0000"/></radialGradient></defs>'
-  + '<circle class="se-glow" r="26" fill="url(#se-glow)"/>'
-  + '<g class="se-wing l"><path d="M-14 2 C-22 -12 -36 -18 -46 -14 C-40 -10 -40 -6 -44 -3 C-37 -2 -37 1 -41 4 C-33 5 -32 8 -35 11 C-26 10 -19 8 -14 2 Z"/>'
-  + '<path class="se-f" d="M-18 1 C-26 -6 -34 -9 -41 -9 M-19 4 C-27 1 -33 1 -38 2 M-18 6 C-24 6 -29 7 -32 9"/></g>'
-  + '<g class="se-wing r"><path d="M14 2 C22 -12 36 -18 46 -14 C40 -10 40 -6 44 -3 C37 -2 37 1 41 4 C33 5 32 8 35 11 C26 10 19 8 14 2 Z"/>'
-  + '<path class="se-f" d="M18 1 C26 -6 34 -9 41 -9 M19 4 C27 1 33 1 38 2 M18 6 C24 6 29 7 32 9"/></g>'
-  + '<ellipse class="se-halo" cx="0" cy="-19" rx="11" ry="3.2"/>'
-  + '<g class="se-open"><path class="se-white" d="M-13 2 Q0 -10 13 2 Q0 13 -13 2 Z"/>'
-  + '<circle class="se-iris" cy="2" r="5.6" fill="url(#se-iris)"/><circle class="se-red" cy="2" r="5.6" fill="url(#se-red)"/>'
-  + '<ellipse class="se-pupil" cy="2" rx="1.3" ry="4.2"/><circle class="se-shine" cx="2" cy="-.4" r="1.2"/>'
-  + '<path class="se-lid" d="M-13 2 Q0 -10 13 2 Q0 13 -13 2 Z"/></g>'
-  + '<g class="se-shut"><path d="M-12 1 Q0 9 12 1"/><path d="M-8 5 L-10 9 M-3 6.6 L-3.6 10.8 M3 6.6 L3.6 10.8 M8 5 L10 9"/></g>'
-  + '</svg>';
+// Stil ca la pozele de referință (tuș gros, culori pictate, granulație): aripi cu pene albastru-gri, halo subțire auriu.
+const SECRET_EYE = (() => {
+  const f = (n) => n.toFixed(2);
+  const bone = (t) => { const a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; return [a * -12 + b * -20 + c * -33, a * 0 + b * -6 + c * -19]; };
+  const feather = (x, y, ang, len, w, cls) => {
+    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, tx = x + dx * len, ty = y + dy * len;
+    const m1x = x + dx * len * 0.45 + nx * w, m1y = y + dy * len * 0.45 + ny * w, m2x = x + dx * len * 0.45 - nx * w, m2y = y + dy * len * 0.45 - ny * w;
+    return `<path class="${cls}" d="M${f(x)} ${f(y)} Q${f(m1x)} ${f(m1y)} ${f(tx)} ${f(ty)} Q${f(m2x)} ${f(m2y)} ${f(x)} ${f(y)}Z"/>`
+      + `<path class="se-q" d="M${f(x)} ${f(y)} L${f(x + dx * len * 0.8)} ${f(y + dy * len * 0.8)}"/>`;
+  };
+  let wing = '';
+  for (let k = 12; k >= 0; k--) { const t = 0.15 + 0.85 * k / 12, [x, y] = bone(t); wing += feather(x, y, (115 + 105 * t) * Math.PI / 180, 10 + 7 * t, 3 + 0.8 * t, 'se-p'); }
+  for (let k = 10; k >= 0; k--) { const t = 0.04 + 0.86 * k / 10, [x, y] = bone(t); wing += feather(x, y, (108 + 100 * t) * Math.PI / 180, 6 + 3.5 * t, 2.7, 'se-c'); }
+  for (let k = 8; k >= 0; k--) { const t = 0.02 + 0.8 * k / 8, [x, y] = bone(t); wing += feather(x, y, (100 + 95 * t) * Math.PI / 180, 3.4 + 1.6 * t, 2.1, 'se-s'); }
+  const [bx, by] = bone(1);
+  wing += `<path class="se-bone" d="M-12 0 Q-20 -6 ${f(bx)} ${f(by)}"/>`;
+  return '<svg class="se-svg" viewBox="-50 -30 100 60" aria-hidden="true"><defs>'
+    + '<filter id="se-grain" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.9" numOctaves="2" seed="7" result="n"/>'
+    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.12 0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 -0.7 0.5" result="g"/>'
+    + '<feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge></filter>'
+    + '<filter id="se-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.1"/></filter>'
+    + '<radialGradient id="se-irisg"><stop offset="0" stop-color="#f4e7b4"/><stop offset=".6" stop-color="#b9c9a6"/><stop offset="1" stop-color="#5f7f86"/></radialGradient>'
+    + '<radialGradient id="se-redg"><stop offset="0" stop-color="#ff6a3a"/><stop offset=".55" stop-color="#d0141c"/><stop offset="1" stop-color="#3a0006"/></radialGradient></defs>'
+    + `<g class="se-wing l" filter="url(#se-grain)">${wing}</g><g class="se-wing r" filter="url(#se-grain)"><g transform="scale(-1 1)">${wing}</g></g>`
+    + '<g class="se-halo"><ellipse class="se-hg" cx="0" cy="-17.5" rx="10.5" ry="2.6" filter="url(#se-soft)"/><ellipse class="se-hl" cx="0" cy="-17.5" rx="10.5" ry="2.6"/></g>'
+    + '<g class="se-open"><path class="se-white" d="M-13 2 Q-6 -7.5 0 -7.5 Q6 -7.5 13 2 Q6 10 0 10 Q-6 10 -13 2Z"/>'
+    + '<circle class="se-iris" cy="1.8" r="6"/><circle class="se-red" cy="1.8" r="6"/>'
+    + '<ellipse class="se-pupil" cy="1.8" rx="1.4" ry="4.6"/><circle class="se-shine" cx="2.2" cy="-1" r="1.1"/>'
+    + '<path class="se-lid" d="M-13 2 Q-6 -7.5 0 -7.5 Q6 -7.5 13 2 Q6 10 0 10 Q-6 10 -13 2Z"/><path class="se-crease" d="M-10 -3.5 Q0 -11 10 -3.5"/></g>'
+    + '<g class="se-shut"><path class="se-sl" d="M-12 0.5 Q0 8.5 12 0.5"/><path class="se-sk" d="M-8 4.4 L-10.2 8.2 M-4 6 L-4.9 10 M0 6.6 L0 10.8 M4 6 L4.9 10 M8 4.4 L10.2 8.2"/><path class="se-sc" d="M-9 -2 Q0 -6 9 -2"/></g>'
+    + '</svg>';
+})();
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {
