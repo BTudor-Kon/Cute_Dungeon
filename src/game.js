@@ -3050,9 +3050,9 @@ const TEASERS = [
 ];
 // 27 Dec: butonul secret, un pătrățel 38 x 38 lângă Teaser 6 Final.
 // 27 Dec: ochiul închis (varianta E: C fără lacrimă, cu coroana de la B) e desenat cu tools/secret-button/closed.py,
-// inelele roșii și ochiul din ele cu tools/secret-button/rings.py. Poze în assets/ui/secret/.
+// inelele roșii și ochiul mic (pe diagonală la început) cu tools/secret-button/rings.py, ochiul mare cu pupila din poza 3 a owner-ului cu cut.py. Poze în assets/ui/secret/.
 // Repaus: ochi închis. Hover: pătratul se luminează puțin. Click: inelele intră rotindu-se, ochiul roșu se deschide și rămâne cât rulează teaserul.
-const SECRET_EYE = ['t-closed:shut', 't-rings:rg', 't-reye:re']
+const SECRET_EYE = ['t-closed:shut', 't-rings:rg', 't-reye0:r0', 't-reye:re']
   .map((x) => { const [f, c] = x.split(':'); return `<img class="se ${c}" src="assets/ui/secret/${f}.png" alt="" draggable="false">`; }).join('');
 function openTeaser() {
   let w = document.getElementById('teaser');

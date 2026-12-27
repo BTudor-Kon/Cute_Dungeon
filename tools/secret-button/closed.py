@@ -1,7 +1,7 @@
 # Closed-eye variants for the secret button (cream ink, button rest state). Usage: python3 closed.py <out folder>; copy the chosen one to assets/ui/secret/t-closed.png
 import sys, math, random
 src=open(__file__.replace('closed.py','draw_v5.py')).read().split('# 1 closed')[0]
-src=src.replace("CX,CY=48,38","CX,CY=49,39")
+src=src.replace("CX,CY=48,38","CX,CY=48,38")
 exec(src)
 OUTD=sys.argv[1].rstrip('/')+'/'
 def save2(im,name):
