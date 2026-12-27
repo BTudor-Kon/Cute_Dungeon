@@ -10,7 +10,8 @@
 // - Modular: objects are placed from a field that looks at the neighbour tiles. Forest next to forest fills the
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
 import * as CAVE from './cave.js';
-import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, EYE_RAMPS } from './lurk.js';
+import * as PROPS from './props.js';
+import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, LURK_CLASS, WATER_LURKER, EYE_RAMPS } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -102,9 +103,13 @@ const lurkDrawK = (name) => (LURK_SIZE[name] || 1) / lurkBuildK(name);
 // 27 Dec: every fog monster is baked as LURK_F pictures of a loop (walking legs, a slithering body, swaying tentacles,
 // flapping wings...). The voxels are bent for each picture before they are baked, so the motion is real voxel motion.
 const LURK_F = 10;
-function lurkBend(name, pts, glows, f) {
-  const o = LURK_ANIM[name] || { t: 'breathe', A: 0.05, P: 2 };
-  const ph0 = (f / LURK_F) * Math.PI * 2;
+// 28 Dec: three loops per monster: w = its action (walking, slithering...), i = standing still (breathing, the head
+// turning to look around), s = asleep (lying low, slow breathing, eyes shut). Number of pictures in each loop:
+const LURK_FR = { w: LURK_F, i: 8, s: 6 };
+function lurkBend(name, pts, glows, f, mode = 'w') {
+  const o0 = LURK_ANIM[name] || { t: 'breathe', A: 0.05, P: 2 };
+  const ph0 = (f / LURK_FR[mode]) * Math.PI * 2;
+  const o = mode === 'w' ? o0 : { ...o0, t: mode === 'i' ? 'idle' : 'sleep' };
   let H = 1, cx = 0, cy = 0, mx = 1, my = 1, n = 0;
   for (const p of pts) { H = Math.max(H, p[2]); cx += p[0]; cy += p[1]; n++; }
   cx /= n || 1; cy /= n || 1;
@@ -123,6 +128,8 @@ function lurkBend(name, pts, glows, f) {
         lon += A * sn(ph) * w; z += A * 0.5 * Math.max(0, cs(ph)) * w;
       } else {
         z += A * 0.12 * cs(ph0 * 2);
+        lat += A * 0.06 * sn(ph0); // the body rolls a little from one foot to the other
+        if (z > H * 0.75) lon += A * 0.14 * sn(ph0 - 0.9); // the head lags behind the body (secondary motion)
         if (o.arms && z > H * 0.4 && z < H * 0.88 && Math.abs(lat) > mLat * 0.5) lon -= A * 0.55 * sn(ph0 + (lat > 0 ? 0 : PI)) * Math.min(1, (Math.abs(lat) - mLat * 0.5) / (mLat * 0.3));
         if (o.wings && Math.abs(lat) > mLat * 0.4) z += 3 * sn(ph0 * 2) * (Math.abs(lat) - mLat * 0.4) / (mLat * 0.6);
       }
@@ -141,10 +148,22 @@ function lurkBend(name, pts, glows, f) {
       const z0 = (o.z0 || 0) * H, w = Math.max(0, (z - z0) / Math.max(1, H - z0));
       lat += o.A * sn(ph0 + z * 0.12) * w; lon += o.A * 0.5 * cs(ph0 + z * 0.12) * w;
       if (o.float) z += o.float * (1 + sn(ph0));
+      if (o.spin) { const an = ph0 / 3, c = cs(an), s2 = sn(an); const l2 = lat * c - lon * s2; lon = lat * s2 + lon * c; lat = l2; } // the iele dance in a ring
     } else if (o.t === 'fly') {
       const d = Math.abs(lat);
       if (d > mLat * 0.3) z += o.A * sn(ph0) * (d - mLat * 0.3) / (mLat * 0.7);
       if (o.float) z += o.float * (1 + sn(ph0 + 1));
+    } else if (o.t === 'idle') {
+      // breathing, and the head turning slowly to one side and back (anticipation: it looks before it moves)
+      const k = 0.022 * Math.sin(ph0);
+      lat *= 1 + k * 0.6; lon *= 1 + k * 0.6; z *= 1 + k;
+      if (z > H * 0.68) { const w = Math.min(1, (z - H * 0.68) / (H * 0.25)), an = 0.22 * Math.sin(ph0) * w, c = Math.cos(an), sn2 = Math.sin(an); const l2 = lat * c - lon * sn2; lon = lat * sn2 + lon * c; lat = l2; }
+      if (o0.float) z += o0.float * 0.6 * (1 + Math.sin(ph0));
+    } else if (o.t === 'sleep') {
+      // lying low: legs folded under, body down and a little wider, slow deep breaths
+      const LH = (o0.legH || 0.25) * H, k = 0.035 * Math.sin(ph0);
+      z = z < LH ? z * 0.4 : LH * 0.4 + (z - LH) * 0.8;
+      lat *= 1.08 + k; lon *= 1.04; z *= 1 + k * 0.8;
     } else if (o.t === 'breathe') {
       const k = o.A * sn(ph0);
       lat *= 1 + k; lon *= 1 + k; z *= 1 - k * 0.8;
@@ -155,7 +174,7 @@ function lurkBend(name, pts, glows, f) {
   for (const p of pts) { const [x, y, z] = bend(p[0], p[1], p[2]); p[0] = x; p[1] = y; p[2] = Math.max(0, z); }
   for (const g of glows) { const [x, y, z] = bend(g[0], g[1], g[2]); g[0] = x; g[1] = y; g[2] = z; }
 }
-function lurkBuild(a, name, s, f = 0) {
+function lurkBuild(a, name, s, f = 0, mode = 'w') {
   const k = LURK_K * lurkBuildK(name), eyesL = [], rest = [], eyeCells = new Set(), glows = [];
   const cell = (x, y, z) => `${Math.round(x * k / 3)},${Math.round(y * k / 3)},${Math.round(z * k / 3)}`;
   LURK_BY_NAME[name]({
@@ -164,14 +183,14 @@ function lurkBuild(a, name, s, f = 0) {
     glow: (x, y, z, r, col, str) => glows.push([x, y, z, r, col, str]),
     noShadow: a.noShadow,
   }, s);
-  lurkBend(name, eyesL.concat(rest), glows, f);
+  lurkBend(name, eyesL.concat(rest), glows, f, mode);
   for (const [x, y, z] of eyesL) eyeCells.add(cell(x, y, z));
   for (const [x, y, z, r, col, str] of glows) a.glow(x * k, y * k, z * k, r * k, col, str);
   for (const [x, y, z, r, v] of eyesL) a.emit(x * k, y * k, z * k, r, v);
   for (const [x, y, z, r, v] of rest) if (!eyeCells.has(cell(x, y, z))) a.emit(x * k, y * k, z * k, r, v);
 }
 const BUILD = {
-  lurk: (name, s, f) => (a) => lurkBuild(a, name, +s, +(f || 0)), // fog-of-war monsters (lurk.js), f = picture of the loop
+  lurk: (name, s, f, m) => (a) => lurkBuild(a, name, +s, +(f || 0), m || 'w'), // fog-of-war monsters (lurk.js), f = picture of the loop m
   oak: (s, sz) => (a) => V.oak(a, 0, 0, +s, sz / 100),
   fruit: (s, f) => (a) => V.fruitTree(a, 0, 0, +s, f === 'o' ? V.RAMP.amber : V.RAMP.flowerR),
   bush: (s, fl) => (a) => V.bush(a, 0, 0, +s, 0.9, fl === '1' ? V.RAMP.flowerR : fl === '2' ? V.RAMP.flowerY : null),
@@ -206,6 +225,17 @@ const BUILD = {
   vein: (s, k) => (a) => CAVE.oreVein(a, 0, 0, +s, k),
   mcamp: (s) => (a) => CAVE.minersCamp(a, 0, 0, +s),
   cavein: (s) => (a) => CAVE.cavein(a, 0, 0, +s),
+  // 28 Dec: more forest and mountain props (props.js)
+  troita: (s, snow) => (a) => PROPS.troita(a, 0, 0, +s, snow === '1'),
+  fring: (s) => (a) => PROPS.fairyRing(a, 0, 0, +s),
+  flog: (s) => (a) => PROPS.fallenLog(a, 0, 0, +s),
+  pumpk: (s) => (a) => PROPS.pumpkins(a, 0, 0, +s),
+  menhir: (s, snow) => (a) => PROPS.menhirs(a, 0, 0, +s, snow === '1'),
+  wbarrow: (s) => (a) => PROPS.wheelbarrow(a, 0, 0, +s),
+  ispike: (s) => (a) => PROPS.iceSpikes(a, 0, 0, +s),
+  elk: (s) => (a) => PROPS.elkSkull(a, 0, 0, +s),
+  dfire: (s) => (a) => PROPS.deadFire(a, 0, 0, +s),
+  bfence2: (s) => (a) => PROPS.buriedFence(a, 0, 0, +s),
   lantern: () => (a) => V.lantern(a, 0, 0, 24),
   tower: () => (a) => V.tower(a, 0, 0, { w: 24, h: 54 }),
   wall: (L, ax) => (a) => (ax === '1' ? V.stoneWall(a, 0, 0, 0, +L) : V.stoneWall(a, 0, 0, +L, 0)),
@@ -343,9 +373,19 @@ function layoutTile(k, t) {
   const corners = [0, 1, 2, 3].sort((a, b) => h(a) - h(b)).map((i) => CORNERS[i]);
   const put = (key, rad, ci, dx = 0, dy = 0) => { const [x, y] = corners[ci % 4]; const X = x + dx, Y = y + dy; if (room(X, Y, rad)) add(key, X, Y, rad); };
   const s6 = Math.floor(h(9) * 6);
-  if (z === 3 && FIELD.has(th) && h(21) < 0.4) { // 27 Dec: the caves are not empty: a dead miner, a lost pickaxe, ore in the rock
-    const pick = h(22), key = pick < 0.3 ? `miner:${s6}` : pick < 0.55 ? `vein:${s6}:${['ruby', 'emerald', 'gold'][s6 % 3]}` : pick < 0.8 ? `pick:${s6}` : `cavein:${s6}`;
-    for (let i = 0; i < 4; i++) { const [x, y] = CORNERS[(i + Math.floor(h(23) * 4)) % 4]; const ok = objs.filter((o) => Math.hypot(o.x - x, o.y - y) < 16); if (roadAt(roads, x, y) > 26) { for (const o of ok) objs.splice(objs.indexOf(o), 1); add(key, x, y, 14); break; } }
+  // 27-28 Dec: one extra prop on some tiles, picked from a long list per zone, so tiles differ more without
+  // getting more crowded (it takes the place of whatever stood in that corner)
+  const EXTRA = {
+    1: [`troita:${s6}:0`, `fring:${s6}`, `flog:${s6}`, `pumpk:${s6}`, `menhir:${s6}:0`, `wbarrow:${s6}`],
+    2: [`troita:${s6}:1`, `ispike:${s6}`, `elk:${s6}`, `dfire:${s6}`, `bfence2:${s6}`, `menhir:${s6}:1`],
+    3: [`miner:${s6}`, `vein:${s6}:${['ruby', 'emerald', 'gold'][s6 % 3]}`, `pick:${s6}`, `cavein:${s6}`],
+  };
+  if (EXTRA[z] && !['farm', 'pond', 'mill', 'market', 'yard', 'frozen', 'pool', 'lair', 'castle', 'treasure'].includes(th) && h(21) < (z === 3 ? 0.4 : 0.35)) {
+    const list = EXTRA[z], key = list[Math.floor(h(22) * list.length) % list.length];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = CORNERS[(i + Math.floor(h(23) * 4)) % 4];
+      if (roadAt(roads, x, y) > 26) { for (const o of objs.filter((o) => Math.hypot(o.x - x, o.y - y) < 16)) objs.splice(objs.indexOf(o), 1); add(key, x, y, 14); break; }
+    }
   }
   if (th === 'meadow') {
     put(`bush:${s6}:1`, 8, 0); put(`bush:${(s6 + 1) % 6}:2`, 8, 1, -6, 4); put(`rock:${s6}:6:0`, 6, 2); put(`stump:${s6}`, 4, 3, 6, -4);
@@ -636,7 +676,9 @@ function frame0() {
         // monsters stay hidden inside the light, faint at its edge
         const circle = ST.fogShape === 'circle', d = circle ? Math.hypot(dr, dc) : Math.max(Math.abs(dr), Math.abs(dc));
         const show = circle ? d >= FOG_LURK : d >= 2, faint = circle ? d < FOG_LURK + 0.6 : d === 2;
-        if (show) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: faint ? 0.55 : 1 });
+        // 28 Dec: next to the light only small monsters; medium ones a ring further, large ones further still
+        const cls = LURK_CLASS[lk.key.split(':')[1]] || 0, far = circle ? d - FOG_LURK : d - 2;
+        if (show && far >= (cls === 2 ? (circle ? 1.8 : 2) : cls === 1 ? (circle ? 0.8 : 1) : 0)) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: faint ? 0.55 : 1 });
       }
     }
     if (now - (t.lastBorn || 0) > 850) {
@@ -731,6 +773,10 @@ function lurkerOf(k, t) {
   if (t.lurk !== undefined) return t.lurk;
   const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
   t.lurk = null;
+  if (!t.cell.special && ['pond', 'frozen', 'pool'].includes(t.theme) && V.H3(r, c, 76) < 0.7) { // 28 Dec: a siren waits by the water
+    const seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
+    return (t.lurk = { key: `lurk:${WATER_LURKER}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed });
+  }
   if (t.cell.special || V.H3(r, c, 77) > 0.15) return null; // about 1 tile in 7: 2-3 monsters in a 4 x 4 patch of dark
   const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
   t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
@@ -802,13 +848,15 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
   const P = view === 'iso' ? P_ISO : 1;
   for (const L of lurks) {
     const name = L.lk.key.split(':')[1], an = LURK_ANIM[name] || { P: 2 };
+    const st = lurkState(an, L.lk.seed, now / 1000);
     // the picture of the loop for this moment; while a picture is not baked yet, the last one shown stays
-    const fr = Math.floor(((now / 1000) / an.P + L.lk.seed * 0.137) * LURK_F) % LURK_F;
-    let sp = getSprite(`${L.lk.key}:${fr}`, view);
-    if (sp) L.lk.sp = sp; else sp = L.lk.sp || getSprite(`${L.lk.key}:0`, view);
+    const n = LURK_FR[st.mode], per = st.mode === 'w' ? an.P : st.mode === 'i' ? 2.6 : 3.6;
+    const fr = Math.floor(((now / 1000) / per + L.lk.seed * 0.137) * n) % n;
+    let sp = getSprite(`${L.lk.key}:${fr}:${st.mode}`, view);
+    if (sp) L.lk.sp = sp; else sp = L.lk.sp || getSprite(`${L.lk.key}:0:w`, view);
     if (!sp) continue;
     g.imageSmoothingEnabled = L.ps < 1;
-    const Z = lurkDrawK(name), mv = lurkMove(name, L, now);
+    const Z = lurkDrawK(name), mv = lurkMove(name, L, st.walkT * 1000);
     const bx = L.x + mv.x, by = L.y + mv.y; // ground point after the move
     const dx = Math.round(bx - sp.ox * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
     const dy = Math.round(by - sp.oy * L.ps * Z + mv.sink * dh);
@@ -829,7 +877,11 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     g.globalAlpha = 1;
     // the eyes: a slow pulse, now and then a sudden flare, and a quick blink every few seconds
     const t = now / 1000, bl = (t + L.lk.seed * 0.71) % 4.7;
-    if (!(bl < 0.14)) {
+    if (st.mode === 's') { // asleep: eyes shut, a few z's float up
+      g.fillStyle = '#b8c8ff'; g.font = `bold ${Math.max(8, Math.round(9 * L.ps * 1.4))}px sans-serif`;
+      for (let i = 0; i < 3; i++) { const p = ((t * 0.45 + i / 3 + L.lk.seed * 0.1) % 1); g.globalAlpha = L.a * 0.7 * Math.sin(p * Math.PI); g.fillText('z', dx + dw * 0.55 + p * 10 * L.ps + Math.sin(p * 6) * 3 * L.ps, dy - p * 26 * L.ps); }
+      g.globalAlpha = 1;
+    } else if (!(bl < 0.14)) {
       const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
       const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
       g.globalCompositeOperation = 'lighter';
@@ -849,6 +901,15 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     g.restore();
   }
   g.restore();
+}
+// 28 Dec: each monster has its own day: it walks (or does its thing), stops and looks around, then falls asleep,
+// and starts again. The ones that fly or float never sleep. walkT = the time spent walking, so a monster that
+// stops stays where it stopped.
+function lurkState(an, seed, t) {
+  if (an.awake) return { mode: 'w', walkT: t };
+  const C = 26 + (seed % 7) * 2, k = Math.floor((t + seed * 3.1) / C), p = ((t + seed * 3.1) % C) / C;
+  const W = 0.45, I = 0.72, walkT = k * W * C + Math.min(p, W) * C;
+  return { mode: p < W ? 'w' : p < I ? 'i' : 's', walkT };
 }
 // 27 Dec: on top of the baked loop (legs, wave, sway), some monsters also move around their tile:
 // the ones standing sideways walk left and right (turning around at each end), worms and tentacles dig into the ground
@@ -953,4 +1014,4 @@ export function off() {
 
 // For tests: how much is cached and waiting.
 export function stats() { return { tiles: ST.tiles.size, sprites: ST.sprites.size, queue: ST.queue.length }; }
-export const __lurkFn = (n, s, f = 0) => (a) => lurkBuild(a, n, s, f); // for the test sheet
+export const __lurkFn = (n, s, f = 0, m = 'w') => (a) => lurkBuild(a, n, s, f, m); // for the test sheet
