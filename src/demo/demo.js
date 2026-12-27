@@ -9,7 +9,7 @@
 // - The objects are drawn on one canvas above the map. It is redrawn only when the map moves or something changes.
 // - Modular: objects are placed from a field that looks at the neighbour tiles. Forest next to forest fills the
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
-import { LURKERS, LURK_BY_NAME, EYE_RAMPS } from './lurk.js';
+import { LURKERS, LURK_BY_NAME, LURK_SIZE, EYE_RAMPS } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -94,8 +94,12 @@ const AMB3 = 0.24;
 // Fog monsters are drawn 1.6x bigger than their builder size (more voxels, so faces and eyes read),
 // and the eye voxels go first so the body never paints over them.
 const LURK_K = 1.6;
+// Each monster has its own size (LURK_SIZE). Up to 2.5x it is built bigger (same small voxels);
+// past that the built sprite is drawn bigger, since more spread would leave holes between the voxels.
+const lurkBuildK = (name) => Math.max(0.6, Math.min(2.5, LURK_SIZE[name] || 1));
+const lurkDrawK = (name) => (LURK_SIZE[name] || 1) / lurkBuildK(name);
 function lurkBuild(a, name, s) {
-  const k = LURK_K, eyesL = [], rest = [], eyeCells = new Set();
+  const k = LURK_K * lurkBuildK(name), eyesL = [], rest = [], eyeCells = new Set();
   const cell = (x, y, z) => `${Math.round(x * k / 3)},${Math.round(y * k / 3)},${Math.round(z * k / 3)}`;
   LURK_BY_NAME[name]({
     lit: a.lit,
@@ -471,7 +475,7 @@ function frame0() {
   const now = performance.now();
   const anim = now - (ST.lastBorn || 0) < 900;
   const heroTk = ST.fog ? ST.tokens.find((t) => t.kind === 'hero' && t.cur) : null;
-  const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fog}|${heroTk ? heroTk.k : ''}`;
+  const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fog}|${ST.fogShape}|${heroTk ? heroTk.k : ''}`;
   const fogTick = ST.fog && now - (ST.fogT || 0) > 70; // the eyes in the fog glow slowly, ~14 pictures a second
   if (!anim && !ST.dirty && !fogTick && sig === ST.last) return;
   if (ST.fog) ST.fogT = now;
@@ -493,8 +497,11 @@ function frame0() {
     if (ST.fog && heroTk) {
       const lk = lurkerOf(k, t);
       if (lk) {
-        const [hr, hc] = parseK(heroTk.k), d = Math.max(Math.abs(pos.r - hr), Math.abs(parseK(k)[1] - hc));
-        if (d >= 2) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: d === 2 ? 0.55 : 1 });
+        const [hr, hc] = parseK(heroTk.k), dr = pos.r - hr, dc = parseK(k)[1] - hc;
+        // monsters stay hidden inside the light, faint at its edge
+        const circle = ST.fogShape === 'circle', d = circle ? Math.hypot(dr, dc) : Math.max(Math.abs(dr), Math.abs(dc));
+        const show = circle ? d >= FOG_R1 : d >= 2, faint = circle ? d < FOG_R1 + 0.6 : d === 2;
+        if (show) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: faint ? 0.55 : 1 });
       }
     }
     if (now - (t.lastBorn || 0) > 850) {
@@ -556,13 +563,14 @@ function frame0() {
 }
 
 // ---- fog of war (View menu > Light settings) ----
-// The hero sees the 3 x 3 tiles around him (his tile in the middle). After that a soft fade into a dark night.
+// The hero sees the 3 x 3 tiles around him (Square, the default) or a round light of about 2 tiles (Circle). After that a soft fade into a dark night.
 // Some tiles in the dark have a monster: only a dim shape and its glowing eyes (they hide when you come close).
+const FOG_R0 = 1.7, FOG_R1 = 2.7; // light circle radius in tiles (clear, then end of the fade)
 function lurkerOf(k, t) {
   if (t.lurk !== undefined) return t.lurk;
   const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
   t.lurk = null;
-  if (t.cell.special || V.H3(r, c, 77) > 0.45) return null; // about 1 tile in 2 in the dark has one
+  if (t.cell.special || V.H3(r, c, 77) > 0.15) return null; // about 1 tile in 7: 2-3 monsters in a 4 x 4 patch of dark
   const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
   t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
   return t.lurk;
@@ -580,12 +588,31 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
   const el = heroTk && ST.board.querySelector(`.cell[data-k="${heroTk.k}"]`);
   if (el) {
     const r = el.getBoundingClientRect(), X = r.left - wr.left, Y = r.top - wr.top, cw = r.width, ch = r.height;
-    const blur = Math.max(4, cw * 0.42);
+    if (ST.fogShape !== 'circle') {
+      // Square: the 3 x 3 tiles around the hero, with a soft edge
+      const blur = Math.max(4, cw * 0.42);
+      fg.globalCompositeOperation = 'destination-out';
+      fg.filter = `blur(${blur}px)`;
+      fg.fillStyle = '#000';
+      fg.fillRect(X - cw - blur * 0.8, Y - ch - blur * 0.8, cw * 3 + blur * 1.6, ch * 3 + blur * 1.6);
+      fg.filter = 'none';
+    } else {
+    // Circle: a round light around the hero, fully clear up to FOG_R0 tiles, soft fade to FOG_R1 tiles
+    const cx = X + cw / 2, cy = Y + ch / 2;
     fg.globalCompositeOperation = 'destination-out';
-    fg.filter = `blur(${blur}px)`;
-    fg.fillStyle = '#000';
-    fg.fillRect(X - cw - blur * 0.8, Y - ch - blur * 0.8, cw * 3 + blur * 1.6, ch * 3 + blur * 1.6);
-    fg.filter = 'none';
+    fg.save();
+    fg.translate(cx, cy);
+    fg.scale(1, ch / cw); // squashed into an ellipse in the 45 degree view
+    const gr = fg.createRadialGradient(0, 0, cw * FOG_R0, 0, 0, cw * FOG_R1);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(0.5, 'rgba(0,0,0,0.6)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    fg.fillStyle = gr;
+    fg.beginPath();
+    fg.arc(0, 0, cw * FOG_R1, 0, Math.PI * 2);
+    fg.fill();
+    fg.restore();
+    }
     fg.globalCompositeOperation = 'source-over';
   }
   g.drawImage(f, 0, 0, W, H);
@@ -596,7 +623,7 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     const sp = getSprite(L.lk.key, view);
     if (!sp) continue;
     g.imageSmoothingEnabled = L.ps < 1;
-    const Z = 1;
+    const Z = lurkDrawK(L.lk.key.split(':')[1]);
     const dx = Math.round(L.x - sp.ox * L.ps * Z), dy = Math.round(L.y - sp.oy * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
     // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
     g.globalAlpha = 0.85 * L.a;
@@ -645,6 +672,7 @@ export function decorate(b, S, tokens, rerender) {
   ensureUI(wrap);
   setSun(S.sun !== false);
   setFog(!!S.fog);
+  if (ST.fogShape !== (S.fogShape === 'circle' ? 'circle' : 'square')) { ST.fogShape = S.fogShape === 'circle' ? 'circle' : 'square'; ST.dirty = true; }
   b.classList.toggle('demo-iso', ST.cam === 'iso');
   // new tiles: pick a theme, queue the ground; then lay out objects of every tile whose neighbours changed
   const now = performance.now();

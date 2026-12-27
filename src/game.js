@@ -2857,6 +2857,10 @@ function viewMenuPaint() {
   $('sun-btn').classList.toggle('gone', !S.mode.demo);
   $('grid-btn').classList.toggle('gone', !S.mode.demo);
   $('fog-btn').classList.toggle('gone', !S.mode.demo);
+  // fog shape: Square (default at every start) or Circle; the row keeps its place when the fog is off
+  on('fog-sq', S.fogShape !== 'circle'); on('fog-ci', S.fogShape === 'circle');
+  $('fog-shape').classList.toggle('off', !S.fog);
+  $('fog-shape').classList.toggle('gone', !S.mode.demo);
   // Light settings has only Demo Test rows: the whole section stays in its place, invisible, on the other maps.
   document.querySelectorAll('#vm-panel .vm-light').forEach((e) => e.classList.toggle('gone', !S.mode.demo));
 }
@@ -2868,6 +2872,8 @@ $('tilt-btn').onclick = () => { S.cam = S.cam === 'iso' ? 'top' : 'iso'; render(
 $('sun-btn').onclick = () => { S.sun = S.sun === false; render(); };
 $('grid-btn').onclick = () => { S.grid = !S.grid; render(); };
 $('fog-btn').onclick = () => { S.fog = !S.fog; render(); };
+$('fog-sq').onclick = () => { S.fogShape = 'square'; render(); };
+$('fog-ci').onclick = () => { S.fogShape = 'circle'; render(); };
 // Scroll = zoom in / out (în vederea Zoom), rămâne sub cursor. Tragi cu mouse-ul ca să muți harta.
 let lastSpin = 0;
 $('board-wrap').addEventListener('wheel', (e) => {
