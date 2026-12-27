@@ -46,9 +46,9 @@ export const POWERS = {
   warrior: { text: 'Starts with 1 pet', startPet: 1 },
   vampire: { text: 'Beat a monster at 1 life: +1 life', lastHeartHeal: true },
   fairy: { text: 'Rotate here: free once per turn', freeRotate: true },
-  witch: { text: '7 spell slots (not 5)', spellSlots: 7 },
-  druid: { text: 'Can leave a tame before the roll, 1 per turn', leaveTame: true },
-  wolf: { text: '5 steps per turn (not 3)', steps: 5 },
+  witch: { text: '+2 extra spell slots', spellSlots: 7 },
+  druid: { text: '1x free leave before taming', leaveTame: true },
+  wolf: { text: '+2 extra steps', steps: 5 },
 };
 
 // Zone (regiuni). fixed = [min, max]: numarul fix al fiecarui monstru, ales la intamplare intre cele doua (21 Dec). monsterDice = [min, max] zaruri.
