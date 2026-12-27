@@ -177,12 +177,54 @@ function bigCrystal(a,x,y,s,ramp,gc,size=1){crystal(a,x,y,s,(46+H3(s,1,0)*20)*si
 function minePost(a,x,y,ax){for(const o of [-9,9])for(let z=0;z<26;z+=0.7){const X=ax?x:x+o,Y=ax?y+o:y;a.emit(X,Y,z,RAMP.wood,0.42);a.emit(X+0.7,Y+0.7,z,RAMP.wood,0.32);}for(let o=-11;o<=11;o+=0.7)for(let z=24;z<27;z+=0.7)a.emit(ax?x:x+o,ax?y+o:y,z,RAMP.wood,0.55+(z>26?0.15:0));}
 function tent(a,x,y,s){for(let u=-10;u<=10;u+=0.7)for(let v=-8;v<=8;v+=0.7){const z=14*(1-Math.abs(v)/8);a.emit(x+u,y+v,z,RAMP.cloth,a.lit([0,Math.sign(v)*0.8,0.6])+((u+10)%6<0.8?-0.12:0));}}
 function bones(a,x,y,s){for(let i=0;i<5;i++){const ang=H3(s,i,1)*3.14,X=x+(H3(s,i,2)-.5)*14,Y=y+(H3(s,i,3)-.5)*10;for(let u=-4;u<=4;u+=0.7)a.emit(X+Math.cos(ang)*u,Y+Math.sin(ang)*u,1,RAMP.flowerW,0.6);}}
+
+// ---------- more props (27 Dec, v2: more variety) ----------
+RAMP.birch=['#c9c4b8','#e0dbd0','#f0ece4','#faf8f2'].map(hx);
+RAMP.leafB=['#2a4a1e','#3f6e28','#5c9534','#82b84a','#b0d870'].map(hx);
+RAMP.water=['#1d3f6a','#2a5c8c','#3a7cae','#5aa2cc','#8cc8e6'].map(hx);
+RAMP.ice=['#7a98b8','#9cb8d4','#bcd4ea','#dcebf8','#f4fbff'].map(hx);
+RAMP.gpool=['#0b3a3a','#11605a','#1f9086','#4fc8b4','#a6f0e0'].map(hx);
+RAMP.roofB=['#1e2a3a','#2c3e56','#3e5674','#567296','#7894b6'].map(hx);
+RAMP.roofG=['#1e2e1e','#2c4430','#3e5e40','#567a52','#7a9a68'].map(hx);
+RAMP.stripe=['#5a1414','#8a2020','#c03a30','#e8e0d0','#fffaf0'].map(hx);
+RAMP.gold=['#4a3008','#8a5c10','#c8901c','#f0c040','#fff0a0'].map(hx);
+RAMP.carrot=['#6a2a08','#a8460c','#e07018','#ff9a40'].map(hx);
+function birch(a,x,y,s,size=1){const h=(30+H3(s,1,0)*10)*size;for(let z=0;z<h+8;z+=0.7)for(let ang=0;ang<6.28;ang+=0.45){const nx=Math.cos(ang),ny=Math.sin(ang);const mark=H3(ang*2|0,z/2|0,s,3)<0.18;a.emit(x+nx*1.8,y+ny*1.8,z,mark?RAMP.coal:RAMP.birch,a.lit([nx,ny,0])+(mark?0.3:0));}
+ const cl=[];for(let i=0;i<7;i++){const ang=H3(s,i,1)*6.28,rr=Math.sqrt(H3(s,i,2))*8*size;cl.push([Math.cos(ang)*rr,Math.sin(ang)*rr*0.85,h+(H3(s,i,3)-.2)*14*size,(5+H3(s,i,4)*3)*size]);}canopy(a,x,y,cl,RAMP.leafB,{bump:0.3,cl:2});}
+function deadTree(a,x,y,s,snow=false){trunk(a,x,y,26,2.2);for(let i=0;i<5;i++){const ang=H3(s,i,1)*6.28,z0=12+H3(s,i,2)*12,L=8+H3(s,i,3)*8;for(let u=0;u<L;u+=0.7){const X=x+Math.cos(ang)*u,Y=y+Math.sin(ang)*u*0.8,Z=z0+u*0.7;a.emit(X,Y,Z,RAMP.trunk,0.45);if(snow&&H3(i,u|0,s)<0.4)a.emit(X,Y,Z+0.8,RAMP.snow,0.85);}}}
+function windmill(a,x,y,s){cyl(a,x,y,0,9,30,RAMP.wall2);for(let z=0;z<12;z+=0.7){const r=10*(1-z/12);for(let ang=0;ang<6.28;ang+=0.4/Math.max(1,r))a.emit(x+Math.cos(ang)*r,y+Math.sin(ang)*r,30+z,RAMP.roof,a.lit([Math.cos(ang),Math.sin(ang),0.7]));}
+ const hx0=x,hy=y+10,hz=34;for(let b=0;b<4;b++){const ang=b*Math.PI/2+H3(s,0,1)*0.6;for(let u=2;u<26;u+=0.7){const X=hx0+Math.cos(ang)*u,Z=hz+Math.sin(ang)*u;a.emit(X,hy,Z,RAMP.wood,0.5);if(u>6)for(let w=1;w<5;w+=0.7)a.emit(X-Math.sin(ang)*w,hy,Z+Math.cos(ang)*w,RAMP.wall,0.55+((u|0)%4===0?-0.15:0));}}
+ for(let z=0;z<10;z+=0.7)for(let u=-2.5;u<=2.5;u+=0.7)a.emit(x+u,y+9,z,RAMP.wood,0.35);}
+function scarecrow(a,x,y){for(let z=0;z<22;z+=0.7)a.emit(x,y,z,RAMP.wood,0.4);for(let u=-8;u<=8;u+=0.7){a.emit(x+u,y,16,RAMP.wood,0.45);a.emit(x+u,y+0.7,15,RAMP.cloth,0.5);}for(let z=8;z<16;z+=0.7)for(let u=-3;u<=3;u+=0.7)a.emit(x+u,y+0.7,z,RAMP.cloth,0.45+u*0.03);
+ for(let u=-2.5;u<=2.5;u+=0.7)for(let v=-2.5;v<=2.5;v+=0.7)if(u*u+v*v<7)for(let z=18;z<22;z+=0.7)a.emit(x+u,y+v,z,RAMP.hay,0.6);for(let u=-5;u<=5;u+=0.7)for(let v=-5;v<=5;v+=0.7)if(u*u+v*v<25)a.emit(x+u,y+v,22,RAMP.thatch,0.45);for(let z=22;z<26;z+=0.7)for(let ang=0;ang<6.28;ang+=0.5)a.emit(x+Math.cos(ang)*2.5,y+Math.sin(ang)*2.5,z,RAMP.thatch,0.4);}
+function beehive(a,x,y){for(let z=0;z<5;z+=0.7)a.emit(x,y,z,RAMP.wood,0.4);for(let z=0;z<9;z+=0.7){const r=4.5*Math.sqrt(1-((z-1)/9)**2)+0.5;for(let ang=0;ang<6.28;ang+=0.5/r)a.emit(x+Math.cos(ang)*r,y+Math.sin(ang)*r,5+z,RAMP.hay,a.lit([Math.cos(ang),Math.sin(ang),0.4])+((z|0)%2?-0.1:0));}}
+function campfire(a,x,y,s){for(let ang=0;ang<6.28;ang+=0.55)rock(a,x+Math.cos(ang)*6,y+Math.sin(ang)*5,s*9+ang*3|0,1.8,RAMP.stone);for(let i=0;i<4;i++){const ang=i*0.8+H3(s,i,1);for(let u=-5;u<=5;u+=0.7)a.emit(x+Math.cos(ang)*u,y+Math.sin(ang)*u,1.5+Math.abs(u)*-0.1+1,RAMP.trunk,0.4);}
+ for(let z=2;z<9;z+=0.7){const r=3*(1-z/9);for(let ang=0;ang<6.28;ang+=0.7)a.emit(x+Math.cos(ang)*r,y+Math.sin(ang)*r,z,RAMP.amber,0.7+z/18);}a.glow(x,y,4,34,[255,150,60],1);}
+function pond(a,x,y,s,R=14,ice=false){a.noShadow(()=>{for(let u=-R*1.3;u<=R*1.3;u+=0.7)for(let v=-R;v<=R;v+=0.7){const d=Math.hypot(u/1.3,v)/R+(H3(u/3|0,v/3|0,s)-.5)*0.12;if(d>1)continue;a.emit(x+u,y+v,0.4,ice?RAMP.ice:RAMP.water,(ice?0.55:0.35)+(d>0.85?0.25:0)+(H3(u|0,v|0,s,2)<0.03?0.35:0));}});
+ if(!ice){reeds(a,x+R*1.1,y-R*0.4,s,4);lily(a,x-R*0.4,y+R*0.2,s);lily(a,x+R*0.3,y-R*0.3,s+1);}}
+function stall(a,x,y,s){for(const [px,py] of [[-10,-6],[10,-6],[-10,6],[10,6]])for(let z=0;z<18;z+=0.7)a.emit(x+px,y+py,z,RAMP.wood,0.4);for(let u=-12;u<=12;u+=0.7)for(let v=-8;v<=8;v+=0.7){const z=18+(8-Math.abs(v))*0.4;a.emit(x+u,y+v,z,RAMP.stripe,(((u+12)/4|0)%2?0.85:0.35)+(v>0?0.05:0));}
+ box(a,x,y+3,0,18,6,7,RAMP.wood);for(let i=0;i<6;i++)a.emit(x-7+i*2.6,y+3,8,i%2?RAMP.flowerR:RAMP.amber,0.7);}
+function ruinTower(a,x,y,s){for(let z=0;z<36;z+=0.7)for(let ang=0;ang<6.28;ang+=0.09){const top=22+H3(ang*4|0,0,s)*16;if(z>top)continue;const nx=Math.cos(ang),ny=Math.sin(ang);const m=(((z/3|0)+(ang*5|0))%2?-0.1:0.04);a.emit(x+nx*10,y+ny*10,z,H3(ang*6|0,z/4|0,s)<0.1?RAMP.moss:RAMP.stone,a.lit([nx,ny,0])+m);}
+ for(let i=0;i<6;i++)rock(a,x+14+(H3(s,i,1)-.5)*10,y+8+(H3(s,i,2)-.5)*8,s+i,2+H3(s,i,3)*2.5,RAMP.stone);}
+function snowman(a,x,y){const ball=(z,r)=>{for(let u=-r;u<=r;u+=0.7)for(let v=-r;v<=r;v+=0.7)for(let w=-r;w<=r;w+=0.7){const d=u*u+v*v+w*w;if(d>r*r||d<(r-1.6)*(r-1.6))continue;a.emit(x+u,y+v,z+w,RAMP.snow,a.lit(norm([u,v,w]))+0.1);}};ball(5,5);ball(13,3.8);ball(19.5,2.8);
+ for(let u=0;u<4;u+=0.7)a.emit(x,y+2.8+u,19.5,RAMP.carrot,0.7);a.emit(x-1,y+2.6,20.6,RAMP.coal,0.3);a.emit(x+1,y+2.6,20.6,RAMP.coal,0.3);for(let u=-3;u<=3;u+=0.7)for(let v=-3;v<=3;v+=0.7)if(u*u+v*v<9){a.emit(x+u,y+v,22.2,RAMP.coal,0.3);}for(let z=22;z<26;z+=0.7)for(let ang=0;ang<6.28;ang+=0.6)a.emit(x+Math.cos(ang)*2,y+Math.sin(ang)*2,z,RAMP.coal,0.35);}
+function sled(a,x,y){for(const v of [-4,4]){for(let u=-9;u<=9;u+=0.7)a.emit(x+u,y+v,1,RAMP.iron,0.5);for(let z=1;z<4;z+=0.7)a.emit(x+9+z*0.6,y+v,z,RAMP.iron,0.5);}box(a,x,y,3,16,9,2,RAMP.wood);}
+function watchtower(a,x,y,s,snow=false){for(const [px,py] of [[-6,-6],[6,-6],[-6,6],[6,6]])for(let z=0;z<34;z+=0.7){const t=z/34;a.emit(x+px*(1-t*0.25),y+py*(1-t*0.25),z,RAMP.wood,0.42);}
+ box(a,x,y,30,16,16,2,RAMP.wood);for(let u=-8;u<=8;u+=0.7){for(let z=32;z<37;z+=0.7){a.emit(x+u,y+8,z,RAMP.wood,0.5);a.emit(x+8,y+u,z,RAMP.wood,0.4);a.emit(x-8,y+u,z,RAMP.wood,0.45);}}
+ for(let z=0;z<9;z+=0.7){const r=11*(1-z/9);for(let u=-r;u<=r;u+=0.7)for(const v of [-r,r]){a.emit(x+u,y+v,42+z,snow?RAMP.snow:RAMP.thatch,0.5+(v>0?0.1:-0.05));a.emit(x+v,y+u,42+z,snow?RAMP.snow:RAMP.thatch,0.45);}}for(let z=37;z<42;z+=0.7)for(const [px,py] of [[-7,-7],[7,-7],[-7,7],[7,7]])a.emit(x+px,y+py,z,RAMP.wood,0.4);}
+function cairn(a,x,y,s,snow=false){let z=0;for(let i=0;i<5;i++){const r=6-i*1.0;for(let u=-r;u<=r;u+=0.7)for(let v=-r;v<=r;v+=0.7){if(u*u+v*v>r*r)continue;for(let w=0;w<2.8;w+=0.7)a.emit(x+u+(H3(s,i,1)-.5)*2,y+v,z+w,snow&&i===4?RAMP.snow:RAMP.stone,a.lit([u/r,v/r,w/2.8])+0.05+(i%2?-0.08:0.06));}z+=2.8;}}
+function stalagmite(a,x,y,s,h){const r0=3+h*0.16;for(let z=0;z<h;z+=0.7){const r=r0*(1-z/h)+0.4;for(let ang=0;ang<6.28;ang+=0.5/Math.max(1,r)){const nx=Math.cos(ang),ny=Math.sin(ang);a.emit(x+nx*r,y+ny*r,z,RAMP.rockc,a.lit([nx,ny,0.3])+((z/2|0)%3===0?-0.08:0));}}}
+function glowPool(a,x,y,s){a.noShadow(()=>{for(let u=-14;u<=14;u+=0.7)for(let v=-10;v<=10;v+=0.7){const d=Math.hypot(u/14,v/10)+(H3(u/3|0,v/3|0,s)-.5)*0.12;if(d>1)continue;a.emit(x+u,y+v,0.4,RAMP.gpool,0.45+(1-d)*0.4+(H3(u|0,v|0,s)<0.03?0.3:0));}});a.glow(x,y,2,40,[60,230,200],0.9);}
+function skulls(a,x,y,s){bones(a,x,y,s);for(let i=0;i<3;i++){const X=x+(H3(s,i,7)-.5)*10,Y=y+(H3(s,i,8)-.5)*8;for(let u=-2.2;u<=2.2;u+=0.7)for(let v=-2.2;v<=2.2;v+=0.7)for(let w=0;w<=4;w+=0.7){if(u*u+v*v+(w-2)*(w-2)>5)continue;const eye=v>1.5&&w>2&&w<3.2&&Math.abs(Math.abs(u)-0.9)<0.5;a.emit(X+u,Y+v,w,eye?RAMP.coal:RAMP.flowerW,0.6+w*0.05);}}}
+function oreRock(a,x,y,s,R,ore=RAMP.gold){rock(a,x,y,s,R,RAMP.rockc,false,1);for(let i=0;i<5;i++){const ang=-0.6+H3(s,i,1)*2.6,z=1+H3(s,i,2)*R*0.6;const rr=R*1.05+2;const X=x+Math.cos(ang)*rr,Y=y+Math.sin(ang)*rr*0.9;for(let u=-1.4;u<=1.4;u+=0.7)for(let w=-1.4;w<=1.4;w+=0.7)a.emit(X+u,Y,z+w,ore,0.8+w*0.05);}}
+function goldPile(a,x,y,s){for(let u=-7;u<=7;u+=0.7)for(let v=-5;v<=5;v+=0.7){const d=Math.hypot(u/7,v/5);if(d>1)continue;const zt=(1-d)*5;for(let z=Math.max(0,zt-1.4);z<=zt;z+=0.7)a.emit(x+u,y+v,z,RAMP.gold,0.55+(H3(u|0,v|0,s)<0.2?0.35:0));}a.glow(x,y,3,22,[255,200,80],0.5);}
+export {birch,deadTree,windmill,scarecrow,beehive,campfire,pond,stall,ruinTower,snowman,sled,watchtower,cairn,stalagmite,glowPool,skulls,oreRock,goldPile};
 // ---------- sprite baking (one prop alone, transparent) ----------
 const RECOLOR=new Map([[RAMP.oak,['#20402c','#2f6a38','#3f8f40','#5bb04a','#86cc5c'].map(hx)],[RAMP.oak2,['#1d3a28','#2a6034','#3a823c','#52a346','#7cc056'].map(hx)],[RAMP.trunk,['#3a2218','#6a4028','#8f5c34','#b07a46'].map(hx)]]);
 const LIGHT=norm([-0.6,0.4,0.7]);
 export function bakeSprite(fn,{P=0.7071,amb=0.32,q=3}={}){
  const L=LIGHT,lzx=L[0]/L[2],lzy=L[1]/L[2];const cells=new Map(),glows=[];let shOn=1;
- const emit=(x,y,z,ramp,v)=>{if(RECOLOR.has(ramp))ramp=RECOLOR.get(ramp);const cx=Math.round(x/q),cy=Math.round(y/q),cz=Math.round(z/q);const k=cx+','+cy+','+cz;const c=cells.get(k);if(c){c.v+=v;c.n++;}else cells.set(k,{cx,cy,cz,ramp,v,n:1,sh:shOn});};
+ const emit=(x,y,z,ramp,v)=>{if(RECOLOR.has(ramp))ramp=RECOLOR.get(ramp);const cx=Math.round(x/q),cy=Math.round(y/q),cz=Math.round(z/q);const k=cx+','+cy+','+cz;const c=cells.get(k);if(c){c.v+=v;c.n++;}else cells.set(k,{cx,cy,cz,ramp,v,n:1,sh:shOn,flat:!shOn&&cz===0});};
  const lit=(n,extra=0)=>{const d=n[0]*L[0]+n[1]*L[1]+n[2]*L[2];return amb*0.8+(0.86-amb*0.8)*Math.max(0,d)+n[2]*0.05+extra;};
  fn({emit,lit,glow:(x,y,z,r,color,str=1)=>glows.push([x,y,z,r,color,str]),noShadow:(f)=>{shOn=0;f();shOn=1;}});
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,maxZ=0,gx0=1e9,gx1=-1e9,gy0=1e9,gy1=-1e9;const h=q/2;
@@ -194,6 +236,7 @@ export function bakeSprite(fn,{P=0.7071,amb=0.32,q=3}={}){
  const put=(x,y,z,ramp,v)=>{const sx=Math.round(x-x0),sy=Math.round(y*P-z-y0);if(sx<0||sy<0||sx>=AW||sy>=AH)return;const d=y+z*0.7,i=sy*AW+sx;if(d<=dep[i])return;dep[i]=d;const n=ramp.length;const C=ramp[Math.max(0,Math.min(n-1,Math.round(Math.max(0,Math.min(1,v))*(n-1))))];col[i*4]=C[0];col[i*4+1]=C[1];col[i*4+2]=C[2];col[i*4+3]=255;};
  const st=0.6;
  for(const c of cells.values()){const v=c.v/c.n,X=c.cx*q,Y=c.cy*q,Z=c.cz*q;for(let a1=-h;a1<=h;a1+=st)for(let b1=-h;b1<=h;b1+=st){const ed=(Math.abs(a1)>h-0.7||Math.abs(b1)>h-0.7)?-0.06:0;
+  if(c.flat){put(X+a1,Y+b1,0.2,c.ramp,v+ed*0.3);continue;}
   put(X+a1,Y+b1,Z+h,c.ramp,v+0.14+ed);put(X+a1,Y+h,Z+b1,c.ramp,v-0.02+ed);put(X-h,Y+a1,Z+b1,c.ramp,v+0.04+ed);put(X+h,Y+a1,Z+b1,c.ramp,v-0.14+ed);}}
  const out=new Uint8ClampedArray(col);
  for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x;if(!col[i*4+3])continue;let edge=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=AW||Y>=AH||!col[(Y*AW+X)*4+3]){edge=1;break;}if(dep[i]-dep[Y*AW+X]>10)edge=1;}

@@ -22,7 +22,7 @@ const GC = { cyan: [60, 190, 255], pink: [220, 90, 255] };
 const ZP = {
   1: { grass: ['#4a8a34', '#58993c', '#68a845', '#7fbc4c'], road: ['#cdb07a', '#a8885a'], clump: 0.16, flower: 0.07, pebble: 0.07, flowers: [[255, 255, 255], [255, 220, 80], [255, 140, 170], [190, 160, 255]] },
   2: { grass: ['#c9d6e6', '#d6e1ee', '#e3ebf5', '#f2f6fb'], road: ['#a8a2a4', '#8f8a8c'], clump: 0.05, flower: 0, pebble: 0.10, sparkle: 0.04 },
-  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#5c5268', '#4a4058'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
+  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#9a8fb0', '#857a9c'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
 };
 for (const z of [1, 2, 3]) { ZP[z].G = ZP[z].grass.map(hx); ZP[z].RD = ZP[z].road.map(hx); }
 
@@ -101,7 +101,7 @@ const BUILD = {
   cry: (s, col, sz) => (a) => V.crystalCluster(a, 0, 0, +s, sz / 100, V.RAMP[col], GC[col]),
   bigcry: (s, col) => (a) => V.bigCrystal(a, 0, 0, +s, V.RAMP[col], GC[col]),
   shroom: (s) => (a) => { const n = 3 + (+s % 2); for (let i = 0; i < n; i++) { const c = H3(i, +s, 3) < 0.6 ? 'teal' : 'amber'; V.mushroom(a, (H3(i, +s, 1) - 0.5) * 16, (H3(i, +s, 2) - 0.5) * 12, i * 7 + +s, 6 + H3(i, +s, 4) * 8, V.RAMP[c], c === 'teal' ? [60, 240, 200] : [255, 160, 60]); } },
-  house: (s, snow) => (a) => V.house(a, 0, 0, { w: 40, d: 30, h: 22, roof: 20, s: +s, logs: snow === '1', snowRoof: snow === '1', shutters: snow !== '1' }),
+  house: (s, snow, rf) => (a) => V.house(a, 0, 0, { w: 40, d: 30, h: 22, roof: 20, s: +s, logs: snow === '1', snowRoof: snow === '1', shutters: snow !== '1', roofR: [V.RAMP.roof, V.RAMP.roofB, V.RAMP.roofG, V.RAMP.thatch][+rf || 0], wallR: +s % 2 ? V.RAMP.wall2 : V.RAMP.wall }),
   hut: (s, snow) => (a) => V.hut(a, 0, 0, +s, snow === '1'),
   old: (s, snow) => (a) => V.oldHouse(a, 0, 0, +s, snow === '1'),
   well: () => (a) => V.well(a, 0, 0),
@@ -121,10 +121,29 @@ const BUILD = {
   lantern: () => (a) => V.lantern(a, 0, 0, 24),
   tower: () => (a) => V.tower(a, 0, 0, { w: 24, h: 54 }),
   wall: (L, ax) => (a) => (ax === '1' ? V.stoneWall(a, 0, 0, 0, +L) : V.stoneWall(a, 0, 0, +L, 0)),
+  birch: (s, sz) => (a) => V.birch(a, 0, 0, +s, sz / 100),
+  dead: (s, snow) => (a) => V.deadTree(a, 0, 0, +s, snow === '1'),
+  mill: (s) => (a) => V.windmill(a, 0, 0, +s),
+  scare: () => (a) => V.scarecrow(a, 0, 0),
+  hives: (s) => (a) => { V.beehive(a, -5, 0); V.beehive(a, 5, 3); if (+s % 2) V.beehive(a, 0, -6); },
+  fire: (s) => (a) => V.campfire(a, 0, 0, +s),
+  pond: (s) => (a) => V.pond(a, 0, 0, +s, 14, false),
+  ice: (s) => (a) => V.pond(a, 0, 0, +s, 15, true),
+  stall: (s) => (a) => V.stall(a, 0, 0, +s),
+  rtower: (s) => (a) => V.ruinTower(a, 0, 0, +s),
+  snowman: () => (a) => V.snowman(a, 0, 0),
+  sled: () => (a) => V.sled(a, 0, 0),
+  watch: (s, snow) => (a) => V.watchtower(a, 0, 0, +s, snow === '1'),
+  cairn: (s, snow) => (a) => V.cairn(a, 0, 0, +s, snow === '1'),
+  stal: (s, h) => (a) => { V.stalagmite(a, 0, 0, +s, +h); V.stalagmite(a, 6, 3, +s + 1, +h * 0.55); if (+s % 2) V.stalagmite(a, -5, 4, +s + 2, +h * 0.4); },
+  gpool: (s) => (a) => V.glowPool(a, 0, 0, +s),
+  skulls: (s) => (a) => V.skulls(a, 0, 0, +s),
+  ore: (s, R, c) => (a) => V.oreRock(a, 0, 0, +s, +R, c === 'c' ? V.RAMP.cyan : V.RAMP.gold),
+  gold: (s) => (a) => V.goldPile(a, 0, 0, +s),
   fence: (L, ax) => (a) => (ax === '1' ? V.fenceLine(a, 0, 0, 0, +L) : V.fenceLine(a, 0, 0, +L, 0)),
   bfence: (L, ax, s) => (a) => (ax === '1' ? V.brokenFence(a, 0, 0, 0, +L, +s) : V.brokenFence(a, 0, 0, +L, 0, +s)),
 };
-const DARK = new Set(['crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones']);
+const DARK = new Set(['crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones', 'stal', 'gpool', 'skulls', 'ore', 'gold']);
 
 const ST = {
   on: false, cam: 'iso', sun: true,
@@ -164,11 +183,11 @@ function bakeOne(job) {
 
 // ---- themes: what kind of place a tile is. A new tile often copies a neighbour, so places grow together ----
 const THEMES = {
-  1: [['forest', 30], ['meadow', 26], ['farm', 15], ['yard', 18], ['ruin', 11]],
-  2: [['pines', 45], ['rocks', 25], ['cabin', 20], ['camp', 10]],
-  3: [['crystals', 40], ['shrooms', 25], ['mine', 25], ['rubble', 10]],
+  1: [['forest', 24], ['birches', 10], ['meadow', 16], ['farm', 12], ['yard', 14], ['ruin', 8], ['pond', 7], ['mill', 4], ['market', 3], ['campfire', 4]],
+  2: [['pines', 38], ['rocks', 16], ['cabin', 16], ['camp', 10], ['frozen', 10], ['watch', 6], ['deadwood', 4]],
+  3: [['crystals', 30], ['shrooms', 20], ['mine', 20], ['stalag', 14], ['pool', 8], ['rubble', 8]],
 };
-const FIELD = new Set(['forest', 'pines', 'crystals', 'shrooms']); // objects spread over a density field
+const FIELD = new Set(['forest', 'birches', 'pines', 'crystals', 'shrooms', 'stalag', 'deadwood']); // objects spread over a density field
 const GROUP = new Set(['farm', 'yard', 'cabin', 'mine']); // share one fence / yard
 const parseK = (k) => k.split(',').map(Number);
 const DIR4 = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S W
@@ -208,17 +227,24 @@ function layoutTile(k, t) {
       for (const [cx, cy] of same) D += Math.max(0, 1 - Math.hypot(c * T + x - cx, r * T + y - cy) / 112);
       if (D < 0.55 || H3(GX, GY, 13) > 0.12 + D * 0.42) continue;
       const s = Math.floor(H3(GX, GY, 14) * 6);
+      const pick = H3(GX, GY, 15);
       if (th === 'forest') {
         const sz = D > 1.15 ? 100 : D > 0.8 ? 85 : 70;
-        if (room(x, y, 9)) add(H3(GX, GY, 15) < 0.82 ? `oak:${s}:${sz}` : `bush:${s}:0`, x, y, 9);
+        if (room(x, y, 9)) add(pick < 0.62 ? `oak:${s}:${sz}` : pick < 0.78 ? `birch:${s}:${sz}` : pick < 0.86 ? `fruit:${s}:${s % 2 ? 'r' : 'o'}` : pick < 0.95 ? `bush:${s}:${s % 3}` : `stump:${s}`, x, y, 9);
+      } else if (th === 'birches') {
+        if (room(x, y, 8)) add(pick < 0.75 ? `birch:${s}:${D > 0.9 ? 100 : 80}` : pick < 0.9 ? `bush:${s}:2` : `rock:${s}:5:0`, x, y, 8);
+      } else if (th === 'deadwood') {
+        if (room(x, y, 8)) add(pick < 0.55 ? `dead:${s}:1` : pick < 0.8 ? `pine:${s}:45` : `cairn:${s}:1`, x, y, 8);
+      } else if (th === 'stalag') {
+        if (room(x, y, 8)) add(pick < 0.7 ? `stal:${s}:${D > 0.9 ? 30 : 20}` : pick < 0.85 ? `ore:${s}:6:${s % 2 ? 'c' : 'g'}` : `cry:${s}:cyan:60`, x, y, 8);
       } else if (th === 'pines') {
         const sz = D > 1.15 ? 72 : D > 0.8 ? 60 : 48;
-        if (room(x, y, 8)) add(H3(GX, GY, 15) < 0.85 ? `pine:${s}:${sz}` : `rock:${s}:7:1`, x, y, 8);
+        if (room(x, y, 8)) add(pick < 0.8 ? `pine:${s}:${sz}` : pick < 0.88 ? `dead:${s}:1` : `rock:${s}:7:1`, x, y, 8);
       } else if (th === 'crystals') {
         const col = H3(GX, GY, 16) < 0.6 ? 'cyan' : 'pink';
         if (D > 1.2 && room(x, y, 12)) add(`bigcry:${s % 3}:${col}`, x, y, 12);
         else if (room(x, y, 9)) add(`cry:${s}:${col}:${D > 0.85 ? 100 : 75}`, x, y, 9);
-      } else if (room(x, y, 9)) add(H3(GX, GY, 15) < 0.75 ? `shroom:${s}` : `crock:${s}:8`, x, y, 9);
+      } else if (room(x, y, 9)) add(pick < 0.65 ? `shroom:${s}` : pick < 0.82 ? `crock:${s}:8` : `stal:${s}:18`, x, y, 9);
     }
   }
   const corners = [0, 1, 2, 3].sort((a, b) => h(a) - h(b)).map((i) => CORNERS[i]);
@@ -228,13 +254,32 @@ function layoutTile(k, t) {
     put(`bush:${s6}:1`, 8, 0); put(`bush:${(s6 + 1) % 6}:2`, 8, 1, -6, 4); put(`rock:${s6}:6:0`, 6, 2); put(`stump:${s6}`, 4, 3, 6, -4);
     if (h(5) < 0.5) put(`oak:${s6}:70`, 9, 3, -8, 6); else put(`bush:${s6}:0`, 8, 3, -8, 8);
   } else if (th === 'farm') {
-    put(`wheat:${s6}`, 18, 0); put(`wheat:${(s6 + 2) % 6}`, 18, 1); put(`hay:${s6}`, 9, 2); put(`crate:${s6}`, 6, 3, -4, 0);
+    put(`wheat:${s6}`, 18, 0); put(`wheat:${(s6 + 2) % 6}`, 18, 1); put(`hay:${s6}`, 9, 2); put(h(11) < 0.5 ? 'scare' : `crate:${s6}`, 6, 3, -4, 0);
+  } else if (th === 'pond') {
+    const pc = corners[0]; if (roadAt(roads, pc[0], pc[1]) > 26) add(`pond:${s6}`, pc[0], pc[1], 20);
+    put(`bush:${s6}:1`, 8, 1); put(`birch:${s6}:80`, 8, 2); put(`rock:${s6}:5:0`, 5, 3);
+  } else if (th === 'mill') {
+    put(`mill:${s6}`, 14, 0); put(`wheat:${s6}`, 18, 1); put(`hay:${s6}`, 9, 2); put('scare', 6, 3);
+  } else if (th === 'market') {
+    put(`stall:${s6}`, 14, 0); put(`stall:${(s6 + 1) % 6}`, 14, 1); put(`barrels:${s6}`, 7, 2); put(`crate:${s6}`, 6, 3); put('sign', 4, 3, 10, -8);
+  } else if (th === 'campfire') {
+    put(`fire:${s6}`, 9, 0); put(`tent:${s6}`, 12, 1); put(`logs:${s6}:0`, 10, 2); put(`stump:${s6}`, 4, 0, 14, 4); put(`oak:${s6}:75`, 9, 3);
+  } else if (th === 'frozen') {
+    const pc = corners[0]; if (roadAt(roads, pc[0], pc[1]) > 26) add(`ice:${s6}`, pc[0], pc[1], 20);
+    put('snowman', 6, 1); put('sled', 9, 2); put(`pine:${s6}:50`, 8, 3);
+  } else if (th === 'watch') {
+    put(`watch:${s6}:1`, 12, 0); put(`cairn:${s6}:1`, 6, 1); put(`logs:${s6}:1`, 10, 2); put(`fire:${s6}`, 8, 3);
+  } else if (th === 'pool') {
+    const pc = corners[0]; if (roadAt(roads, pc[0], pc[1]) > 24) add(`gpool:${s6}`, pc[0], pc[1], 18);
+    put(`shroom:${s6}`, 9, 1); put(`cry:${s6}:cyan:80`, 9, 2); put(`stal:${s6}:24`, 8, 3);
   } else if (th === 'yard') {
     const main = ['house', 'hut', 'old'][Math.floor(h(4) * 3)];
-    put(`${main}:${s6}:0`, 21, 0); put(`fruit:${s6}:${h(6) < 0.5 ? 'r' : 'o'}`, 10, 1, -4, 0); put(`fruit:${(s6 + 3) % 6}:r`, 10, 1, 10, 10);
+    put(`${main}:${s6}:0${main === 'house' ? ':' + Math.floor(h(8) * 4) : ''}`, 21, 0);
+    if (h(10) < 0.4) put(`hives:${s6}`, 8, 3, 0, -14); put(`fruit:${s6}:${h(6) < 0.5 ? 'r' : 'o'}`, 10, 1, -4, 0); put(`fruit:${(s6 + 3) % 6}:r`, 10, 1, 10, 10);
     put(h(7) < 0.5 ? 'well' : `barrels:${s6}`, 8, 2); put(`hay:${s6}`, 8, 3);
   } else if (th === 'ruin') {
-    put(`wagon:${s6}`, 16, 0); put(`crate:${s6}`, 6, 1); put(`rock:${s6}:7:0`, 6, 2); put(`bush:${s6}:0`, 8, 3);
+    if (h(12) < 0.5) put(`rtower:${s6}`, 16, 0); else put(`wagon:${s6}`, 16, 0);
+    put(`crate:${s6}`, 6, 1); put(`rock:${s6}:7:0`, 6, 2); put(`bush:${s6}:0`, 8, 3);
     put(`bfence:44:0:${s6}`, 3, 1, -20, 14);
   } else if (th === 'rocks') {
     put(`rock:${s6}:13:1`, 13, 0); put(`rock:${(s6 + 1) % 6}:8:1`, 8, 1); put(`rock:${(s6 + 2) % 6}:6:1`, 6, 2); put(`pine:${s6}:55`, 8, 3);
@@ -243,15 +288,15 @@ function layoutTile(k, t) {
   } else if (th === 'camp') {
     put(`tent:${s6}`, 12, 0); put(`logs:${s6}:1`, 10, 1); put(`wagon:${s6}`, 16, 2); put(`rock:${s6}:7:1`, 7, 3);
   } else if (th === 'mine') {
-    put(`cart:${s6}`, 13, 0); put(`coal:${s6}`, 8, 1); put(`lantern`, 4, 2); put(`crate:${s6}`, 6, 3); put(`barrels:${s6}`, 7, 1, 12, 8);
+    put(`cart:${s6}`, 13, 0); put(`coal:${s6}`, 8, 1); put(`lantern`, 4, 2); put(h(13) < 0.5 ? `ore:${s6}:7:g` : `crate:${s6}`, 7, 3); put(`barrels:${s6}`, 7, 1, 12, 8);
   } else if (th === 'rubble') {
-    put(`crock:${s6}:12`, 12, 0); put(`crock:${(s6 + 1) % 6}:7`, 7, 1); put(`bones:${s6}`, 8, 2); put(`cry:${s6}:pink:60`, 8, 3);
+    put(`crock:${s6}:12`, 12, 0); put(`ore:${(s6 + 1) % 6}:7:c`, 7, 1); put(`skulls:${s6}`, 8, 2); put(`cry:${s6}:pink:60`, 8, 3);
   } else if (th === 'castle') {
     put('tower', 13, 0); put(`house:${s6}:${snow}`, 21, 1); put('well', 8, 2); put(`barrels:${s6}`, 7, 3);
   } else if (th === 'treasure') {
-    put(`crock:${s6}:13`, 13, 0); put(`barrels:${s6}`, 8, 1); put(`crate:${s6}`, 6, 2); put('lantern', 4, 3);
+    put(`crock:${s6}:13`, 13, 0); put(`gold:${s6}`, 8, 1); put(`crate:${s6}`, 6, 2); put('lantern', 4, 3);
   } else if (th === 'lair') {
-    put(`bigcry:${s6 % 3}:pink`, 12, 0); put(`crock:${s6}:13`, 13, 1); put(`bones:${s6}`, 8, 2); put(`bigcry:${(s6 + 1) % 3}:cyan`, 12, 3);
+    put(`bigcry:${s6 % 3}:pink`, 12, 0); put(`crock:${s6}:13`, 13, 1); put(`skulls:${s6}`, 8, 2); put(`bigcry:${(s6 + 1) % 3}:cyan`, 12, 3);
   }
   // shared fence around yards / farms / cabins / mines (no fence where the neighbour is the same place, a gap at roads)
   if (GROUP.has(th) && th !== 'mine') {
