@@ -3046,7 +3046,14 @@ const TEASERS = [
   ['assets/video/teaser4.mp4', 'Teaser 4', ''], // 26 Dec: clipul „Dav Teaser 5” al utilizatorului
   ['assets/video/teaser5.mp4', 'Teaser 5', ''], // 27 Dec: clipul „Dav Teaser 6” (848x480, arătat tot la 960x540)
   ['assets/video/teaser6.mp4', 'Teaser 6', 'Final'], // 27 Dec: clipul „Dav Teaser 7”, numit de utilizator „Teaser 6: Final”
+  ['assets/video/teaser8.mp4', 'Secret', 'bonus'], // 27 Dec: clipul „Dav Teaser 8”, teaserul bonus secret (butonul cu ochi)
 ];
+// 27 Dec: butonul secret, un pătrățel 38 x 38 lângă Teaser 6 Final.
+// 27 Dec: ochiul închis (varianta E: C fără lacrimă, cu coroana de la B) e desenat cu tools/secret-button/closed.py,
+// inelele roșii și ochiul cu pupila sunt decupate din poza 3 a owner-ului cu tools/secret-button/cut.py; ochiul stă pe diagonală (30°). Poze în assets/ui/secret/.
+// Repaus: ochi închis. Hover: pătratul se luminează puțin. Click: inelele intră rotindu-se, ochiul roșu se deschide și rămâne cât rulează teaserul.
+const SECRET_EYE = ['t-closed:shut', 't-rings:rg', 't-rings2:rg rg2', 't-reye:re']
+  .map((x) => { const [f, c] = x.split(':'); return `<img class="se ${c}" src="assets/ui/secret/${f}.png" alt="" draggable="false">`; }).join('');
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {
@@ -3055,7 +3062,9 @@ function openTeaser() {
     w.innerHTML = '<div class="tz-box"><video width="960" height="540" controls playsinline preload="metadata"></video>'
       + ['tl', 'tr', 'bl', 'br'].map((c) => `<i class="tz-c ${c}"></i>`).join('')
       + '<button class="tz-x" type="button" title="Close">✕</button>'
-      + '<div class="tz-pick">' + TEASERS.map(([, name, sub], i) => `<button class="tz-b" type="button" data-i="${i}">${name}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') + '</div></div>';
+      + '<div class="tz-pick">' + TEASERS.map(([, name, sub], i) => (name === 'Secret'
+        ? `<button class="tz-b tz-secret" type="button" data-i="${i}" title="">${SECRET_EYE}</button>`
+        : `<button class="tz-b" type="button" data-i="${i}">${name}${sub ? `<small>${sub}</small>` : ''}</button>`)).join('') + '</div></div>';
     document.body.appendChild(w);
     const close = () => { const v = w.querySelector('video'); v.pause(); w.classList.add('hidden'); if (window.__cdMusicResume) window.__cdMusicResume(); };
     w.querySelector('.tz-x').onclick = close;
@@ -3070,6 +3079,9 @@ function openTeaser() {
 function playTeaser(w, i) {
   const v = w.querySelector('video');
   w.querySelectorAll('.tz-b').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
+  // butonul secret: la click pornește animația spre ochiul demonic (reluată de la început la fiecare click)
+  const sb = w.querySelector('.tz-secret');
+  if (sb) { sb.classList.remove('evil'); if (TEASERS[i][1] === 'Secret') { void sb.offsetWidth; sb.classList.add('evil'); } }
   if (!v.src.endsWith(TEASERS[i][0])) v.src = TEASERS[i][0];
   v.currentTime = 0;
   v.volume = 0.25;
