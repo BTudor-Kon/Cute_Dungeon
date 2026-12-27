@@ -17,6 +17,8 @@ const R = {
   stem: ['#3d3550', '#6a6084', '#9d93b5', '#cfc6e0', '#efe9f7'].map(hx),
   deer: ['#2a1a10', '#46301c', '#664628', '#865e36', '#a77a48'].map(hx),
   flowerW: ['#6a6a86', '#a3a3bd', '#d2d2e2', '#f2f2fa', '#ffffff'].map(hx),
+  cloth: ['#2a1a2a', '#4a2a3a', '#6a3a4a', '#8a5060'].map(hx),
+  iron: ['#15151c', '#2b2b36', '#454655', '#676a7a', '#9396a6'].map(hx),
   leaf: ['#0d1c14', '#15301f', '#1e452a', '#2a5c35'].map(hx),
   vine: ['#0a2c5a', '#1150a0', '#1d7fd6', '#43b4f5', '#9ee2ff', '#ffffff'].map(hx),
   cry: ['#0b1e3c', '#103f6e', '#1574a6', '#25aed5', '#5fdcf0', '#b5f6ff'].map(hx),
@@ -301,11 +303,110 @@ function mimic(a, s) {
   eye(a, 0, 3, 12.5, 'eyeR', 1, 0.6);
 }
 
+
+// ---------- fourth batch (27 Dec): monsters from folklore ----------
+// an old tree with a face (forest)
+function evilTree(a, s) {
+  for (let z = 0; z < 34; z += 0.7) { const r = 6 - z * 0.08; for (let ang = 0; ang < 6.28; ang += 0.4 / r) { const nx = Math.cos(ang), ny = Math.sin(ang); a.emit(nx * r, ny * r, z, R.deer, a.lit([nx, ny, 0]) + (H3(ang * 3 | 0, z / 3 | 0, s) - 0.5) * 0.2); } }
+  for (let i = 0; i < 5; i++) { const ang = i * 1.25 + H3(s, i, 1), L = 12 + H3(s, i, 2) * 8; line(a, 0, 0, 26 + i * 1.5, Math.cos(ang) * L, Math.sin(ang) * L * 0.7, 36 + H3(s, i, 3) * 10, R.deer, 0.35, 0.7); }
+  for (let u = -3; u <= 3; u += 0.6) a.emit(u, 6.2, 13 + Math.abs(u) * 0.4, R.coal, 0.05); // mouth
+  eyes(a, 0, 6, 21, 2.2, 'eyeY', 0.6, 0.55);
+}
+function giantBoar(a, s) {
+  blob(a, 0, 0, 9, 13, 7, 7, R.fur, s, 0.25);
+  blob(a, 0, 9, 9, 5, 5, 5, R.fur, s + 1, 0.25);
+  for (let z = 10; z < 15; z += 0.6) a.emit(0, -3 + (z - 10) * 0.2, z + 2, R.coal, 0.2); // bristles
+  for (const sx of [-1, 1]) { line(a, sx * 2.5, 13, 7, sx * 4.5, 15, 11, R.flowerW, 0.8); for (const ly of [-4, 5]) line(a, sx * 5, ly, 4, sx * 5, ly, 0, R.fur, 0.3, 0.8); }
+  eyes(a, 0, 12.5, 11, 2.2, 'eyeR', 0.5, 0.5);
+}
+// strigoi: a pale figure floating in a dark cloak (Romanian folklore)
+function strigoi(a, s) {
+  for (let z = 5; z < 30; z += 0.7) { const t = (z - 5) / 25, r = 7 - t * 3.5; for (let ang = 0; ang < 6.28; ang += 0.5 / r) { const nx = Math.cos(ang), ny = Math.sin(ang); a.emit(nx * r, ny * r * 0.8, z + (z < 8 ? Math.sin(ang * 6) * 1.5 : 0), R.coal, a.lit([nx, ny, 0.2]) + 0.1); } }
+  blob(a, 0, 1, 33, 3.6, 3.4, 4, R.yeti, s, 0.05, -0.15); // pale face
+  for (const sx of [-1, 1]) line(a, sx * 5, 2, 26, sx * 9, 6, 20, R.yeti, 0.35, 0.5); // pale hands
+  line(a, -0.8, 4.4, 30.5, -0.8, 4.6, 29, R.flowerW, 0.8); line(a, 0.8, 4.4, 30.5, 0.8, 4.6, 29, R.flowerW, 0.8); // fangs
+  eyes(a, 0, 4.2, 34, 1.4, 'eyeR', 0.5, 0.6);
+}
+function goblins(a, s) {
+  for (let g = 0; g < 3; g++) {
+    const x = [-12, 0, 12][g], y = [2, -3, 3][g];
+    for (const sx of [-1, 1]) line(a, x + sx * 1.6, y, 0, x + sx * 1.6, y, 6, R.snake, 0.3, 0.6);
+    blob(a, x, y, 9, 3.4, 2.6, 3.6, R.cloth || R.deer, s + g, 0.2);
+    blob(a, x, y + 1, 15, 3, 2.8, 3, R.snake, s + g + 3, 0.15);
+    for (const sx of [-1, 1]) line(a, x + sx * 2.5, y + 1, 16, x + sx * 6, y + 0.5, 18, R.snake, 0.4, 0.4); // long ears
+    line(a, x + 4, y + 1, 9, x + 6, y + 2, 17, R.iron || R.wolf, 0.6); // spear
+    eyes(a, x, y + 3.6, 15.5, 1.1, 'eyeY', 0.4, 0.4);
+  }
+}
+// harpy: half bird, sits on a rock (mountain)
+function harpy(a, s) {
+  blob(a, 0, 0, 4, 9, 7, 4, R.wolf, s, 0.3); // rock
+  blob(a, 0, 0, 13, 3.6, 3, 5, R.yeti, s + 1, 0.2, -0.15);
+  blob(a, 0, 1, 20, 2.8, 2.6, 3, R.yeti, s + 2, 0.1, -0.15);
+  for (const sx of [-1, 1]) for (let u = 1; u < 13; u += 0.6) for (let w = 0; w < 8 - u * 0.5; w += 0.7) a.emit(sx * (3 + u), -1, 12 + w + u * 0.55, R.wraith, 0.3 + w * 0.03); // wings up
+  for (let z = 15; z < 23; z += 0.7) a.emit((H3(z, s, 1) - 0.5) * 4, -2.5, z, R.coal, 0.2); // hair
+  eyes(a, 0, 3.6, 21, 1.1, 'eyeY', 0.4, 0.5);
+}
+function iceGolem(a, s) {
+  for (const sx of [-1, 1]) blob(a, sx * 5, 0, 6, 4, 4, 7, R.wraith, s, 0.3, 0.05);
+  blob(a, 0, 0, 22, 11, 8, 10, R.wraith, s + 1, 0.35, 0.05);
+  blob(a, 0, 3, 34, 5, 4.5, 4.5, R.wraith, s + 2, 0.3, 0.05);
+  for (const sx of [-1, 1]) blob(a, sx * 13, 2, 18, 4, 4, 11, R.wraith, s + 3, 0.3, 0.05);
+  for (let i = 0; i < 6; i++) { const x = (H3(s, i, 1) - 0.5) * 18, h = 5 + H3(s, i, 2) * 7; for (let z = 0; z < h; z += 0.7) a.emit(x, -4, 30 + z, R.yeti, 0.6 + z / h * 0.3); }
+  eyes(a, 0, 7.6, 35, 2, 'eyeB', 0.5, 0.55);
+}
+// banshee: a pale floating woman with long hair
+function banshee(a, s) {
+  for (let z = 6; z < 30; z += 0.7) { const t = (z - 6) / 24, r = 6.5 - t * 3; for (let ang = 0; ang < 6.28; ang += 0.5 / r) { const nx = Math.cos(ang), ny = Math.sin(ang); a.emit(nx * r, ny * r * 0.8, z + (z < 10 ? Math.sin(ang * 5 + s) * 2 : 0), R.wraith, a.lit([nx, ny, 0.2]) + 0.15); } }
+  blob(a, 0, 1, 33, 3.4, 3.2, 3.8, R.yeti, s, 0.05, 0.05);
+  for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.9; line(a, x, -2, 36, x * 1.6, -4, 16 + H3(s, i, 1) * 6, R.yeti, 0.55); } // long hair
+  for (let u = -1.2; u <= 1.2; u += 0.6) a.emit(u, 4.2, 30.5, R.coal, 0.05); // open mouth
+  eyes(a, 0, 4.2, 33.5, 1.3, 'eyeB', 0.5, 0.65);
+}
+function snowSerpent(a, s) {
+  for (let t = 0; t < 6.28 * 2; t += 0.07) { const rr = 14 - t * 0.7, X = Math.cos(t) * rr, Y = Math.sin(t) * rr * 0.8, Z = 3 + t * 0.6; for (let ang = 0; ang < 6.28; ang += 0.7) a.emit(X + Math.cos(ang) * 3, Y, Z + Math.sin(ang) * 3, R.yeti, a.lit([Math.cos(ang), 0, Math.sin(ang)]) + ((t * 4 | 0) % 2 ? 0 : -0.1)); }
+  for (let z = 12; z < 30; z += 0.6) for (let ang = 0; ang < 6.28; ang += 0.8) a.emit(Math.cos(ang) * 2.8, 3 + (z - 12) * 0.2, z + Math.sin(ang) * 0.6, R.yeti, 0.5);
+  blob(a, 0, 7, 31, 4.5, 5.5, 3.4, R.yeti, s, 0.1);
+  eyes(a, 0, 12, 32, 2.4, 'eyeB', 0.5, 0.55);
+}
+// gargoyle: a winged stone beast on a pillar (cave)
+function gargoyle(a, s) {
+  for (let z = 0; z < 14; z += 0.7) for (let u = -5; u <= 5; u += 0.7) { a.emit(u, 5, z, R.rock, 0.45); a.emit(u, -5, z, R.rock, 0.3); a.emit(5, u, z, R.rock, 0.25); a.emit(-5, u, z, R.rock, 0.5); }
+  blob(a, 0, 0, 20, 4.5, 4, 5.5, R.rock, s, 0.3);
+  blob(a, 0, 3, 27, 3.2, 3.2, 3, R.rock, s + 1, 0.3);
+  for (const sx of [-1, 1]) { for (let u = 1; u < 11; u += 0.6) for (let w = 0; w < 9 - u * 0.6; w += 0.7) a.emit(sx * (3 + u), -3, 20 + w + u * 0.3, R.rock, 0.25 + w * 0.03); line(a, sx * 1.5, 2, 29, sx * 3, 1, 33, R.rock, 0.5); } // wings + horns
+  eyes(a, 0, 6, 27.5, 1.3, 'eyeR', 0.5, 0.55);
+}
+function scorpion(a, s) {
+  blob(a, 0, 0, 5, 7, 10, 4, R.coal, s, 0.15);
+  for (let t = 0; t <= 1; t += 0.03) { const Y = -9 - Math.sin(t * 2.4) * 8, Z = 5 + Math.sin(t * Math.PI * 0.9) * 22; blob(a, 0, Y, Z, 2.2 - t, 2.2 - t, 2.2 - t, R.coal, s + 2, 0.05); }
+  line(a, 0, -4, 24, 0, 1, 22, R.eyeR, 0.3); // the glowing sting
+  for (const sx of [-1, 1]) { line(a, sx * 6, 6, 5, sx * 10, 13, 6, R.coal, 0.3, 0.8); blob(a, sx * 10, 15, 6, 2.6, 3, 2, R.coal, s + 3); for (let k = 0; k < 3; k++) line(a, sx * 6, -3 + k * 3.5, 4, sx * 12, -4 + k * 4, 0, R.coal, 0.3, 0.5); }
+  eyes(a, 0, 9.4, 7, 1.1, 'eyeR', 0.4, 0.4);
+}
+function ratSwarm(a, s) {
+  for (let i = 0; i < 9; i++) {
+    const x = (H3(s, i, 1) - 0.5) * 30, y = (H3(s, i, 2) - 0.5) * 18;
+    blob(a, x, y, 2.4, 3.6, 2, 2.2, R.coal, s + i, 0.1);
+    line(a, x - 3.6, y, 1, x - 8, y + (H3(s, i, 3) - 0.5) * 4, 0.5, R.worm, 0.4);
+    eye(a, x + 3.4, y + 1.4, 3.4, 'eyeR', 0.3, 0.3);
+  }
+}
+function skeletonKnight(a, s) {
+  for (const sx of [-1, 1]) line(a, sx * 2.5, 0, 0, sx * 2.5, 0, 14, R.yeti, 0.45, 0.6);
+  blob(a, 0, 0, 20, 5.5, 4, 6.5, R.iron || R.wolf, s, 0.15); // old armour
+  blob(a, 0, 1, 30, 3.4, 3.4, 3.8, R.yeti, s + 1, 0.05);
+  for (const sx of [-1, 1]) line(a, sx * 5.5, 0, 24, sx * 7, 3, 14, R.yeti, 0.45, 0.5);
+  line(a, 7, 4, 14, 8, 6, 34, R.wolf, 0.7, 0.4); for (let u = -2.5; u <= 2.5; u += 0.6) a.emit(7 + u, 5, 17, R.wolf, 0.6); // sword
+  for (let u = -4; u <= 4; u += 0.7) for (let w = 12; w <= 24; w += 0.7) if (u * u / 16 + (w - 18) * (w - 18) / 36 < 1) a.emit(-8, 2 + u * 0.3, w, R.deer, 0.4); // shield
+  eyes(a, 0, 4.2, 30.5, 1.3, 'eyeB', 0.5, 0.6);
+}
+
 // zone -> list of [name, builder]
 for (const k of ['eyeY', 'eyeR', 'eyeB', 'eyeP', 'eyeG']) EYE_RAMPS.add(R[k]);
 export const LURKERS = {
-  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['shadowStalker', shadowStalker], ['werewolf', werewolf], ['darkWolves', darkWolves], ['toad', toad]],
-  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll]],
-  3: [['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic]],
+  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['shadowStalker', shadowStalker], ['werewolf', werewolf], ['darkWolves', darkWolves], ['toad', toad], ['evilTree', evilTree], ['giantBoar', giantBoar], ['strigoi', strigoi], ['goblins', goblins]],
+  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll], ['harpy', harpy], ['iceGolem', iceGolem], ['banshee', banshee], ['snowSerpent', snowSerpent]],
+  3: [['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight]],
 };
 export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat());
