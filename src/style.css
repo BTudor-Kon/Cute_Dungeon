@@ -1508,36 +1508,28 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-b small { font-size: 11px; position: relative; top: 1px; }
 #teaser .tz-b:hover { border-color: #ffd36b; }
 #teaser .tz-b.on { border-color: #ffd36b; color: #ffd36b; box-shadow: 0 0 8px rgba(255, 211, 107, .55); }
-/* 27 Dec: teaserul bonus secret, stil tatuaj. Pătrățel 38 x 38, rămâne pătrat în toate stările. Desenele (96 x 72) ies din
-   pătrat (aripile), fără să-i schimbe mărimea. Repaus: ochi închis. Hover: hârtie albă, aripi și ochi deschise.
-   Click (.evil): schiță albă care pâlpâie, inele roșii, apoi ochiul demonic cu aripi negre pline rămâne pe loc. */
+/* 27 Dec: teaserul bonus secret. Pătrățel 38 x 38, rămâne pătrat în toate stările; desenele (96 x 72) pot ieși puțin
+   din pătrat fără să-i schimbe mărimea. Repaus: ochi închis crem. Hover: pătratul se luminează puțin.
+   Click (.evil): inelele roșii (poza 3 de la owner) intră rotindu-se, ochiul se deschide, apoi rămâne pe loc. */
 #teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; isolation: isolate; padding: 0;
   border: 1px solid rgba(231, 214, 170, .25); border-radius: 3px; background: rgba(255, 255, 255, .03); box-shadow: none;
   transition: background .25s, box-shadow .25s, border-color .25s; }
-#teaser .tz-secret .se { position: absolute; left: -30px; top: -20px; width: 96px; height: 72px; pointer-events: none; user-select: none; opacity: 0; }
-#teaser .tz-secret .se.shut { opacity: 1; transition: opacity .15s; }
-#teaser .tz-secret .aw, #teaser .tz-secret .ae { transition: opacity .25s, transform .45s cubic-bezier(.2, .9, .25, 1.2); }
-#teaser .tz-secret .aw.l { transform-origin: 50px 37px; transform: rotate(35deg) scale(.25); }
-#teaser .tz-secret .aw.r { transform-origin: 50px 37px; transform: rotate(-35deg) scale(.25); }
-#teaser .tz-secret .ae { transform-origin: 50px 37px; transform: scaleY(.1); }
-#teaser .tz-b.tz-secret:hover:not(.evil) { background: #ebe7dd; border-color: #1a1214; box-shadow: 0 0 10px rgba(255, 244, 220, .35); }
-#teaser .tz-secret:hover:not(.evil) .shut { opacity: 0; }
-#teaser .tz-secret:hover:not(.evil) .aw, #teaser .tz-secret:hover:not(.evil) .ae { opacity: 1; transform: none; }
-/* click: animația demonică, apoi rămâne */
-#teaser .tz-b.tz-secret.evil { animation: se-bg 1.2s forwards; border-color: #e8160f; }
-#teaser .tz-secret.evil .shut { opacity: 0; }
-#teaser .tz-secret.evil .s0 { animation: se-s0 1.2s forwards; }
-#teaser .tz-secret.evil .s1 { animation: se-s1 1.2s forwards; }
-#teaser .tz-secret.evil .rg { transform-origin: 50px 37px; animation: se-rg 1.2s forwards; }
-#teaser .tz-secret.evil .ew.l, #teaser .tz-secret.evil .ew.r, #teaser .tz-secret.evil .ee { transform-origin: 50px 37px; animation: se-ev 1.2s forwards; }
-#teaser .tz-secret.evil .ew.l { --rot: 30deg; } #teaser .tz-secret.evil .ew.r { --rot: -30deg; }
-@keyframes se-bg { 0% { background: #ebe7dd; } 8% { background: #050505; box-shadow: none; } 45% { background: #120606; }
-  70% { background: #2a0404; box-shadow: 0 0 16px rgba(232, 22, 15, .7); } 100% { background: #0a0405; box-shadow: 0 0 10px rgba(232, 22, 15, .55); } }
-@keyframes se-s0 { 0%, 6% { opacity: 0; } 9% { opacity: 1; } 17% { opacity: 0; } 25% { opacity: 1; } 31% { opacity: 0; } 37% { opacity: 1; } 44%, 100% { opacity: 0; } }
-@keyframes se-s1 { 0%, 12% { opacity: 0; } 14% { opacity: 1; } 22% { opacity: 0; } 29% { opacity: 1; } 35% { opacity: 0; } 41% { opacity: .8; } 46%, 100% { opacity: 0; } }
-@keyframes se-rg { 0%, 42% { opacity: 0; transform: scale(1.35) rotate(-30deg); } 50% { opacity: 1; } 68% { opacity: 1; transform: scale(1) rotate(25deg); }
-  80%, 100% { opacity: 0; transform: scale(.85) rotate(40deg); } }
-@keyframes se-ev { 0%, 66% { opacity: 0; transform: scale(.3) rotate(var(--rot, 0deg)); } 84% { opacity: 1; transform: scale(1.08) rotate(0deg); } 100% { opacity: 1; transform: none; } }
+#teaser .tz-secret .se { position: absolute; left: -30px; top: -20px; width: 96px; height: 72px; pointer-events: none; user-select: none; opacity: 0;
+  transform-origin: 49px 39px; }
+#teaser .tz-secret .se.shut { opacity: 1; transition: opacity .2s, filter .25s; }
+#teaser .tz-b.tz-secret:hover:not(.evil) { background: rgba(255, 244, 220, .1); border-color: rgba(255, 236, 190, .6); box-shadow: 0 0 10px rgba(255, 236, 190, .3); }
+#teaser .tz-secret:hover:not(.evil) .shut { filter: brightness(1.15) drop-shadow(0 0 3px rgba(255, 236, 190, .7)); }
+#teaser .tz-b.tz-secret.evil { animation: se-bg 1.4s forwards; border-color: #e8160f; }
+#teaser .tz-secret.evil .shut { animation: se-shut 1.4s forwards; }
+#teaser .tz-secret.evil .rg { animation: se-rg 1.4s forwards; }
+#teaser .tz-secret.evil .re { animation: se-re 1.4s forwards; }
+@keyframes se-bg { 0% { background: rgba(255, 255, 255, .03); } 12% { background: #050505; box-shadow: none; }
+  60% { background: #2a0404; box-shadow: 0 0 16px rgba(232, 22, 15, .75); } 100% { background: #0a0405; box-shadow: 0 0 10px rgba(232, 22, 15, .55); } }
+@keyframes se-shut { 0% { opacity: 1; transform: none; } 22% { opacity: 1; transform: scaleY(.6); } 32%, 100% { opacity: 0; transform: scaleY(.2); } }
+@keyframes se-rg { 0%, 12% { opacity: 0; transform: scale(.4) rotate(-120deg); } 55% { opacity: 1; transform: scale(1.06) rotate(12deg); }
+  72%, 100% { opacity: 1; transform: none; } }
+@keyframes se-re { 0%, 26% { opacity: 0; transform: scaleY(.04); } 30% { opacity: 1; transform: scaleY(.06); } 55% { transform: scaleY(1.15); }
+  66% { transform: scaleY(.92); } 76%, 100% { opacity: 1; transform: none; } }
 #teaser .tz-x { position: absolute; top: -10px; right: -58px; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #8a6a3a; background: linear-gradient(#7a5326, #4a311f);
   color: #fff4dc; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px #000; }
 #teaser .tz-x:hover { border-color: #ffd36b; color: #ffd36b; }

@@ -3048,14 +3048,11 @@ const TEASERS = [
   ['assets/video/teaser6.mp4', 'Teaser 6', 'Final'], // 27 Dec: clipul „Dav Teaser 7”, numit de utilizator „Teaser 6: Final”
   ['assets/video/teaser8.mp4', 'Secret', 'bonus'], // 27 Dec: clipul „Dav Teaser 8”, teaserul bonus secret (butonul cu ochi)
 ];
-// 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
-// ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
-// fără să-i schimbe mărimea (38 x 38).
-// 27 Dec: straturi decupate din cele 4 poze date de owner (ochi angelic, schiță albă, inele roșii, ochi demonic) cu tools/secret-button/cut.py, poze în assets/ui/secret/.
-// Repaus: ochi închis. Hover: pătratul devine alb ca hârtia, se deschid aripile și ochiul (pupila la centru).
-// Click: animație (contur alb schițat, apoi inele roșii) și rămâne ochiul demonic, cu aripi negre pline, cât rulează teaserul.
-const SECRET_EYE = ['t-closed:shut', 't-wing-l:aw l', 't-wing-r:aw r', 't-angel-eye:ae', 't-sketch0:sk s0', 't-sketch1:sk s1', 't-rings:rg',
-  't-ewing-l:ew l', 't-ewing-r:ew r', 't-evil-eye:ee']
+// 27 Dec: butonul secret, un pătrățel 38 x 38 lângă Teaser 6 Final.
+// 27 Dec: ochiul închis e desenat cu tools/secret-button/closed.py (varianta A); inelele și ochiul roșu sunt decupate din poza 3
+// dată de owner cu tools/secret-button/cut.py. Poze în assets/ui/secret/.
+// Repaus: ochi închis. Hover: pătratul se luminează puțin. Click: inelele intră rotindu-se, ochiul roșu se deschide și rămâne cât rulează teaserul.
+const SECRET_EYE = ['t-closed:shut', 't-rings:rg', 't-reye:re']
   .map((x) => { const [f, c] = x.split(':'); return `<img class="se ${c}" src="assets/ui/secret/${f}.png" alt="" draggable="false">`; }).join('');
 function openTeaser() {
   let w = document.getElementById('teaser');
