@@ -22,6 +22,15 @@ const R = {
   leaf: ['#0d1c14', '#15301f', '#1e452a', '#2a5c35'].map(hx),
   vine: ['#0a2c5a', '#1150a0', '#1d7fd6', '#43b4f5', '#9ee2ff', '#ffffff'].map(hx),
   cry: ['#0b1e3c', '#103f6e', '#1574a6', '#25aed5', '#5fdcf0', '#b5f6ff'].map(hx),
+  // 28 Dec: folklore monsters
+  ghost: ['#3a4462', '#5a6a8e', '#8494bc', '#b2c0e0', '#dce6f6', '#f6faff'].map(hx),
+  hag: ['#1a1410', '#2e2418', '#463624', '#5e4a32', '#7a6244'].map(hx),
+  hair: ['#0a120e', '#122018', '#1c3024', '#284232'].map(hx),
+  skin: ['#2a3a3a', '#43585a', '#5f7a7a', '#82a09c', '#a8c4bc'].map(hx),
+  scale: ['#0a1a24', '#10303e', '#184a5a', '#226876', '#348a94', '#52aab0'].map(hx),
+  drake: ['#140a0a', '#2a1210', '#441c16', '#62281c', '#843a24', '#a85030'].map(hx),
+  wispB: ['#103080', '#3aa0ff', '#b0e4ff', '#ffffff'].map(hx),
+  wispG: ['#106030', '#40ff90', '#c0ffd8', '#ffffff'].map(hx),
   // eyes: bright ramps, used with v close to 1
   eyeY: ['#5a2206', '#d8661a', '#ff9a48', '#ffd2a0'].map(hx), // Halloween orange (was bright yellow)
   eyeR: ['#801010', '#ff3a2a', '#ffb0a0', '#ffffff'].map(hx),
@@ -515,14 +524,117 @@ function basilisk(a, s) {
   eyes(a, 0, 15.4, 9.4, 2, 'eyeG', 0.4, 0.5);
 }
 
+
+// ---------- folklore (28 Dec): ghosts, will-o'-wisps, the balaur, a wyvern, the zmeu, Muma Padurii, the iele, sirens, a vampire bat ----------
+// a ghost: a pale sheet floating above the ground, its hem waving, two dark holes and a cold light for eyes
+function ghost(a, s) {
+  for (let z = 5; z < 30; z += 0.7) {
+    const t = (z - 5) / 25, r = z > 22 ? Math.sqrt(Math.max(0, 1 - ((z - 22) / 8) ** 2)) * 7 : 7 + (1 - t) * 2.5;
+    for (let ang = 0; ang < 6.28; ang += 0.45 / Math.max(1, r)) {
+      const hem = z < 8 ? Math.sin(ang * 6 + s) * 2.2 : 0;
+      a.emit(Math.cos(ang) * r, Math.sin(ang) * r * 0.85, z + hem, R.ghost, a.lit([Math.cos(ang), Math.sin(ang), 0.4]) + 0.25);
+    }
+  }
+  for (const sx of [-1, 1]) line(a, sx * 7, 2, 20, sx * 11, 6, 15, R.ghost, 0.5, 0.6); // arms reaching out
+  eyes(a, 0, 6.4, 23, 2.2, 'eyeB', 0.6, 0.7);
+  a.glow(0, 0, 16, 30, [150, 190, 255], 0.3);
+}
+// will-o'-wisps: little lights floating over the ground, they lure you off the road
+function wisps(a, s) {
+  for (let i = 0; i < 4; i++) {
+    const x = (H3(s, i, 1) - 0.5) * 30, y = (H3(s, i, 2) - 0.5) * 16, z = 8 + H3(s, i, 3) * 12, c = H3(s, i, 4) < 0.6 ? 'wispB' : 'wispG';
+    for (let u = -2.4; u <= 2.4; u += 0.7) for (let v = -2.4; v <= 2.4; v += 0.7) for (let w = -2.4; w <= 2.4; w += 0.7) if (u * u + v * v + w * w < 5.8) a.emit(x + u, y + v, z + w, R[c], 0.75);
+    a.glow(x, y, z, 12, c === 'wispB' ? [90, 170, 255] : [80, 255, 150], 0.8);
+  }
+}
+// the balaur: a dragon with three heads, wings folded, a long tail (cave, the biggest one)
+function balaur(a, s) {
+  quad(a, s, { z: 12, len: 13, w: 8, h: 7, ramp: R.drake, legs: 1.3, spread: 2 });
+  tail(a, 0, -14, 10, [[3, -24, 7], [-4, -33, 4], [2, -40, 2]], R.drake, 2.6);
+  for (let i = -12; i <= 10; i += 2.2) line(a, 0, i, 18, 0, i - 1, 21, R.coal, 0.4, 0.4); // back spikes
+  for (const sx of [-1, 1]) for (let u = 0; u < 20; u += 0.7) for (let w = 0; w < 14 - u * 0.5; w += 0.7) a.emit(sx * (7 + u * 0.7), -2 - w * 0.6, 18 + u * 0.5 + w * 0.5 - (u > 12 ? (u - 12) * 0.8 : 0), R.drake, 0.2 + w * 0.02); // folded wings
+  for (let n = 0; n < 3; n++) {
+    const hx = (n - 1) * 9, hz = 30 + (n === 1 ? 6 : 0);
+    tail(a, hx * 0.3, 11, 16, [[hx * 0.7, 15, hz - 7], [hx, 19, hz]], R.drake, 2);
+    blob(a, hx, 22, hz, 2.6, 4.2, 2.2, R.drake, s + n, 0.15);
+    for (const sx of [-1, 1]) line(a, hx + sx * 1.6, 20, hz + 1.8, hx + sx * 2.6, 17, hz + 5, R.flowerW, 0.3); // horns
+    eyes(a, hx, 24, hz + 1, 1.3, 'eyeR', 0.45, 0.55);
+    for (let u = -1; u <= 1; u += 0.7) a.emit(hx + u, 26.4, hz - 1, R.eyeR, 0.5); // fire inside the mouth
+    a.glow(hx, 26.5, hz - 1, 8, [255, 110, 40], 0.45);
+  }
+}
+// a wyvern circling over the mountains: two legs, big wings
+function wyvern(a, s) {
+  const bz = 34;
+  blob(a, 0, 0, bz, 3.6, 9, 3.4, R.scale, s, 0.15);
+  tail(a, 0, -8, bz, [[0, -15, bz - 1], [2, -21, bz - 3]], R.scale, 1.4);
+  line(a, 0, 7, bz + 1, 0, 12, bz + 4, R.scale, 0.3, 1); blob(a, 0, 14, bz + 4.5, 2, 3.2, 1.8, R.scale, s + 1);
+  for (const sx of [-1, 1]) for (let u = 0; u < 22; u += 0.7) for (let w = 0; w < 10 - u * 0.35; w += 0.7) a.emit(sx * (3 + u), 3 - w - u * 0.15, bz + 1 + Math.sin(u * 0.2) * 2, R.scale, 0.25 + w * 0.03);
+  for (const sx of [-1, 1]) line(a, sx * 2, -2, bz - 3, sx * 2.5, 0, bz - 8, R.scale, 0.3, 0.5); // hanging claws
+  eyes(a, 0, 16, bz + 5.2, 1, 'eyeY', 0.35, 0.5);
+}
+// the zmeu: a huge man-beast with a mace, from the Romanian tales (mountains)
+function zmeu(a, s) {
+  for (const sx of [-1, 1]) line(a, sx * 4, 0, 0, sx * 4, 0, 18, R.drake, 0.3, 1.6); // legs
+  blob(a, 0, 0, 28, 9, 6, 11, R.drake, s, 0.2);
+  blob(a, 0, 2, 43, 5, 4.6, 5, R.drake, s + 1, 0.2);
+  for (const sx of [-1, 1]) line(a, sx * 3, 1, 47, sx * 6, -1, 52, R.flowerW, 0.3, 0.5); // horns
+  line(a, -9, 1, 34, -12, 4, 20, R.drake, 0.3, 1.4); line(a, 9, 1, 34, 13, 5, 24, R.drake, 0.3, 1.4); // arms
+  line(a, 13, 5, 24, 15, 10, 40, R.wood || R.deer, 0.4, 0.8); blob(a, 15.4, 10.6, 41, 3.4, 3.4, 3.4, R.iron, s + 2, 0.2); // the mace
+  eyes(a, 0, 6.4, 44, 1.8, 'eyeY', 0.6, 0.6);
+}
+// Muma Padurii: the old forest witch, bent over her stick, hair down to the ground
+function mumaPadurii(a, s) {
+  for (let z = 0; z < 20; z += 0.7) { const t = z / 20, r = 6 - t * 2.5, lean = t * t * 5; for (let ang = 0; ang < 6.28; ang += 0.5 / r) a.emit(Math.cos(ang) * r, Math.sin(ang) * r * 0.8 + lean, z, R.hag, a.lit([Math.cos(ang), Math.sin(ang), 0.2]) + 0.05); }
+  blob(a, 0, 7, 22, 3.4, 3.4, 3.6, R.skin, s, 0.15, -0.1); // face
+  for (let i = 0; i < 14; i++) { const ang = (i / 14) * 6.28, x = Math.cos(ang) * 3.4, y = 6 + Math.sin(ang) * 2.4; line(a, x, y, 25, x * 1.6, y - 1, 4 + H3(s, i, 1) * 6, R.hair, 0.3); } // long hair
+  line(a, 3, 9, 18, 7, 13, 0, R.hag, 0.35, 0.6); line(a, 6, 12, 20, 7, 13, 0, R.wood || R.deer, 0.4, 0.5); // arm and stick
+  line(a, 0, 10, 22, 0, 12, 20.5, R.skin, 0.35); // nose
+  eyes(a, 0, 10, 23, 1.2, 'eyeG', 0.45, 0.6);
+}
+// the iele: three pale dancers in a ring, their dresses flying
+function iele(a, s) {
+  for (let i = 0; i < 3; i++) {
+    const ang = (i / 3) * 6.28 + s, X = Math.cos(ang) * 11, Y = Math.sin(ang) * 7;
+    for (let z = 2; z < 22; z += 0.7) { const t = (z - 2) / 20, r = z < 14 ? 4.5 - t * 2.4 : 1.6; for (let a2 = 0; a2 < 6.28; a2 += 0.5 / Math.max(1, r)) a.emit(X + Math.cos(a2) * r, Y + Math.sin(a2) * r * 0.8, z + (z < 5 ? Math.sin(a2 * 5 + i) * 1.6 : 0), R.ghost, a.lit([Math.cos(a2), Math.sin(a2), 0.3]) + 0.3); }
+    blob(a, X, Y, 24, 1.9, 1.9, 2.2, R.ghost, s + i, 0.05, 0.2);
+    for (const sx of [-1, 1]) line(a, X + sx * 1.6, Y, 18, X + sx * 5, Y + 1, 23, R.ghost, 0.55, 0.3); // arms up, dancing
+    line(a, X, Y - 1, 26, X - 1, Y - 5, 10, R.hair, 0.2); // hair behind
+    eyes(a, X, Y + 1.8, 24.4, 0.7, 'eyeP', 0.3, 0.45);
+  }
+  a.glow(0, 0, 12, 24, [200, 150, 255], 0.25);
+}
+// a siren on a rock by the water: a fish tail, long wet hair, glowing eyes
+function siren(a, s) {
+  for (let i = 0; i < 6; i++) { const ang = H3(s, i, 1) * 6.28, r = 3 + H3(s, i, 2) * 5; blob(a, Math.cos(ang) * r, Math.sin(ang) * r * 0.7, 2, 4.5, 4, 3.5, R.rock, s + i, 0.25); } // the rock
+  for (let t = 0; t <= 1; t += 0.02) { const X = -2 + t * 14, Y = Math.sin(t * 3) * 3, Z = 6 + Math.sin(t * 2.2) * 2 - t * 5, r = 2.8 - t * 1.8; for (let ang = 0; ang < 6.28; ang += 0.5 / Math.max(0.8, r)) a.emit(X, Y + Math.cos(ang) * r, Z + Math.sin(ang) * r, R.scale, a.lit([0, Math.cos(ang), Math.sin(ang)]) + ((t * 30 | 0) % 2 ? 0 : 0.1)); }
+  for (const sv of [-1, 1]) for (let u = 0; u < 5; u += 0.6) a.emit(12 + u, sv * u * 0.8, 1.5, R.scale, 0.55); // tail fin
+  blob(a, -2, 0, 12, 3, 2.6, 4.5, R.skin, s, 0.1); // body
+  blob(a, -2, 0.6, 19, 2.4, 2.4, 2.8, R.skin, s + 1, 0.1); // head
+  for (let i = 0; i < 9; i++) line(a, -2 + (i - 4) * 0.6, -1.4, 21, -3 + (i - 4) * 1.1, -3, 7, R.hair, 0.3); // hair down the back
+  for (const sx of [-1, 1]) line(a, -2 + sx * 3, 0.6, 15, -2 + sx * 4.6, 3, 9, R.skin, 0.4, 0.3);
+  eyes(a, -2, 2.8, 19.4, 1, 'eyeB', 0.45, 0.6);
+}
+// a vampire bat: one big bat hanging in the air, wings wide
+function vampireBat(a, s) {
+  const z = 26;
+  blob(a, 0, 0, z, 3.6, 3, 4.6, R.coal, s, 0.1);
+  blob(a, 0, 1.4, z + 5.4, 2.6, 2.4, 2.4, R.coal, s + 1, 0.08);
+  for (const sx of [-1, 1]) { line(a, sx * 1.6, 0.6, z + 7.4, sx * 2.6, 0.6, z + 10, R.coal, 0.3, 0.4); for (let u = 1; u < 16; u += 0.6) { const top = 7 - Math.abs(u - 6) * 0.45; for (let w = -4 + Math.sin(u * 0.9) * 1.6; w < top; w += 0.6) a.emit(sx * (2.4 + u), 0, z + w, R.coal, 0.28 + w * 0.02); } }
+  for (const sx of [-1, 1]) a.emit(sx * 0.6, 3.4, z + 3.6, R.flowerW, 0.6); // fangs
+  eyes(a, 0, 3.4, z + 6, 1, 'eyeR', 0.5, 0.6);
+}
+
 // zone -> list of [name, builder]
-for (const k of ['eyeY', 'eyeR', 'eyeB', 'eyeP', 'eyeG']) EYE_RAMPS.add(R[k]);
+for (const k of ['eyeY', 'eyeR', 'eyeB', 'eyeP', 'eyeG', 'wispB', 'wispG']) EYE_RAMPS.add(R[k]);
 export const LURKERS = {
-  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['shadowStalker', shadowStalker], ['werewolf', werewolf], ['darkWolves', darkWolves], ['toad', toad], ['evilTree', evilTree], ['giantBoar', giantBoar], ['strigoi', strigoi], ['goblins', goblins], ['skinwalker', side(skinwalker)], ['giantLizard', side(giantLizard)], ['groundSerpent', side(groundSerpent)]],
-  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll], ['harpy', harpy], ['iceGolem', iceGolem], ['banshee', banshee], ['snowSerpent', snowSerpent], ['griffin', side(griffin)], ['chimera', side(chimera)]],
-  3: [['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight], ['hydra', hydra], ['basilisk', side(basilisk)]],
+  1: [['ghost', ghost], ['wisps', wisps], ['mumaPadurii', mumaPadurii], ['iele', iele], ['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['shadowStalker', shadowStalker], ['werewolf', werewolf], ['darkWolves', darkWolves], ['toad', toad], ['evilTree', evilTree], ['giantBoar', giantBoar], ['strigoi', strigoi], ['goblins', goblins], ['skinwalker', side(skinwalker)], ['giantLizard', side(giantLizard)], ['groundSerpent', side(groundSerpent)]],
+  2: [['ghost', ghost], ['wyvern', wyvern], ['zmeu', zmeu], ['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll], ['harpy', harpy], ['iceGolem', iceGolem], ['banshee', banshee], ['snowSerpent', snowSerpent], ['griffin', side(griffin)], ['chimera', side(chimera)]],
+  3: [['balaur', balaur], ['vampireBat', vampireBat], ['wisps', wisps], ['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight], ['hydra', hydra], ['basilisk', side(basilisk)]],
 };
-export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat());
+export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat().concat([['siren', siren]]));
+// sirens only live by the water (pond, frozen lake, glowing pool tiles)
+export const WATER_LURKER = 'siren';
 
 // How big each monster is, as a factor of its builder size (1 = about its builder height x 0.1 m).
 // Small ones 1.5-3 m, big ones 10 m, giants up to 20 m (the long-legged spider), next to an 8 m tile.
@@ -533,6 +645,7 @@ export const LURK_SIZE = {
   banshee: 0.85, snowSerpent: 3.5, griffin: 1.75, chimera: 1.5,
   crystalGolem: 2.1, caveWorm: 3.4, bats: 0.75, slime: 1, tentaclePit: 2, ghoul: 0.9, mimic: 0.75, gargoyle: 1.2,
   scorpion: 1.7, ratSwarm: 0.8, skeletonKnight: 0.75, hydra: 4.2, basilisk: 1.8,
+  ghost: 0.9, wisps: 0.8, mumaPadurii: 1.1, iele: 1, wyvern: 1.6, zmeu: 2.2, balaur: 3.2, vampireBat: 1, siren: 1,
 };
 
 // 27 Dec: how each monster moves (demo.js bakes 8 pictures of the loop, bending the voxels).
@@ -582,4 +695,19 @@ export const LURK_ANIM = {
   skeletonKnight: { t: 'legs', axis: 'y', legH: 0.4, P: 1.4, arms: 1 },
   hydra: { t: 'sway', A: 3, z0: 0.3, P: 2.8, legs: 1 },
   basilisk: { t: 'legs', axis: 'x', legH: 0.4, P: 1.1, tail: 1 },
+  ghost: { t: 'sway', A: 2.4, z0: 0, P: 3, float: 3, awake: 1 },
+  wisps: { t: 'fly', A: 0, P: 2.2, float: 5, awake: 1 },
+  mumaPadurii: { t: 'legs', axis: 'y', legH: 0.25, A: 1.6, P: 2.2 },
+  iele: { t: 'sway', A: 2.2, z0: 0, P: 2, float: 2, spin: 1, awake: 1 },
+  wyvern: { t: 'fly', A: 6, P: 1.1, float: 3, awake: 1 },
+  zmeu: { t: 'legs', axis: 'y', legH: 0.32, P: 1.8, arms: 1 },
+  balaur: { t: 'legs', axis: 'y', legH: 0.3, P: 2.2, tail: 1 },
+  vampireBat: { t: 'fly', A: 5, P: 0.6, float: 3, awake: 1 },
+  siren: { t: 'sway', A: 1.2, z0: 0.4, P: 3.4 },
 };
+// fly, float and ghost types (awake: 1) never fall asleep
+
+// 28 Dec: how big each one looks. Next to the light only the small ones show; medium and large ones stay further out in the dark.
+const MEDIUM = ['blueFeeder', 'skinwalker', 'giantLizard', 'wendigo', 'iceWraith', 'chimera', 'griffin', 'crystalGolem', 'scorpion', 'basilisk', 'mumaPadurii', 'iele', 'wyvern', 'yeti', 'troll'];
+const LARGE = ['shadowStalker', 'evilTree', 'groundSerpent', 'longSpider', 'iceGolem', 'snowSerpent', 'caveWorm', 'tentaclePit', 'hydra', 'zmeu', 'balaur'];
+export const LURK_CLASS = Object.fromEntries(Object.keys(LURK_SIZE).map((n) => [n, LARGE.includes(n) ? 2 : MEDIUM.includes(n) ? 1 : 0]));
