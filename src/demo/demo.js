@@ -25,7 +25,7 @@ const GC = { cyan: [60, 190, 255], pink: [220, 90, 255] };
 const ZP = {
   1: { grass: ['#4a8a34', '#58993c', '#68a845', '#7fbc4c'], road: ['#cdb07a', '#a8885a'], clump: 0.16, flower: 0.07, pebble: 0.07, flowers: [[255, 255, 255], [255, 220, 80], [255, 140, 170], [190, 160, 255]] },
   2: { grass: ['#c9d6e6', '#d6e1ee', '#e3ebf5', '#f2f6fb'], road: ['#a8a2a4', '#8f8a8c'], clump: 0.05, flower: 0, pebble: 0.10, sparkle: 0.04 },
-  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#9a8fb0', '#857a9c'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
+  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#5f596b', '#4f4a5b'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
 };
 for (const z of [1, 2, 3]) { ZP[z].G = ZP[z].grass.map(hx); ZP[z].RD = ZP[z].road.map(hx); }
 
@@ -174,15 +174,26 @@ function lurkBend(name, pts, glows, f, mode = 'w') {
   for (const p of pts) { const [x, y, z] = bend(p[0], p[1], p[2]); p[0] = x; p[1] = y; p[2] = Math.max(0, z); }
   for (const g of glows) { const [x, y, z] = bend(g[0], g[1], g[2]); g[0] = x; g[1] = y; g[2] = z; }
 }
+const LURK_RAW = new Map();
 function lurkBuild(a, name, s, f = 0, mode = 'w') {
   const k = LURK_K * lurkBuildK(name), eyesL = [], rest = [], eyeCells = new Set(), glows = [];
   const cell = (x, y, z) => `${Math.round(x * k / 3)},${Math.round(y * k / 3)},${Math.round(z * k / 3)}`;
-  LURK_BY_NAME[name]({
-    lit: a.lit,
-    emit: (x, y, z, ramp, v) => { (EYE_RAMPS.has(ramp) ? eyesL : rest).push([x, y, z, ramp, v]); },
-    glow: (x, y, z, r, col, str) => glows.push([x, y, z, r, col, str]),
-    noShadow: a.noShadow,
-  }, s);
+  // 28 Dec: the shape is drawn once per monster and kept; each picture of the loop only bends a copy of it
+  const ck = name + ':' + s;
+  let raw = LURK_RAW.get(ck);
+  if (!raw) {
+    raw = { eyes: [], rest: [], glows: [] };
+    LURK_BY_NAME[name]({
+      lit: a.lit,
+      emit: (x, y, z, ramp, v) => { (EYE_RAMPS.has(ramp) ? raw.eyes : raw.rest).push([x, y, z, ramp, v]); },
+      glow: (x, y, z, r, col, str) => raw.glows.push([x, y, z, r, col, str]),
+      noShadow: (f) => f(),
+    }, s);
+    LURK_RAW.set(ck, raw);
+  }
+  for (const p of raw.eyes) eyesL.push(p.slice());
+  for (const p of raw.rest) rest.push(p.slice());
+  for (const g of raw.glows) glows.push(g.slice());
   lurkBend(name, eyesL.concat(rest), glows, f, mode);
   for (const [x, y, z] of eyesL) eyeCells.add(cell(x, y, z));
   for (const [x, y, z, r, col, str] of glows) a.glow(x * k, y * k, z * k, r * k, col, str);
@@ -208,30 +219,33 @@ function lurkSolid(a, pts, k) {
   }
   for (let i = 0; i < N; i++) if (occ[i]) V[i] /= CN[i];
   // close holes: an empty cell between two full ones (along x, y, z or a diagonal) is filled, twice.
-  // Only 1-cell gaps: wider ones are on purpose (between legs, wings)
+  // Only 1-cell gaps: wider ones are on purpose (between legs, wings). Only the full cells are walked (fast)
   const AX = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [0, 1, 1], [-1, 0, 1], [0, -1, 1]];
+  const OFF = []; for (const [dx, dy, dz] of AX) for (const sg of [1, -1]) OFF.push((sg * dz * NY + sg * dy) * NX + sg * dx);
+  let full = []; for (let i = 0; i < N; i++) if (occ[i]) full.push(i);
+  const z0i = idx(x0, y0, 0); // cells below this index are under the ground
   for (let pass = 0; pass < 2; pass++) {
     const add = [];
-    for (let z = z0 + 1; z < z1; z++) for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) {
-      const i = idx(x, y, z); if (occ[i] || z < 0) continue;
-      for (const [dx, dy, dz] of AX) {
-        const p = idx(x + dx, y + dy, z + dz), m = idx(x - dx, y - dy, z - dz);
-        if (occ[p] && occ[m]) { add.push(i, p, m); break; }
-      }
-    }
-    for (let j = 0; j < add.length; j += 3) { const i = add[j], p = add[j + 1], m = add[j + 2]; occ[i] = 1; C[i] = C[p]; V[i] = (V[p] + V[m]) / 2; }
+    for (const i of full) for (const o of OFF) { const e = i + o, m = e + o; if (e >= z0i && e < N && m >= 0 && m < N && !occ[e] && occ[m]) add.push(e, i, m); }
+    for (let j = 0; j < add.length; j += 3) { const e = add[j]; if (occ[e]) continue; occ[e] = 1; C[e] = C[add[j + 1]]; V[e] = (V[add[j + 1]] + V[add[j + 2]]) / 2; full.push(e); }
+  }
+  // neighbours used for the light: all within 1 cell, plus the 6 straight ones at 2 cells
+  const NB = [];
+  for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const d2 = dx * dx + dy * dy + dz * dz, m = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+    if (!d2 || (m === 2 && d2 !== 4)) continue;
+    NB.push([dx, dy, dz, 1 / d2, (dz * NY + dy) * NX + dx, d2 <= 2]);
   }
   // light from the surface (like the props): the normal points away from the full cells around (radius 2),
   // and a part of the drawn colour stays (stripes, spots, markings), a little smoothed: no salt and pepper
-  for (let z = z0 + 2; z <= z1 - 2; z++) for (let y = y0 + 2; y <= y1 - 2; y++) for (let x = x0 + 2; x <= x1 - 2; x++) {
-    const i = idx(x, y, z); if (!occ[i]) continue;
+  for (const i of full) {
+    const x = x0 + (i % NX), y = y0 + (((i / NX) | 0) % NY), z = z0 + ((i / (NX * NY)) | 0);
     if (occ[i + 1] && occ[i - 1] && occ[i + NX] && occ[i - NX] && occ[i + NX * NY] && (z === 0 || occ[i - NX * NY])) continue; // hidden inside
     let nx = 0, ny = 0, nz = 0, sv = 0, sn = 0;
-    for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const o = i + (dz * NY + dy) * NX + dx; if (!occ[o] || (!dx && !dy && !dz)) continue;
-      const d2 = dx * dx + dy * dy + dz * dz, w = 1 / d2;
+    for (const [dx, dy, dz, w, o0, near] of NB) { // 28 Dec: a fixed list of neighbours (was a 5x5x5 loop), about 3x faster
+      const o = i + o0; if (!occ[o]) continue;
       nx -= dx * w; ny -= dy * w; nz -= dz * w;
-      if (d2 <= 2 && C[o] === C[i]) { sv += V[o]; sn++; }
+      if (near && C[o] === C[i]) { sv += V[o]; sn++; }
     }
     if (z === 0) nz += 0.8; // the ground is not a neighbour
     const L = Math.hypot(nx, ny, nz), n = L < 0.3 ? [0, 0, 1] : [nx / L, ny / L, nz / L];
@@ -684,7 +698,15 @@ function frame0() {
   // draw what is waiting (about 10 ms per frame, so the game never freezes)
   const t0 = performance.now();
   let did = false;
-  while (ST.queue.length && performance.now() - t0 < 10) { bakeOne(ST.queue.shift()); did = true; }
+  let lurkDone = false;
+  while (ST.queue.length && performance.now() - t0 < 8) {
+    const j = ST.queue[0];
+    if (j.type === 'sprite' && j.key.startsWith('lurk:')) { // 28 Dec: a fog monster picture takes a few ms: one per frame, so the fog never stutters
+      if (lurkDone) { const k = ST.queue.findIndex((q) => !(q.type === 'sprite' && q.key.startsWith('lurk:'))); if (k < 0) break; bakeOne(ST.queue.splice(k, 1)[0]); did = true; continue; }
+      lurkDone = true;
+    }
+    bakeOne(ST.queue.shift()); did = true;
+  }
   if (did || ST.fxPending) {
     ST.fxPending = false;
     for (const t of ST.tiles.values()) if (t.fxDirty) { drawTileFx(t); if (t.fxDirty) ST.fxPending = true; }
@@ -825,11 +847,12 @@ function lurkerOf(k, t) {
   t.lurk = null;
   if (!t.cell.special && ['pond', 'frozen', 'pool'].includes(t.theme) && V.H3(r, c, 76) < 0.7) { // 28 Dec: a siren waits by the water
     const seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
-    return (t.lurk = { key: `lurk:${WATER_LURKER}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z });
+    return (t.lurk = { key: `lurk:${WATER_LURKER}:${seed % 3}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z });
   }
   if (t.cell.special || V.H3(r, c, 77) > 0.15) return null; // about 1 tile in 7: 2-3 monsters in a 4 x 4 patch of dark
   const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
-  t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z };
+  // 28 Dec: only 3 looks per monster kind (the seed still drives where it walks and when it sleeps), so far fewer pictures to bake
+  t.lurk = { key: `lurk:${list[i][0]}:${seed % 3}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z };
   return t.lurk;
 }
 // 27 Dec: the fog is a dark overlay with a mask for the light: the night colour, then one ready-made light picture
