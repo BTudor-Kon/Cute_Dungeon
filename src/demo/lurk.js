@@ -402,11 +402,110 @@ function skeletonKnight(a, s) {
   eyes(a, 0, 4.2, 30.5, 1.3, 'eyeB', 0.5, 0.6);
 }
 
+
+// ---------- fifth batch (27 Dec): four-legged beasts and big ground snakes ----------
+// these are built head toward +y, then turned to stand sideways so the four legs show
+function side(fn, dir = 1) {
+  return (a, s) => fn({
+    emit: (x, y, z, r, v) => a.emit(y * dir, -x * dir, z, r, v),
+    glow: (x, y, z, ...rest) => a.glow(y * dir, -x * dir, z, ...rest),
+    lit: (n) => a.lit([n[1] * dir, -n[0] * dir, n[2]]),
+  }, s);
+}
+// body along y (head at +y). legs: [x, y] pairs, from hip height down to the ground
+function quad(a, s, o) {
+  const { x = 0, y = 0, z, len, w, h, ramp, legs = 0.6, spread = 0 } = o;
+  blob(a, x, y, z, w, len, h, ramp, s, 0.2);
+  for (const [lx, ly] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const hx = x + lx * w * 0.6, hy = y + ly * len * 0.6;
+    line(a, hx, hy, z - h * 0.3, hx + lx * spread, hy + ly * 1, 0, ramp, 0.3, legs);
+  }
+}
+function tail(a, x, y, z, pts, ramp, r = 1.2) {
+  let px = x, py = y, pz = z;
+  for (const [nx, ny, nz] of pts) { line(a, px, py, pz, nx, ny, nz, ramp, 0.3, r); px = nx; py = ny; pz = nz; r *= 0.75; }
+}
+// skinwalker: a starved, too-long creature on four bony legs with a pale skull face
+function skinwalker(a, s) {
+  blob(a, 0, 0, 17, 3.6, 9, 3.4, R.coal, s, 0.25);
+  for (let i = -6; i <= 6; i += 2) a.emit((H3(s, i, 1) - 0.5) * 2, i, 20.6, R.yeti, 0.15); // spine bumps
+  for (const [lx, ly] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const hx = lx * 2.6, hy = ly * 6;
+    line(a, hx, hy, 15, hx + lx * 3.5, hy + ly * 2, 9, R.coal, 0.3, 0.5); // bent upper leg
+    line(a, hx + lx * 3.5, hy + ly * 2, 9, hx + lx * 3, hy + ly * 3.5, 0, R.coal, 0.3, 0.4);
+  }
+  line(a, 0, 8, 18, 0, 13, 22, R.coal, 0.3, 0.8); // long neck
+  blob(a, 0, 15, 22, 2.4, 3.6, 2.2, R.yeti, s + 1, 0.05, -0.2); // skull
+  for (const sx of [-1, 1]) tail(a, sx * 1.2, 14, 24, [[sx * 4, 12, 29], [sx * 6, 13, 32]], R.yeti, 0.5); // little antlers
+  eyes(a, 0, 17.4, 22.6, 1.1, 'eyeY', 0.4, 0.45);
+}
+function giantLizard(a, s) {
+  blob(a, 0, 0, 5, 5, 11, 3.6, R.snake, s, 0.2);
+  blob(a, 0, 13, 5, 3.4, 4.5, 2.6, R.snake, s + 1, 0.15);
+  for (const [lx, ly] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { line(a, lx * 4, ly * 6, 5, lx * 9, ly * 7, 3, R.snake, 0.3, 0.6); line(a, lx * 9, ly * 7, 3, lx * 9.5, ly * 8, 0, R.snake, 0.3, 0.5); }
+  tail(a, 0, -10, 4, [[3, -17, 2], [-2, -23, 1], [2, -28, 0.6]], R.snake, 2.2);
+  for (let i = -8; i <= 10; i += 1.4) a.emit(0, i, 9 + Math.sin(i) * 0.3, R.coal, 0.2); // dark ridge
+  eyes(a, 0, 15.5, 7, 2.4, 'eyeY', 0.4, 0.45);
+}
+// a huge serpent sliding over the ground in an S
+function groundSerpent(a, s) {
+  for (let t = 0; t <= 1; t += 0.008) {
+    const Y = -24 + t * 44, X = Math.sin(t * 9) * 9 * (1 - t * 0.4), r = 3.2 - Math.abs(t - 0.55) * 2.2;
+    for (let ang = 0; ang < 6.28; ang += 0.6) { const c = Math.cos(ang), sn = Math.sin(ang); a.emit(X + c * r, Y, r + sn * r, R.snake, a.lit([c, 0, sn]) + ((t * 60 | 0) % 3 ? 0 : -0.12)); }
+  }
+  blob(a, Math.sin(9) * 5.4, 22, 4.5, 3.6, 4.6, 2.6, R.snake, s, 0.1);
+  eyes(a, Math.sin(9) * 5.4, 25, 6, 2, 'eyeY', 0.4, 0.5);
+}
+// griffin: lion body, eagle head and big wings
+function griffin(a, s) {
+  quad(a, s, { z: 10, len: 9, w: 5, h: 5, ramp: R.deer, legs: 0.8 });
+  blob(a, 0, 9, 16, 3.6, 3.6, 4.5, R.yeti, s + 1, 0.15, -0.1); // feathered chest
+  blob(a, 0, 11, 22, 3, 3.4, 3, R.yeti, s + 2, 0.1, -0.1);
+  line(a, 0, 14, 22, 0, 16.5, 20, R.eyeY, 0.1, 0.5); // beak (dark)
+  for (const sx of [-1, 1]) for (let u = 0; u < 16; u += 0.6) for (let w = 0; w < 11 - u * 0.5; w += 0.7) a.emit(sx * (4 + w * 0.15), 4 - u * 0.9 - w * 0.5, 15 + u * 0.9 + w * 0.4, R.wraith, 0.25 + w * 0.03 + (sx > 0 ? 0.1 : 0)); // wings raised up and back
+  tail(a, 0, -9, 10, [[0, -14, 12], [1, -17, 16]], R.deer, 0.8);
+  eyes(a, 0, 13.6, 23.5, 1.4, 'eyeY', 0.4, 0.5);
+}
+// chimera: a lion with a goat head on its back and a snake for a tail
+function chimera(a, s) {
+  quad(a, s, { z: 9, len: 9, w: 5.5, h: 5, ramp: R.fur, legs: 0.8 });
+  blob(a, 0, 10, 14, 5, 4, 5, R.coal, s + 1, 0.3); // dark mane
+  blob(a, 0, 12, 14, 3, 3, 3, R.fur, s + 2, 0.15);
+  eyes(a, 0, 14.8, 15, 1.5, 'eyeY', 0.4, 0.5);
+  line(a, 0, 1, 13, 0, 3, 20, R.wolf, 0.3, 0.8); blob(a, 0, 4, 21, 2, 2.8, 2, R.wolf, s + 3, 0.1); // goat neck + head
+  for (const sx of [-1, 1]) tail(a, sx, 3, 23, [[sx * 3, 1, 26], [sx * 4, 3, 28]], R.flowerW, 0.4); // goat horns
+  eyes(a, 0, 6.6, 21.4, 1, 'eyeR', 0.3, 0.4);
+  tail(a, 0, -9, 9, [[0, -15, 12], [3, -18, 17], [1, -16, 21]], R.snake, 1.2);
+  blob(a, 1, -15, 22, 1.6, 2.2, 1.4, R.snake, s + 4); eye(a, 1, -13, 22.6, 'eyeY', 0.3, 0.35);
+}
+// hydra: a heavy body with five long necks (cave)
+function hydra(a, s) {
+  blob(a, 0, -2, 8, 10, 9, 7, R.snake, s, 0.25);
+  for (const [lx, ly] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(a, lx * 7, ly * 5, 4, lx * 8, ly * 6, 0, R.snake, 0.3, 1.2);
+  tail(a, 0, -10, 6, [[2, -17, 3], [-2, -22, 1]], R.snake, 2);
+  for (let n = 0; n < 5; n++) {
+    const ang = -1 + n * 0.5, hx = Math.sin(ang) * 15, hy = 4 + Math.cos(ang) * 4, hz = 26 + (n % 2 ? 4 : 0) + (n === 2 ? 7 : 0);
+    tail(a, Math.sin(ang) * 4, 3, 12, [[hx * 0.5, hy - 1, hz - 9], [hx, hy, hz]], R.snake, 1.8);
+    blob(a, hx, hy + 2, hz, 1.8, 3, 1.6, R.snake, s + n);
+    eyes(a, hx, hy + 3.4, hz + 0.9, 0.9, 'eyeY', 0.3, 0.4);
+  }
+}
+// basilisk: a crowned king lizard with a stone-grey hide
+function basilisk(a, s) {
+  blob(a, 0, 0, 6, 5.5, 10, 4, R.rock, s, 0.2);
+  blob(a, 0, 12, 8, 3.4, 4.5, 3, R.rock, s + 1, 0.15);
+  for (const [lx, ly] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { line(a, lx * 4.5, ly * 5.5, 6, lx * 9, ly * 6.5, 3, R.rock, 0.3, 0.7); line(a, lx * 9, ly * 6.5, 3, lx * 9.5, ly * 7.5, 0, R.rock, 0.3, 0.6); }
+  tail(a, 0, -9, 5, [[-3, -16, 3], [2, -22, 1.5], [-1, -27, 1]], R.rock, 2.2);
+  for (let i = -2; i <= 2; i++) line(a, i * 1.1, 11, 11, i * 1.4, 10.5, 14 + (2 - Math.abs(i)) * 1.5, R.cry, 0.3); // crystal crown
+  for (let i = -8; i <= 8; i += 2) line(a, 0, i, 10, 0, i, 12.5, R.rock, 0.5); // spines
+  eyes(a, 0, 15.4, 9.4, 2, 'eyeG', 0.4, 0.5);
+}
+
 // zone -> list of [name, builder]
 for (const k of ['eyeY', 'eyeR', 'eyeB', 'eyeP', 'eyeG']) EYE_RAMPS.add(R[k]);
 export const LURKERS = {
-  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['shadowStalker', shadowStalker], ['werewolf', werewolf], ['darkWolves', darkWolves], ['toad', toad], ['evilTree', evilTree], ['giantBoar', giantBoar], ['strigoi', strigoi], ['goblins', goblins]],
-  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll], ['harpy', harpy], ['iceGolem', iceGolem], ['banshee', banshee], ['snowSerpent', snowSerpent]],
-  3: [['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight]],
+  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['shadowStalker', shadowStalker], ['werewolf', werewolf], ['darkWolves', darkWolves], ['toad', toad], ['evilTree', evilTree], ['giantBoar', giantBoar], ['strigoi', strigoi], ['goblins', goblins], ['skinwalker', side(skinwalker)], ['giantLizard', side(giantLizard)], ['groundSerpent', side(groundSerpent)]],
+  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll], ['harpy', harpy], ['iceGolem', iceGolem], ['banshee', banshee], ['snowSerpent', snowSerpent], ['griffin', side(griffin)], ['chimera', side(chimera)]],
+  3: [['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight], ['hydra', hydra], ['basilisk', side(basilisk)]],
 };
 export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat());
