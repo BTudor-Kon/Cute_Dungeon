@@ -9,6 +9,7 @@
 // - The objects are drawn on one canvas above the map. It is redrawn only when the map moves or something changes.
 // - Modular: objects are placed from a field that looks at the neighbour tiles. Forest next to forest fills the
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
+import { LURKERS, LURK_BY_NAME, EYE_RAMPS } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -90,7 +91,23 @@ function bakeGround(r, c, cell) {
 
 // ---- object types: each key ("oak:3:85") makes one sprite, drawn once and reused ----
 const AMB3 = 0.24;
+// Fog monsters are drawn 1.6x bigger than their builder size (more voxels, so faces and eyes read),
+// and the eye voxels go first so the body never paints over them.
+const LURK_K = 1.6;
+function lurkBuild(a, name, s) {
+  const k = LURK_K, eyesL = [], rest = [], eyeCells = new Set();
+  const cell = (x, y, z) => `${Math.round(x * k / 3)},${Math.round(y * k / 3)},${Math.round(z * k / 3)}`;
+  LURK_BY_NAME[name]({
+    lit: a.lit,
+    emit: (x, y, z, ramp, v) => { if (EYE_RAMPS.has(ramp)) { eyesL.push([x, y, z, ramp, v]); eyeCells.add(cell(x, y, z)); } else rest.push([x, y, z, ramp, v]); },
+    glow: (x, y, z, r, col, str) => a.glow(x * k, y * k, z * k, r * k, col, str),
+    noShadow: a.noShadow,
+  }, s);
+  for (const [x, y, z, r, v] of eyesL) a.emit(x * k, y * k, z * k, r, v);
+  for (const [x, y, z, r, v] of rest) if (!eyeCells.has(cell(x, y, z))) a.emit(x * k, y * k, z * k, r, v);
+}
 const BUILD = {
+  lurk: (name, s) => (a) => lurkBuild(a, name, +s), // fog-of-war monsters (lurk.js)
   oak: (s, sz) => (a) => V.oak(a, 0, 0, +s, sz / 100),
   fruit: (s, f) => (a) => V.fruitTree(a, 0, 0, +s, f === 'o' ? V.RAMP.amber : V.RAMP.flowerR),
   bush: (s, fl) => (a) => V.bush(a, 0, 0, +s, 0.9, fl === '1' ? V.RAMP.flowerR : fl === '2' ? V.RAMP.flowerY : null),
@@ -146,7 +163,7 @@ const BUILD = {
 const DARK = new Set(['crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones', 'stal', 'gpool', 'skulls', 'ore', 'gold']);
 
 const ST = {
-  on: false, cam: 'top', sun: true,
+  on: false, cam: 'top', sun: true, fog: false,
   tiles: new Map(), // key -> { theme, ground, shadowCv, glowCv, objs, sig, ver }
   sprites: new Map(), // `${key}|${view}` -> baked sprite (or null while waiting)
   queue: [], // sprites / grounds waiting to be drawn
@@ -423,6 +440,8 @@ function ensureUI(wrap) {
   if (!ST.cv.isConnected) wrap.append(ST.cv);
 }
 const $id = (id) => document.getElementById(id);
+// Fog of war on / off. Called by the View menu in game.js.
+export function setFog(on) { on = !!on; if (ST.fog !== on) { ST.fog = on; ST.dirty = true; } }
 // Sun on / off (shadows). Called by the View menu in game.js.
 export function setSun(on) {
   on = !!on;
@@ -451,8 +470,11 @@ function frame0() {
   const b = ST.board, wrap = b.parentNode, wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
   const now = performance.now();
   const anim = now - (ST.lastBorn || 0) < 900;
-  const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}`;
-  if (!anim && !ST.dirty && sig === ST.last) return;
+  const heroTk = ST.fog ? ST.tokens.find((t) => t.kind === 'hero' && t.cur) : null;
+  const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fog}|${heroTk ? heroTk.k : ''}`;
+  const fogTick = ST.fog && now - (ST.fogT || 0) > 70; // the eyes in the fog glow slowly, ~14 pictures a second
+  if (!anim && !ST.dirty && !fogTick && sig === ST.last) return;
+  if (ST.fog) ST.fogT = now;
   ST.last = sig; ST.dirty = false;
   const cv = ST.cv, dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(wr.width * dpr) || cv.height !== Math.round(wr.height * dpr)) { cv.width = Math.round(wr.width * dpr); cv.height = Math.round(wr.height * dpr); }
@@ -461,13 +483,20 @@ function frame0() {
   g.clearRect(0, 0, wr.width, wr.height);
   const sx = br.width / b.offsetWidth, sy = br.height / b.offsetHeight;
   const view = ST.cam === 'iso' ? 'iso' : 'top';
-  const items = [];
+  const items = [], lurks = [];
   for (const [k, t] of ST.tiles) {
     const pos = ST.cells.get(k);
     if (!pos || !t.objs) continue;
     const X = br.left - wr.left + (b.clientLeft + pos.x) * sx, Y = br.top - wr.top + (b.clientTop + pos.y) * sy;
     const ps = (pos.w * sx) / T, pv = (pos.w * sy) / T;
     if (X > wr.width + 200 || Y > wr.height + 300 || X + pos.w * sx < -200 || Y + pos.w * sy < -100) continue;
+    if (ST.fog && heroTk) {
+      const lk = lurkerOf(k, t);
+      if (lk) {
+        const [hr, hc] = parseK(heroTk.k), d = Math.max(Math.abs(pos.r - hr), Math.abs(parseK(k)[1] - hc));
+        if (d >= 2) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: d === 2 ? 0.55 : 1 });
+      }
+    }
     if (now - (t.lastBorn || 0) > 850) {
       const cp = tileComp(t, view);
       if (cp && !cp.empty) { items.push({ d: pos.r * T + 64, comp: cp, x: X, y: Y, ps }); continue; }
@@ -523,6 +552,86 @@ function frame0() {
     const top = it.y - sp.oy * ps * k;
     g.drawImage(sp.cv, Math.round(it.x - sp.ox * ps), top, w, h * k);
   }
+  if (ST.fog) drawFog(g, wr, heroTk, lurks, view, now);
+}
+
+// ---- fog of war (View menu > Light settings) ----
+// The hero sees the 3 x 3 tiles around him (his tile in the middle). After that a soft fade into a dark night.
+// Some tiles in the dark have a monster: only a dim shape and its glowing eyes (they hide when you come close).
+function lurkerOf(k, t) {
+  if (t.lurk !== undefined) return t.lurk;
+  const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
+  t.lurk = null;
+  if (t.cell.special || V.H3(r, c, 77) > 0.45) return null; // about 1 tile in 2 in the dark has one
+  const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
+  t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
+  return t.lurk;
+}
+function drawFog(g, wr, heroTk, lurks, view, now) {
+  const W = wr.width, H = wr.height, dpr = window.devicePixelRatio || 1;
+  const f = ST.fogCv || (ST.fogCv = document.createElement('canvas'));
+  if (f.width !== Math.round(W * dpr) || f.height !== Math.round(H * dpr)) { f.width = Math.round(W * dpr); f.height = Math.round(H * dpr); }
+  const fg = f.getContext('2d');
+  fg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fg.globalCompositeOperation = 'source-over';
+  fg.clearRect(0, 0, W, H);
+  fg.fillStyle = 'rgba(5, 7, 22, 0.9)'; // night
+  fg.fillRect(0, 0, W, H);
+  const el = heroTk && ST.board.querySelector(`.cell[data-k="${heroTk.k}"]`);
+  if (el) {
+    const r = el.getBoundingClientRect(), X = r.left - wr.left, Y = r.top - wr.top, cw = r.width, ch = r.height;
+    const blur = Math.max(4, cw * 0.42);
+    fg.globalCompositeOperation = 'destination-out';
+    fg.filter = `blur(${blur}px)`;
+    fg.fillStyle = '#000';
+    fg.fillRect(X - cw - blur * 0.8, Y - ch - blur * 0.8, cw * 3 + blur * 1.6, ch * 3 + blur * 1.6);
+    fg.filter = 'none';
+    fg.globalCompositeOperation = 'source-over';
+  }
+  g.drawImage(f, 0, 0, W, H);
+  // the monsters in the dark: a dim shape, then the eyes glowing on top
+  lurks.sort((a, b) => a.d - b.d);
+  const P = view === 'iso' ? P_ISO : 1;
+  for (const L of lurks) {
+    const sp = getSprite(L.lk.key, view);
+    if (!sp) continue;
+    g.imageSmoothingEnabled = L.ps < 1;
+    const Z = 1;
+    const dx = Math.round(L.x - sp.ox * L.ps * Z), dy = Math.round(L.y - sp.oy * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
+    // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
+    g.globalAlpha = 0.85 * L.a;
+    g.filter = 'brightness(0.26) saturate(0.35)';
+    g.drawImage(sp.cv, dx, dy, dw, dh);
+    g.filter = 'none';
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'lighter';
+    const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed);
+    for (const [x, y, z, r, col, str] of sp.glows) {
+      const cx = L.x + x * L.ps * Z, cy = L.y + (y * P - z) * L.ps * Z, rr = Math.max(3, r * L.ps * 0.6);
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      const a = Math.min(1, str * pulse * L.a * 0.45);
+      gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${a})`);
+      gr.addColorStop(0.35, `rgba(${col[0]},${col[1]},${col[2]},${a * 0.35})`);
+      gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+      g.fillStyle = gr;
+      g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
+    // the eye pixels themselves stay bright in the dark
+    g.globalAlpha = L.a * pulse * 0.7;
+    g.drawImage(sp.eyes || (sp.eyes = eyeLayer(sp)), dx, dy, dw, dh);
+    g.globalAlpha = 1;
+  }
+}
+// only the very bright pixels of a sprite (the eyes), so they can be drawn again above the dark shape
+function eyeLayer(sp) {
+  const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
+  const g = c.getContext('2d'); g.drawImage(sp.cv, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+  const keep = new Set(); for (const r of EYE_RAMPS) for (const c of r) keep.add((c[0] << 16) | (c[1] << 8) | c[2]); // only the eye colours
+  for (let i = 0; i < d.length; i += 4) if (!keep.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) d[i + 3] = 0;
+  g.putImageData(id, 0, 0);
+  return c;
 }
 
 // ---- called by game.js after every board render (Demo Test map only) ----
@@ -535,6 +644,7 @@ export function decorate(b, S, tokens, rerender) {
   b.classList.add('demo');
   ensureUI(wrap);
   setSun(S.sun !== false);
+  setFog(!!S.fog);
   b.classList.toggle('demo-iso', ST.cam === 'iso');
   // new tiles: pick a theme, queue the ground; then lay out objects of every tile whose neighbours changed
   const now = performance.now();
@@ -590,3 +700,4 @@ export function off() {
 
 // For tests: how much is cached and waiting.
 export function stats() { return { tiles: ST.tiles.size, sprites: ST.sprites.size, queue: ST.queue.length }; }
+export const __lurkFn = (n, s) => (a) => lurkBuild(a, n, s); // for the test sheet
