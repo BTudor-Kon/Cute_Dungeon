@@ -59,7 +59,7 @@ function faceStyle(P) {
 // T = trimite un eveniment. Dacă s-a folosit consola de admin în partidă, partida nu mai trimite nimic.
 let GAMES = 0, GAMES_END = 0;
 const T = (ev, d) => {
-  if (S && (ADM.tele || ADM.easy || ADM.die20 || ADM.luck)) S.cheated = true;
+  if (S && (ADM.tele || ADM.easy || ADM.die20 || ADM.luck || ADM.place || ADM.tp)) S.cheated = true;
   if (S && (S.cheated || S.tut)) return; // nici tutorialul nu trimite statistici
   if (globalThis.__cdTrack) globalThis.__cdTrack(ev, d); // boții din tools/sim citesc aceleași statistici
   if (HEADLESS) return; // partidele boților nu ajung în Google Sheet
@@ -496,7 +496,7 @@ function renderSelect() {
 let TUT_NEXT = null;
 function startGame(picks, modeId, startKind = 'middle') {
   // 22 Dec: fiecare meci nou pornește cu consola de admin resetată (nimic activ din meciul trecut).
-  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false;
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false; ADM.tp = false;
   const mode = modeFor(modeId);
   const n = picks.length;
   const sides = SIDE_ORDER[n];
@@ -892,7 +892,7 @@ function skipPending() {
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
 // Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
-const ADM = { tele: false, easy: false, die20: false, luck: false, place: false };
+const ADM = { tele: false, easy: false, die20: false, luck: false, place: false, tp: false };
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
@@ -907,10 +907,12 @@ function retraceTargets(P) {
 // Mergi gratis până la STEPS plăci, doar pe drumuri care se leagă. Nu treci de un boss neînvins.
 function walkTargets(P) {
   const out = new Map();
-  if (!canPlace(P) || P.stepsLeft <= 0 || (P.walkDone && anyMovePossible(P)) || P.forced || P.retrace || P.rotating || !S.board.has(P.heroPos)) return out;
+  // 27 Dec: Admin Free place = unlimited steps (walk anywhere the roads go, every turn)
+  const free = ADM.place;
+  if (!canPlace(P) || (!free && (P.stepsLeft <= 0 || (P.walkDone && anyMovePossible(P)))) || P.forced || P.retrace || P.rotating || !S.board.has(P.heroPos)) return out;
   const prev = new Map([[P.heroPos, null]]);
   let front = [P.heroPos];
-  for (let dist = 1; dist <= P.stepsLeft && front.length; dist++) {
+  for (let dist = 1; (free || dist <= P.stepsLeft) && front.length; dist++) {
     const next = [];
     for (const k of front) {
       const a = S.board.get(k);
@@ -938,8 +940,8 @@ function walkTo(k) {
   const path = walkTargets(P).get(k);
   if (!path) return;
   P.heroPos = k;
-  syncHandZone(P);
-  P.stepsLeft -= path.length;
+  if (ADM.place) fillHand(P); else syncHandZone(P); // Free place: the zone tab you picked stays
+  if (!ADM.place) P.stepsLeft -= path.length;
   S.walkHover = null;
   log(`You walked ${path.length} step${path.length > 1 ? 's' : ''}.`);
   // Ai ajuns pe placa altui jucător: Come in peace sau Fight (dacă nu e în cooldown).
@@ -986,6 +988,17 @@ function drawWalkPath(P, path) {
     + `<circle cx="${ex}" cy="${ey}" r="${sz * 0.2}" fill="${P.color}" stroke="#fff" stroke-width="${Math.max(1.5, sz * 0.04)}"/>`
     + `<text x="${ex}" y="${ey}" dy=".35em" text-anchor="middle" fill="#fff" font-weight="bold" font-size="${sz * 0.24}">${path.length}</text>`;
   b.appendChild(svg);
+}
+
+// 27 Dec: Admin Teleport: click any tile on the map and your hero is there (free, no fight, no energy).
+function adminTeleport(k) {
+  const P = cp();
+  if (!ADM.tp || !S.board.has(k) || k === P.heroPos) return;
+  P.heroPos = k;
+  P.pending = null; P.meet = null; P.meetMon = null; P.retrace = false; S.walkHover = null;
+  if (ADM.place) fillHand(P); else syncHandZone(P);
+  log('[admin] Teleported (free).');
+  render();
 }
 
 function retraceTo(k) {
@@ -2316,8 +2329,9 @@ function renderBoard() {
             : t === 'chest' ? '<img class="badge pend" src="assets/items/chest.png">' : `<span class="badge pend">${HEAL_IC}</span>`;
         }
         if (P.rotating && k === P.heroPos) cell.classList.add('rotating');
-        if (k === bt) { cell.classList.add('walk', 'boss-target'); cell.style.setProperty('--pc', P.color); cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
-        if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
+        if (ADM.tp && k !== P.heroPos && !S.setup) { cell.classList.add('walk', 'tp'); cell.style.setProperty('--pc', P.color); cell.onclick = (e) => { e.stopPropagation(); adminTeleport(k); }; }
+        else if (k === bt) { cell.classList.add('walk', 'boss-target'); cell.style.setProperty('--pc', P.color); cell.onclick = (e) => { e.stopPropagation(); bossFight(k); }; }
+        if (ADM.tp) { /* Teleport is on: every tile is a target (set above) */ } else if (retr.has(k)) { cell.classList.add('valid'); cell.onclick = (e) => { e.stopPropagation(); retraceTo(k); }; }
         else if (walk.has(k) && k !== bt) {
           cell.classList.add('walk');
           cell.style.setProperty('--pc', P.color);
@@ -2759,7 +2773,7 @@ function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const m
 // ---------- Consola de admin (tasta ~) ----------
 function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
 function adminClear() {
-  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false;
+  ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false; ADM.tp = false;
   if (S) { S.players.forEach((P) => { P.spells = P.admStash || P.spells.filter((c) => !c.admin); P.admStash = null; }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
 }
 function adminRender() {
@@ -2771,7 +2785,8 @@ function adminRender() {
     ${row('easy', '⚔️', 'Easy fights', 'Mana 0, only 7 spells of 20 dmg', ADM.easy)}
     ${row('die', '🎲', '20 dmg die', '1 extra die, all 6 faces are 20', ADM.die20)}
     ${row('luck', '🍀', 'Luck', 'Every chest gives a legendary card', ADM.luck)}
-    ${row('place', '<span class="cdx-tiles"><img src="assets/tiles/2.1.jpg"><svg viewBox="0 0 28 30" width="28" height="30"><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>', 'Free place', 'Any number of tiles, anywhere, still only on their zone', ADM.place)}
+    ${row('place', '<span class="cdx-tiles"><img src="assets/tiles/2.1.jpg"><svg viewBox="0 0 28 30" width="28" height="30"><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>', 'Free place', 'Any number of tiles anywhere (own zone), unlimited steps', ADM.place)}
+    ${row('tp', '📍', 'Teleport', 'Click any tile on the map: your hero goes there (free)', ADM.tp)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
     <div class="cdx-b clear" role="button" tabindex="0" data-a="clear"><span class="cdx-ic">🧹</span><span class="cdx-t"><b>Clear</b><i>Turn everything above off</i></span><span class="cdx-on"></span></div>`;
   box.querySelectorAll('.cdx-b').forEach((b) => {
@@ -2792,6 +2807,7 @@ function adminRender() {
       if (a === 'die') ADM.die20 = !ADM.die20;
       if (a === 'luck') ADM.luck = !ADM.luck;
       if (a === 'place') ADM.place = !ADM.place;
+      if (a === 'tp') ADM.tp = !ADM.tp;
       if (a === 'clear') adminClear();
       if (a === 'easy' || a === 'clear') fightRefresh?.();
       render(); adminRender();
@@ -2957,6 +2973,7 @@ function panOnly() {
       b.style.transform = `${b.style.transform} rotateX(45deg)`.trim();
       b.style.transformOrigin = `calc(50% - ${pan.x}px) calc(50% - ${pan.y}px)`;
     }
+    if (S.mode.demo) DEMO.nudge(); // the voxel objects slide with the map in the same frame
     hideHoverPop();
   });
 }

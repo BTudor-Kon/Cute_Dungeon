@@ -102,8 +102,8 @@ function pine(a,x,y,s,size=1,snow=true){const H=(96+H3(s,1,0)*40)*size,R=(20+H3(
  if(snow)for(let z=H*0.92;z<H;z+=0.7)a.emit(x,y,z,RAMP.snow,0.9);}
 function crystal(a,x,y,s,h,ramp,glowCol){const tx=(H3(s,1,0)-.5)*0.6,ty=(H3(s,2,0)-.5)*0.6,r0=3+h*0.08;const n6=[];for(let i=0;i<6;i++){const t=i/6*6.28+H3(s,3,0);n6.push([Math.cos(t),Math.sin(t)]);}
  for(let z=0;z<h;z+=0.6){const t=z/h,r=t<0.72?r0:r0*(1-(t-0.72)/0.28);const X=x+tx*z,Y=y+ty*z;for(let i=0;i<6;i++){const [c1,s1]=n6[i],[c2,s2]=n6[(i+1)%6];for(let u=0;u<=1;u+=0.15){const px=c1*(1-u)+c2*u,py=s1*(1-u)+s2*u;const fn=norm([(c1+c2),(s1+s2),t>0.72?1.6:0.15]);
-  a.emit(X+px*r,Y+py*r,z,ramp,a.lit(fn)*0.6+0.12+t*0.22+(u<0.12||u>0.88?0.14:0));}}}
- a.glow(x+tx*h*0.5,y+ty*h*0.5,h*0.45,h*1.1+14,glowCol,0.6);}
+  a.emit(X+px*r,Y+py*r,z,ramp,a.lit(fn)*0.6+0.2+t*0.22+(u<0.12||u>0.88?0.14:0));}}}
+ a.glow(x+tx*h*0.5,y+ty*h*0.5,h*0.45,h*0.55+8,glowCol,0.8);} // 27 Dec: smaller light around the crystal, brighter at its foot
 function crystalCluster(a,x,y,s,size,ramp,gc){const n=3+Math.round(H3(s,0,9)*3);for(let i=0;i<n;i++){const ang=H3(s,i,1)*6.28,rr=H3(s,i,2)*8*size;crystal(a,x+Math.cos(ang)*rr,y+Math.sin(ang)*rr*0.8,s*7+i,(14+H3(s,i,3)*26)*size*(i===0?1.4:1),ramp,gc);}}
 function mushroom(a,x,y,s,h,ramp,gc){const r=3+h*0.35;for(let z=0;z<h;z+=0.6)for(let ang=0;ang<6.28;ang+=0.5){a.emit(x+Math.cos(ang)*1.6,y+Math.sin(ang)*1.6,z,RAMP.stem,a.lit([Math.cos(ang),Math.sin(ang),0])+0.2);}
  for(let u=-r;u<=r;u+=0.6)for(let v=-r;v<=r;v+=0.6){const d=Math.hypot(u,v)/r;if(d>1)continue;const z=h+Math.sqrt(1-d*d)*r*0.55;const n=norm([u/r,v/r,1]);const spot=H3(u/2|0,v/2|0,s,5)>0.82;a.emit(x+u,y+v,z,ramp,spot?0.95:a.lit(n)*0.55+0.25);a.emit(x+u,y+v,z-0.7,ramp,0.3);}

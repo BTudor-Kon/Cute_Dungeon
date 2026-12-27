@@ -1676,7 +1676,9 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 .drop-box.steal .st-hint { height: 20px; line-height: 20px; margin-top: 8px; font-size: 14px; color: #ffd36b; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 680px; }
 
 /* DEMO TEST (27 Dec 2026): Demo Test map, see src/demo/demo.js. Delete this block to remove it. */
-#demo-layer, #demo-fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#demo-fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+/* 27 Dec: 200 px bigger on every side, so it can slide with the map while you drag it (see SLIDE_M in demo.js) */
+#demo-layer { position: absolute; left: -200px; top: -200px; width: calc(100% + 400px); height: calc(100% + 400px); z-index: 1; pointer-events: none; }
 /* Grid (View menu, Demo Test only): a thin dark line around every tile, under the objects. */
 #board.demo.grid .cell:has(img.tile.dg)::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset -1px -1px 0 rgba(20, 10, 30, .55); }
 #board.demo .cell .hero-token, #board.demo .cell .badge { visibility: hidden; }
