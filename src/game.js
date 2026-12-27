@@ -2853,9 +2853,12 @@ function viewMenuPaint() {
   if (!S) return;
   const on = (id, v) => $(id).classList.toggle('on', !!v);
   $('fit-btn').disabled = S.view !== 'zoom';
-  on('lock-btn', S.lock); on('tilt-btn', S.cam === 'iso'); on('sun-btn', S.sun !== false); on('grid-btn', S.grid);
+  on('lock-btn', S.lock); on('tilt-btn', S.cam === 'iso'); on('sun-btn', S.sun !== false); on('grid-btn', S.grid); on('fog-btn', S.fog);
   $('sun-btn').classList.toggle('gone', !S.mode.demo);
   $('grid-btn').classList.toggle('gone', !S.mode.demo);
+  $('fog-btn').classList.toggle('gone', !S.mode.demo);
+  // Light settings has only Demo Test rows: the whole section stays in its place, invisible, on the other maps.
+  document.querySelectorAll('#vm-panel .vm-light').forEach((e) => e.classList.toggle('gone', !S.mode.demo));
 }
 $('vm-btn').onclick = (e) => { e.stopPropagation(); const p = $('vm-panel'); p.classList.toggle('hidden'); $('vm-btn').classList.toggle('open', !p.classList.contains('hidden')); };
 $('vm-panel').addEventListener('click', (e) => e.stopPropagation()); // a click in the menu never zooms the map
@@ -2864,6 +2867,7 @@ $('lock-btn').onclick = () => { S.lock = !S.lock; viewMenuPaint(); };
 $('tilt-btn').onclick = () => { S.cam = S.cam === 'iso' ? 'top' : 'iso'; render(); };
 $('sun-btn').onclick = () => { S.sun = S.sun === false; render(); };
 $('grid-btn').onclick = () => { S.grid = !S.grid; render(); };
+$('fog-btn').onclick = () => { S.fog = !S.fog; render(); };
 // Scroll = zoom in / out (în vederea Zoom), rămâne sub cursor. Tragi cu mouse-ul ca să muți harta.
 let lastSpin = 0;
 $('board-wrap').addEventListener('wheel', (e) => {

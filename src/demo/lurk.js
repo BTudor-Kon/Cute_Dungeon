@@ -1,0 +1,216 @@
+// DEMO TEST (27 Dec 2026): monsters that lurk in the fog of war (Demo Test map only).
+// They are only seen in the dark, outside what the hero can see: dark shapes with glowing eyes.
+// Each builder draws one monster around (0, 0) with the same voxel API as vox.js (emit / lit / glow).
+import { H3, hx, norm } from './vox.js';
+
+const R = {
+  fur: ['#1c120d', '#33211a', '#4d3324', '#6a4630', '#85593b', '#a3724b'].map(hx), // bear
+  snake: ['#0e1f12', '#173320', '#22492b', '#2f6136', '#437c42', '#62995a'].map(hx),
+  yeti: ['#5b6684', '#7d89a8', '#a2adc8', '#c5cfe2', '#e3e9f4', '#f8fbff'].map(hx),
+  wolf: ['#24262f', '#3a3d4a', '#525665', '#6d7282', '#8d92a2', '#b1b5c3'].map(hx),
+  wraith: ['#22304a', '#34496b', '#4c6890', '#6b8db5', '#94b6d8', '#c4dcf0'].map(hx),
+  coal: ['#07060a', '#110f17', '#1b1824', '#282436', '#3a344c'].map(hx),
+  rock: ['#1a1726', '#2a2540', '#3c3557', '#51486c', '#685d82', '#8277a0'].map(hx),
+  worm: ['#2a1218', '#4a2028', '#6e323a', '#93474c', '#b46364', '#d38a86'].map(hx),
+  slime: ['#06261c', '#0b4a33', '#12704b', '#1f9a62', '#3fc27e', '#86e8a8'].map(hx),
+  cap: ['#2e0e0e', '#561a16', '#7e2a1f', '#a23e28', '#c25a36', '#de7f4c'].map(hx),
+  stem: ['#3d3550', '#6a6084', '#9d93b5', '#cfc6e0', '#efe9f7'].map(hx),
+  deer: ['#2a1a10', '#46301c', '#664628', '#865e36', '#a77a48'].map(hx),
+  leaf: ['#0d1c14', '#15301f', '#1e452a', '#2a5c35'].map(hx),
+  vine: ['#0a2c5a', '#1150a0', '#1d7fd6', '#43b4f5', '#9ee2ff', '#ffffff'].map(hx),
+  cry: ['#0b1e3c', '#103f6e', '#1574a6', '#25aed5', '#5fdcf0', '#b5f6ff'].map(hx),
+  // eyes: bright ramps, used with v close to 1
+  eyeY: ['#806010', '#ffd040', '#fff4b0', '#ffffff'].map(hx),
+  eyeR: ['#801010', '#ff3a2a', '#ffb0a0', '#ffffff'].map(hx),
+  eyeB: ['#103080', '#3aa0ff', '#b0e4ff', '#ffffff'].map(hx),
+  eyeP: ['#501080', '#c050ff', '#f0c0ff', '#ffffff'].map(hx),
+  eyeG: ['#106030', '#40ff90', '#c0ffd8', '#ffffff'].map(hx),
+};
+export const EYE_RAMPS = new Set();
+const GLOW = { eyeY: [255, 210, 70], eyeR: [255, 60, 40], eyeB: [70, 170, 255], eyeP: [200, 90, 255], eyeG: [80, 255, 150] };
+
+// round blob (only the outside shell), with a little noise so fur and rock look rough
+function blob(a, cx, cy, cz, rx, ry, rz, ramp, s = 0, rough = 0.12, light = 0) {
+  const st = 0.7;
+  for (let x = -rx; x <= rx; x += st) for (let y = -ry; y <= ry; y += st) for (let z = -rz; z <= rz; z += st) {
+    const d = (x * x) / (rx * rx) + (y * y) / (ry * ry) + (z * z) / (rz * rz);
+    if (d > 1 || d < 0.62) continue;
+    if (cz + z < 0) continue;
+    const n = norm([x / rx, y / ry, z / rz]);
+    a.emit(cx + x, cy + y, cz + z, ramp, a.lit(n) + light + (H3(x / 2, y / 2, z / 2, s) - 0.5) * rough);
+  }
+}
+// a thin line of voxels (legs, tails, tendrils)
+function line(a, x0, y0, z0, x1, y1, z1, ramp, v = 0.4, r = 0) {
+  const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0) || 1;
+  for (let u = 0; u <= L; u += 0.6) {
+    const t = u / L, X = x0 + (x1 - x0) * t, Y = y0 + (y1 - y0) * t, Z = z0 + (z1 - z0) * t;
+    a.emit(X, Y, Z, ramp, v);
+    if (r) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) a.emit(X + dx, Y + dy, Z, ramp, v - 0.08);
+  }
+}
+// a pair of glowing eyes looking at the viewer (front = +y)
+function eyes(a, x, y, z, gap, col, size = 1, str = 0.7) {
+  for (const sx of [-1, 1]) eye(a, x + sx * gap, y, z, col, size, str);
+}
+function eye(a, x, y, z, col, size = 1, str = 0.7) {
+  const r = Math.max(1.1, size);
+  for (let u = -r; u <= r; u += 0.6) for (let w = -r; w <= r; w += 0.6) { if (u * u + w * w > r * r * 1.1) continue; a.emit(x + u, y, z + w, R[col], 0.42); }
+  a.glow(x, y, z, 3 + size * 3.5, GLOW[col], str);
+}
+
+// ---------- Forest (zone 1) ----------
+// little mushrooms with eyes
+function eyeShrooms(a, s) {
+  const spots = [[-12, -2, 9], [3, 3, 7], [14, -4, 11]];
+  spots.forEach(([x, y, h], i) => {
+    for (let z = 0; z < h; z += 0.6) for (let ang = 0; ang < 6.28; ang += 0.6) a.emit(x + Math.cos(ang) * 2.2, y + Math.sin(ang) * 2.2, z, R.stem, 0.35);
+    const r = 5 + h * 0.2;
+    for (let u = -r; u <= r; u += 0.6) for (let v = -r; v <= r; v += 0.6) { const d = Math.hypot(u, v) / r; if (d > 1) continue; a.emit(x + u, y + v, h + Math.sqrt(1 - d * d) * r * 0.55, R.cap, a.lit(norm([u / r, v / r, 1])) + (H3(u / 2 | 0, v / 2 | 0, s + i) > 0.8 ? 0.3 : 0)); }
+    eyes(a, x, y + 2.6, h * 0.55, 1.9, 'eyeY', 0.6, 0.4);
+  });
+}
+// blue eyes and blue threads that look like they are eating an animal (a deer lying on the ground)
+function blueFeeder(a, s) {
+  blob(a, 4, 6, 4, 11, 5, 4.5, R.deer, s); // the deer
+  blob(a, 16, 7, 6, 3.5, 3, 3, R.deer, s + 1);
+  for (const lx of [-3, 7]) line(a, lx, 9, 2, lx + 3, 14, 0.5, R.deer, 0.35);
+  blob(a, -10, -4, 10, 8, 7, 10, R.coal, s + 2, 0.08); // the dark thing
+  eyes(a, -10, 3, 15, 2.4, 'eyeB', 1.1, 0.8);
+  eye(a, -10, 3.2, 10, 'eyeB', 0.8, 0.5);
+  for (let i = 0; i < 9; i++) { // threads
+    let x = -8 + (H3(s, i, 1) - 0.5) * 6, y = -2 + (H3(s, i, 2) - 0.5) * 4, z = 6 + H3(s, i, 3) * 8;
+    const tx = -2 + H3(s, i, 4) * 20, ty = 4 + H3(s, i, 5) * 5;
+    for (let t = 0; t <= 1; t += 0.04) {
+      const X = x + (tx - x) * t, Y = y + (ty - y) * t, Z = z * (1 - t) + 4 * t + Math.sin(t * Math.PI) * 6 + Math.sin(t * 12 + i) * 1.2;
+      a.emit(X, Y, Z, R.vine, 0.75 + Math.sin(t * 9 + i) * 0.15);
+    }
+  }
+  a.glow(2, 4, 6, 30, [60, 160, 255], 0.45);
+}
+function bear(a, s) {
+  blob(a, 0, 0, 12, 14, 9, 11, R.fur, s, 0.2);
+  blob(a, 0, 9, 18, 6.5, 5.5, 6, R.fur, s + 1, 0.2); // head
+  for (const sx of [-1, 1]) blob(a, sx * 4.6, 7.5, 24, 1.8, 1.4, 1.8, R.fur, s + 2); // ears
+  blob(a, 0, 14, 16, 2.6, 2, 2, R.fur, s + 3, 0.1, 0.15); // nose
+  for (const [lx, ly] of [[-8, -4], [8, -4], [-8, 5], [8, 5]]) blob(a, lx, ly, 3, 3.2, 3.2, 3.5, R.fur, s + 4);
+  eyes(a, 0, 14.2, 20, 2.6, 'eyeY', 0.8, 0.55);
+}
+function snake(a, s) {
+  for (let t = 0; t < 6.28 * 1.6; t += 0.08) { // coiled body
+    const rr = 10 - t * 0.6, X = Math.cos(t) * rr, Y = Math.sin(t) * rr * 0.8, Z = 2 + t * 0.4;
+    for (let ang = 0; ang < 6.28; ang += 0.9) a.emit(X + Math.cos(ang) * 1.8, Y, Z + Math.sin(ang) * 1.8, R.snake, a.lit([Math.cos(ang), 0, Math.sin(ang)]) + ((t * 5 | 0) % 3 ? 0 : 0.12));
+  }
+  for (let z = 6; z < 20; z += 0.6) for (let ang = 0; ang < 6.28; ang += 0.9) a.emit(Math.cos(ang) * 1.9, 2 + (z - 6) * 0.15, z + Math.sin(ang) * 0.5, R.snake, 0.4);
+  blob(a, 0, 4.5, 21, 3.6, 4.2, 2.6, R.snake, s);
+  eyes(a, 0, 8.4, 22, 1.8, 'eyeY', 0.7, 0.5);
+  line(a, 0, 8.6, 20, 0, 11, 19.5, R.eyeR, 0.6);
+}
+// a bush full of eyes
+function bushEyes(a, s) {
+  for (let i = 0; i < 6; i++) { const ang = H3(s, i, 1) * 6.28, rr = H3(s, i, 2) * 8; blob(a, Math.cos(ang) * rr, Math.sin(ang) * rr * 0.7, 7 + H3(s, i, 3) * 4, 7, 6, 6, R.leaf, s + i, 0.2); }
+  for (const [ex, ez] of [[-9, 6], [6, 13], [9, 5]]) eyes(a, ex, 9, ez, 1.9, 'eyeY', 0.6, 0.35);
+}
+
+// ---------- Snowy Mountain (zone 2) ----------
+// a spider with very long legs, standing over the trees like a guard
+function longSpider(a, s) {
+  const bz = 76; // x1.6 when drawn: about 120, above the pines
+  blob(a, 0, 0, bz, 6, 5, 4.5, R.wolf, s, 0.15);
+  blob(a, 0, 6, bz - 1, 3.5, 3, 3, R.wolf, s + 1, 0.15);
+  for (let i = 0; i < 8; i++) {
+    const side = i < 4 ? -1 : 1, k = i % 4, ang = (-0.9 + k * 0.6);
+    const kx = side * (12 + k * 1.5), ky = Math.sin(ang) * 15, kz = bz + 11 + H3(s, i, 1) * 4; // knee high above the body
+    const fx = side * (24 + H3(s, i, 2) * 6), fy = Math.sin(ang) * 26;
+    line(a, side * 4, (k - 1.5) * 2.5, bz, kx, ky, kz, R.wolf, 0.3, 0.8);
+    line(a, kx, ky, kz, fx, fy, 0, R.wolf, 0.25, 0.6);
+  }
+  for (const [ex, ez] of [[-1.4, 1], [1.4, 1], [-2.6, -0.4], [2.6, -0.4], [0, 2]]) eye(a, ex * 0.8, 9, bz + ez * 0.8, 'eyeR', 0.55, 0.55);
+}
+function yeti(a, s) {
+  blob(a, 0, 0, 16, 10, 8, 15, R.yeti, s, 0.22);
+  blob(a, 0, 3, 32, 6.5, 6, 6, R.yeti, s + 1, 0.22);
+  for (const sx of [-1, 1]) { blob(a, sx * 11, 3, 16, 3.5, 3.5, 10, R.yeti, s + 2, 0.2); blob(a, sx * 5, 0, 3, 4, 4, 4, R.yeti, s + 3); }
+  blob(a, 0, 8.4, 31, 3.6, 0.8, 2.8, R.wraith, s + 4, 0.05);
+  eyes(a, 0, 9.2, 33, 2.3, 'eyeB', 0.8, 0.6);
+}
+function iceWraith(a, s) {
+  for (let z = 4; z < 34; z += 0.7) { // the robe floats above the ground and gets thinner at the bottom
+    const t = (z - 4) / 30, r = 3 + Math.sin(t * Math.PI * 0.9) * 8;
+    for (let ang = 0; ang < 6.28; ang += 0.5 / Math.max(1, r)) { const wav = z < 9 ? Math.sin(ang * 5 + s) * 2 : 0; a.emit(Math.cos(ang) * r, Math.sin(ang) * r * 0.8, z + wav, R.wraith, a.lit([Math.cos(ang), Math.sin(ang), 0.3]) + 0.1); }
+  }
+  blob(a, 0, 1, 36, 5.5, 5, 5, R.wraith, s, 0.05);
+  blob(a, 0, 4.2, 36, 3.6, 1.2, 3.6, R.coal, s + 1, 0.02); // hood, dark inside
+  eyes(a, 0, 5.6, 36.5, 1.6, 'eyeB', 0.7, 0.75);
+  a.glow(0, 0, 20, 34, [120, 190, 255], 0.35);
+}
+function frostWolves(a, s) {
+  for (let w = 0; w < 2; w++) {
+    const x = w ? 12 : -10, y = w ? -4 : 3;
+    blob(a, x, y, 9, 10, 4.5, 5, R.wolf, s + w, 0.2);
+    blob(a, x + 1, y + 7, 12, 4, 4, 4, R.wolf, s + w + 3, 0.2);
+    blob(a, x + 1, y + 11, 11, 2, 2.4, 1.8, R.wolf, s + w + 5);
+    for (const ex of [-2.4, 2.4]) blob(a, x + 1 + ex, y + 6, 16.5, 1, 1, 2, R.wolf, s + w + 7);
+    for (const [lx, ly] of [[-6, -2], [6, -2], [-6, 2], [6, 2]]) line(a, x + lx, y + ly, 6, x + lx, y + ly, 0, R.wolf, 0.35, 0.7);
+    line(a, x - 10, y, 10, x - 16, y - 2, 6, R.wolf, 0.45, 0.8);
+    eyes(a, x + 1, y + 10.5, 13.5, 1.8, 'eyeB', 0.6, 0.5);
+  }
+}
+
+// ---------- Crystal Cave (zone 3) ----------
+function caveSpider(a, s) {
+  blob(a, 0, -3, 7, 10, 9, 6, R.coal, s, 0.1);
+  blob(a, 0, 8, 6, 6, 5, 4.5, R.coal, s + 1, 0.1);
+  for (let i = 0; i < 8; i++) {
+    const side = i < 4 ? -1 : 1, k = i % 4, ang = -0.9 + k * 0.6;
+    const kx = side * 14, ky = Math.sin(ang) * 12 + 3, kz = 14;
+    line(a, side * 4, (k - 1.5) * 3, 7, kx, ky, kz, R.coal, 0.35, 0.7);
+    line(a, kx, ky, kz, side * 22, Math.sin(ang) * 20 + 3, 0, R.coal, 0.3, 0.6);
+  }
+  for (const [ex, ez, sz] of [[-2, 8, 0.9], [2, 8, 0.9], [-4, 6.6, 0.6], [4, 6.6, 0.6], [-1, 5.6, 0.5], [1, 5.6, 0.5]]) eye(a, ex, 12.6, ez, 'eyeP', sz, 0.5);
+}
+function crystalGolem(a, s) {
+  blob(a, 0, 0, 18, 11, 8, 12, R.rock, s, 0.25);
+  blob(a, 0, 4, 33, 6, 5, 5, R.rock, s + 1, 0.25);
+  for (const sx of [-1, 1]) { blob(a, sx * 13, 3, 16, 4, 4, 9, R.rock, s + 2, 0.25); blob(a, sx * 6, 0, 4, 4.5, 4.5, 4.5, R.rock, s + 3, 0.2); }
+  for (let i = 0; i < 5; i++) { const x = (H3(s, i, 1) - 0.5) * 16, y = -4 + H3(s, i, 2) * 4, h = 8 + H3(s, i, 3) * 10; for (let z = 0; z < h; z += 0.7) { const r = 2.2 * (1 - z / h) + 0.3; for (let ang = 0; ang < 6.28; ang += 0.8) a.emit(x + Math.cos(ang) * r, y + Math.sin(ang) * r, 26 + z, R.cry, 0.55 + z / h * 0.4); } }
+  for (let u = -2.5; u <= 2.5; u += 0.6) for (let w = -2.5; w <= 2.5; w += 0.6) if (u * u + w * w < 6.5) a.emit(u, 8.2, 20 + w, R.cry, 0.95);
+  a.glow(0, 8, 20, 18, [80, 220, 255], 0.55);
+  eyes(a, 0, 9, 34, 2.2, 'eyeB', 0.75, 0.6);
+}
+function caveWorm(a, s) {
+  for (let t = 0; t <= 1; t += 0.012) { // comes out of the ground and bends over
+    const X = -14 + t * 22, Z = Math.sin(t * Math.PI * 0.85) * 30, Y = Math.sin(t * 4) * 2;
+    const r = 6 - t * 1.5, ring = (t * 40 | 0) % 3 === 0;
+    for (let ang = 0; ang < 6.28; ang += 0.5 / r) { const nx = Math.cos(ang), nz = Math.sin(ang); if (Z + nz * r < 0) continue; a.emit(X, Y + nx * r, Z + nz * r, R.worm, a.lit([0, nx, nz]) + (ring ? -0.12 : 0.04)); }
+  }
+  for (let u = -3; u <= 3; u += 0.6) for (let w = -3; w <= 3; w += 0.6) if (u * u + w * w < 9) a.emit(8.5, 1 + u, 14 + w, R.eyeR, 0.55 + (u * u + w * w < 3 ? 0.35 : 0)); // mouth
+  a.glow(8.5, 1, 14, 16, [255, 80, 50], 0.5);
+  for (const sx of [-1, 1]) eye(a, 6, 5.6 + sx * 0, 20 + sx * 0.01, 'eyeR', 0.6, 0.3);
+}
+function bats(a, s) {
+  for (let i = 0; i < 4; i++) {
+    const x = (H3(s, i, 1) - 0.5) * 28, y = (H3(s, i, 2) - 0.5) * 14, z = 22 + H3(s, i, 3) * 18, wf = H3(s, i, 4) > 0.5 ? 1 : 0.4;
+    blob(a, x, y, z, 2.2, 2, 2.6, R.coal, s + i, 0.05);
+    for (const sx of [-1, 1]) for (let u = 1; u < 9; u += 0.6) for (let w = 0; w < 4 - u * 0.35; w += 0.6) a.emit(x + sx * (2 + u), y, z + w * wf - u * 0.25 * (1 - wf) + Math.sin(u) * 0.6, R.coal, 0.3 + w * 0.04);
+    eyes(a, x, y + 2, z + 0.8, 0.9, 'eyeR', 0.45, 0.35);
+  }
+}
+function slime(a, s) {
+  for (let x = -11; x <= 11; x += 0.7) for (let y = -8; y <= 8; y += 0.7) {
+    const d = Math.hypot(x / 11, y / 8); if (d > 1) continue;
+    const zt = Math.sqrt(1 - d * d) * 12 * (1 + (H3(x / 3 | 0, y / 3 | 0, s) - 0.5) * 0.15);
+    for (let z = Math.max(0, zt - 2); z <= zt; z += 0.7) a.emit(x, y, z, R.slime, a.lit(norm([x / 11, y / 8, zt / 12])) + 0.15);
+  }
+  eyes(a, 0, 6.8, 8, 2.8, 'eyeG', 1.2, 0.55);
+  a.glow(0, 0, 4, 26, [70, 230, 140], 0.4);
+}
+
+// zone -> list of [name, builder]
+for (const k of ['eyeY', 'eyeR', 'eyeB', 'eyeP', 'eyeG']) EYE_RAMPS.add(R[k]);
+export const LURKERS = {
+  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['bushEyes', bushEyes]],
+  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves]],
+  3: [['caveSpider', caveSpider], ['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime]],
+};
+export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat());
