@@ -1509,54 +1509,33 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-b:hover { border-color: #ffd36b; }
 #teaser .tz-b.on { border-color: #ffd36b; color: #ffd36b; box-shadow: 0 0 8px rgba(255, 211, 107, .55); }
 /* 27 Dec: teaserul bonus secret. Pătrățel 38 x 38 transparent, rămâne pătrat și la hover.
-   Stil ca pozele de referință: tuș închis gros, culori pictate (albastru-gri, crem, lila), granulație. */
-#teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; border: 1px solid rgba(231, 214, 170, .2);
-  border-radius: 5px; background: rgba(255, 255, 255, .025); box-shadow: none; transition: background .3s, box-shadow .3s, border-color .3s; }
-#teaser .tz-secret .se-svg { position: absolute; left: 50%; top: 50%; width: 92px; height: 55px; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
-#teaser .tz-secret .se-wing, #teaser .tz-secret .se-halo, #teaser .tz-secret .se-open { opacity: 0; transition: opacity .35s, transform .4s cubic-bezier(.2, .9, .3, 1.1); }
-#teaser .tz-secret .se-wing { transform-box: view-box; }
-#teaser .tz-secret .se-wing.l { transform-origin: 38px 30px; transform: rotate(-35deg) scale(.5); }
-#teaser .tz-secret .se-wing.r { transform-origin: 62px 30px; transform: rotate(35deg) scale(.5); }
-#teaser .tz-secret .se-p { fill: #7f97b8; stroke: #231a2a; stroke-width: .75; stroke-linejoin: round; }
-#teaser .tz-secret .se-c { fill: #b4c4d8; stroke: #231a2a; stroke-width: .7; stroke-linejoin: round; }
-#teaser .tz-secret .se-s { fill: #e4eaf0; stroke: #231a2a; stroke-width: .6; stroke-linejoin: round; }
-#teaser .tz-secret .se-q { fill: none; stroke: rgba(35, 26, 42, .45); stroke-width: .35; stroke-linecap: round; }
-#teaser .tz-secret .se-bone { fill: none; stroke: #231a2a; stroke-width: 1.3; stroke-linecap: round; }
-#teaser .tz-secret .se-hg { fill: none; stroke: #ffd98a; stroke-width: 2.6; opacity: .8; }
-#teaser .tz-secret .se-hl { fill: none; stroke: #e9c46e; stroke-width: 1; }
-#teaser .tz-secret .se-halo { transform: translateY(3px); }
-#teaser .tz-secret .se-white { fill: #efe6d2; }
-#teaser .tz-secret .se-iris { fill: url(#se-irisg); stroke: #231a2a; stroke-width: .6; }
-#teaser .tz-secret .se-red { fill: url(#se-redg); opacity: 0; transition: opacity .12s; }
-#teaser .tz-secret .se-pupil { fill: #1b1420; }
-#teaser .tz-secret .se-shine { fill: #fffaf0; }
-#teaser .tz-secret .se-lid { fill: none; stroke: #231a2a; stroke-width: 1.5; stroke-linejoin: round; }
-#teaser .tz-secret .se-crease { fill: none; stroke: #231a2a; stroke-width: .7; stroke-linecap: round; opacity: .7; }
-#teaser .tz-secret .se-open { transform-box: fill-box; transform-origin: center; transform: scaleY(.08); }
+   Tuș gros, aripi mici din colțurile de sus (desenate în spatele pătratului), inel mic de halo deasupra ochiului. */
+#teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; border: 1px solid rgba(231, 214, 170, .25);
+  border-radius: 4px; background: rgba(255, 255, 255, .03); box-shadow: none; transition: background .25s, box-shadow .25s, border-color .25s; z-index: 0; }
+#teaser .tz-secret .se-svg { position: absolute; left: -21px; top: -21px; width: 80px; height: 66px; overflow: visible; pointer-events: none; z-index: -1; }
+#teaser .tz-secret .se-wa, #teaser .tz-secret .se-wd, #teaser .tz-secret .se-halo, #teaser .tz-secret .se-crown, #teaser .tz-secret .se-open { opacity: 0; transition: opacity .25s, transform .35s cubic-bezier(.2, .9, .3, 1.15); }
+#teaser .tz-secret .se-wa, #teaser .tz-secret .se-wd { transform-origin: 40px 24px; transform: scale(.6) translateY(6px); }
+#teaser .tz-secret .se-white { fill: #efe5cd; }
+#teaser .tz-secret .se-iris { fill: #8fb3a8; }
+#teaser .tz-secret .se-ring { fill: #c9dcc0; opacity: .6; }
+#teaser .tz-secret .se-shine { fill: #fff; }
+#teaser .tz-secret .se-open { transform-box: fill-box; transform-origin: center; transform: scaleY(.1); }
 #teaser .tz-secret .se-shut { transition: opacity .2s; }
-#teaser .tz-secret .se-sl { fill: none; stroke: #d8c79a; stroke-width: 1.5; stroke-linecap: round; }
-#teaser .tz-secret .se-sk { fill: none; stroke: #d8c79a; stroke-width: 1; stroke-linecap: round; }
-#teaser .tz-secret .se-sc { fill: none; stroke: rgba(216, 199, 154, .45); stroke-width: .7; stroke-linecap: round; }
-/* hover (și cât rulează teaserul secret): pătratul se luminează ca cerul sfânt din poze, ochiul se deschide, apar haloul și aripile */
-#teaser .tz-b.tz-secret:hover, #teaser .tz-b.tz-secret.on { border-color: rgba(233, 196, 110, .75);
-  background: radial-gradient(circle at 50% 45%, rgba(255, 246, 220, .85), rgba(238, 206, 170, .4) 55%, rgba(190, 160, 220, .22));
-  box-shadow: 0 0 12px rgba(255, 220, 150, .45), inset 0 0 8px rgba(255, 240, 210, .35); }
-#teaser .tz-secret:hover .se-wing, #teaser .tz-secret:hover .se-halo, #teaser .tz-secret:hover .se-open,
-#teaser .tz-secret.on .se-wing, #teaser .tz-secret.on .se-halo, #teaser .tz-secret.on .se-open { opacity: 1; transform: none; }
+/* hover (și cât rulează teaserul secret): pătratul se luminează, ochiul se deschide, apar inelul și aripile de înger */
+#teaser .tz-b.tz-secret:hover, #teaser .tz-b.tz-secret.on { border: 1.5px solid #e9c46e;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 246, 220, .85), rgba(238, 207, 168, .4) 55%, rgba(190, 160, 220, .22)); box-shadow: 0 0 10px rgba(255, 220, 150, .4); }
+#teaser .tz-secret:hover .se-wa, #teaser .tz-secret:hover .se-halo, #teaser .tz-secret:hover .se-open,
+#teaser .tz-secret.on .se-wa, #teaser .tz-secret.on .se-halo, #teaser .tz-secret.on .se-open { opacity: 1; transform: none; }
 #teaser .tz-secret:hover .se-shut, #teaser .tz-secret.on .se-shut { opacity: 0; }
-/* apăsat: ochiul devine ca la Sylphy și la logo: alb negru, iris roșu; lumina din pătrat se face ca eclipsa (roșu-portocaliu) */
-#teaser .tz-b.tz-secret:active { border-color: rgba(255, 96, 54, .85);
-  background: radial-gradient(circle at 50% 45%, rgba(255, 110, 50, .4), rgba(120, 10, 20, .35) 60%, rgba(20, 0, 6, .5));
-  box-shadow: 0 0 14px rgba(255, 70, 30, .6), inset 0 0 8px rgba(255, 90, 40, .4); }
-#teaser .tz-secret:active .se-white { fill: #120c12; }
-#teaser .tz-secret:active .se-red { opacity: 1; }
-#teaser .tz-secret:active .se-pupil { fill: #0c0004; }
+/* apăsat: demon. Aripi negre zdrențuite, coroană cu țepi, ochi negru cu iris roșu, pătratul ca eclipsa */
+#teaser .tz-b.tz-secret:active { border: 1.5px solid #ff6036;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 106, 50, .55), rgba(122, 10, 20, .45) 60%, rgba(20, 0, 6, .6)); box-shadow: 0 0 12px rgba(255, 70, 30, .55); }
+#teaser .tz-secret:active .se-wa, #teaser .tz-secret:active .se-halo { opacity: 0; }
+#teaser .tz-secret:active .se-wd, #teaser .tz-secret:active .se-crown { opacity: 1; transform: none; }
+#teaser .tz-secret:active .se-white { fill: #0e0a0e; }
+#teaser .tz-secret:active .se-iris { fill: #d1141c; }
+#teaser .tz-secret:active .se-ring { fill: #ff5a2a; opacity: .55; }
 #teaser .tz-secret:active .se-shine { fill: #ffb08a; }
-#teaser .tz-secret:active .se-hl { stroke: #ff6a3a; }
-#teaser .tz-secret:active .se-hg { stroke: #ff3a1a; }
-#teaser .tz-secret:active .se-p { fill: #3b2a3e; }
-#teaser .tz-secret:active .se-c { fill: #5a3a4a; }
-#teaser .tz-secret:active .se-s { fill: #7a4a52; }
 #teaser .tz-x { position: absolute; top: -10px; right: -58px; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #8a6a3a; background: linear-gradient(#7a5326, #4a311f);
   color: #fff4dc; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px #000; }
 #teaser .tz-x:hover { border-color: #ffd36b; color: #ffd36b; }

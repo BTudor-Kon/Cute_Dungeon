@@ -3051,36 +3051,50 @@ const TEASERS = [
 // 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
 // ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
 // fără să-i schimbe mărimea (38 x 38).
-// Stil ca la pozele de referință (tuș gros, culori pictate, granulație): aripi cu pene albastru-gri, halo subțire auriu.
+// Stil ca la pozele de referință (tuș gros, aripi de pene ca la Sylphy): aripile mici ies din colțurile de sus.
+// Înger: aripi albastru-gri, inel auriu mic. Apăsat (demon): aripi negre zdrențuite, coroană cu țepi, ochi roșu.
+const SECRET_WING = 'A'; // 27 Dec: A = aripi ridicate, B = în lateral, C = aripioare mici
 const SECRET_EYE = (() => {
-  const f = (n) => n.toFixed(2);
-  const bone = (t) => { const a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; return [a * -12 + b * -20 + c * -33, a * 0 + b * -6 + c * -19]; };
-  const feather = (x, y, ang, len, w, cls) => {
-    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, tx = x + dx * len, ty = y + dy * len;
-    const m1x = x + dx * len * 0.45 + nx * w, m1y = y + dy * len * 0.45 + ny * w, m2x = x + dx * len * 0.45 - nx * w, m2y = y + dy * len * 0.45 - ny * w;
-    return `<path class="${cls}" d="M${f(x)} ${f(y)} Q${f(m1x)} ${f(m1y)} ${f(tx)} ${f(ty)} Q${f(m2x)} ${f(m2y)} ${f(x)} ${f(y)}Z"/>`
-      + `<path class="se-q" d="M${f(x)} ${f(y)} L${f(x + dx * len * 0.8)} ${f(y + dy * len * 0.8)}"/>`;
+  const f = (n) => n.toFixed(2), INK = '#1a1218';
+  const GEOM = {
+    A: { bone: [[-14, -16], [-17, -24], [-21, -31]], rows: [[8, 0.15, 1, [135, 205], [8, 14], [2.6, 3.2]], [7, 0.05, 0.95, [130, 200], [5, 8], [2.6, 2.8]], [5, 0, 0.8, [120, 190], [3, 4.5], [2.2, 2.2]]] },
+    B: { bone: [[-14, -16], [-21, -21], [-29, -25]], rows: [[8, 0.15, 1, [110, 165], [8, 13], [2.6, 3.2]], [7, 0.05, 0.95, [105, 160], [5, 7.5], [2.6, 2.8]], [5, 0, 0.8, [100, 150], [3, 4.2], [2.2, 2.2]]] },
+    C: { bone: [[-14, -16], [-16, -21], [-20, -25]], rows: [[7, 0.15, 1, [140, 215], [6, 10], [2.4, 3]], [6, 0.05, 0.95, [130, 205], [4, 6], [2.4, 2.6]], [4, 0, 0.8, [120, 195], [2.6, 3.6], [2, 2]]] },
+  }[SECRET_WING];
+  const bone = (t) => { const [a, b, c] = GEOM.bone, u = 1 - t; return [u * u * a[0] + 2 * t * u * b[0] + t * t * c[0], u * u * a[1] + 2 * t * u * b[1] + t * t * c[1]]; };
+  const feather = (x, y, ang, len, w, fill, ragged, extra = '') => {
+    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, P = (k, o) => [x + dx * len * k + nx * o, y + dy * len * k + ny * o];
+    if (!ragged) { const m1 = P(0.45, w), m2 = P(0.45, -w), t = P(1, 0); return `<path fill="${fill}"${extra} d="M${f(x)} ${f(y)}Q${f(m1[0])} ${f(m1[1])} ${f(t[0])} ${f(t[1])}Q${f(m2[0])} ${f(m2[1])} ${f(x)} ${f(y)}Z"/>`; }
+    const pts = [[0, 0], [0.35, w], [0.7, w * 0.9], [0.8, w * 0.3], [0.92, w * 0.6], [1, 0], [0.86, -w * 0.4], [0.75, -w * 0.9], [0.4, -w]].map(([k, o]) => P(k, o));
+    return `<path fill="${fill}"${extra} d="M${pts.map((q) => f(q[0]) + ' ' + f(q[1])).join('L')}Z"/>`;
   };
-  let wing = '';
-  for (let k = 12; k >= 0; k--) { const t = 0.15 + 0.85 * k / 12, [x, y] = bone(t); wing += feather(x, y, (115 + 105 * t) * Math.PI / 180, 10 + 7 * t, 3 + 0.8 * t, 'se-p'); }
-  for (let k = 10; k >= 0; k--) { const t = 0.04 + 0.86 * k / 10, [x, y] = bone(t); wing += feather(x, y, (108 + 100 * t) * Math.PI / 180, 6 + 3.5 * t, 2.7, 'se-c'); }
-  for (let k = 8; k >= 0; k--) { const t = 0.02 + 0.8 * k / 8, [x, y] = bone(t); wing += feather(x, y, (100 + 95 * t) * Math.PI / 180, 3.4 + 1.6 * t, 2.1, 'se-s'); }
-  const [bx, by] = bone(1);
-  wing += `<path class="se-bone" d="M-12 0 Q-20 -6 ${f(bx)} ${f(by)}"/>`;
-  return '<svg class="se-svg" viewBox="-50 -30 100 60" aria-hidden="true"><defs>'
-    + '<filter id="se-grain" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.9" numOctaves="2" seed="7" result="n"/>'
-    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.12 0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 -0.7 0.5" result="g"/>'
-    + '<feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge></filter>'
-    + '<filter id="se-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.1"/></filter>'
-    + '<radialGradient id="se-irisg"><stop offset="0" stop-color="#f4e7b4"/><stop offset=".6" stop-color="#b9c9a6"/><stop offset="1" stop-color="#5f7f86"/></radialGradient>'
-    + '<radialGradient id="se-redg"><stop offset="0" stop-color="#ff6a3a"/><stop offset=".55" stop-color="#d0141c"/><stop offset="1" stop-color="#3a0006"/></radialGradient></defs>'
-    + `<g class="se-wing l" filter="url(#se-grain)">${wing}</g><g class="se-wing r" filter="url(#se-grain)"><g transform="scale(-1 1)">${wing}</g></g>`
-    + '<g class="se-halo"><ellipse class="se-hg" cx="0" cy="-17.5" rx="10.5" ry="2.6" filter="url(#se-soft)"/><ellipse class="se-hl" cx="0" cy="-17.5" rx="10.5" ry="2.6"/></g>'
-    + '<g class="se-open"><path class="se-white" d="M-13 2 Q-6 -7.5 0 -7.5 Q6 -7.5 13 2 Q6 10 0 10 Q-6 10 -13 2Z"/>'
-    + '<circle class="se-iris" cy="1.8" r="6"/><circle class="se-red" cy="1.8" r="6"/>'
-    + '<ellipse class="se-pupil" cy="1.8" rx="1.4" ry="4.6"/><circle class="se-shine" cx="2.2" cy="-1" r="1.1"/>'
-    + '<path class="se-lid" d="M-13 2 Q-6 -7.5 0 -7.5 Q6 -7.5 13 2 Q6 10 0 10 Q-6 10 -13 2Z"/><path class="se-crease" d="M-10 -3.5 Q0 -11 10 -3.5"/></g>'
-    + '<g class="se-shut"><path class="se-sl" d="M-12 0.5 Q0 8.5 12 0.5"/><path class="se-sk" d="M-8 4.4 L-10.2 8.2 M-4 6 L-4.9 10 M0 6.6 L0 10.8 M4 6 L4.9 10 M8 4.4 L10.2 8.2"/><path class="se-sc" d="M-9 -2 Q0 -6 9 -2"/></g>'
+  const wing = (demon) => {
+    const pal = demon ? ['#2b2027', '#43303a', '#6a4650'] : ['#5f7fa3', '#93b2cc', '#d7e2ea'];
+    let sil = '', fill = '';
+    GEOM.rows.forEach(([n, t0, t1, [a0, a1], [l0, l1], [w0, w1]], ri) => {
+      for (let k = n - 1; k >= 0; k--) {
+        const t = t0 + (t1 - t0) * k / (n - 1), [x, y] = bone(t), a = [x, y, (a0 + (a1 - a0) * t) * Math.PI / 180, l0 + (l1 - l0) * t, (w0 + (w1 - w0) * t) * 1.35];
+        sil += feather(...a, INK, demon && ri < 2);
+        fill += feather(...a, pal[ri], demon && ri < 2, ` stroke="${INK}" stroke-width=".8" stroke-linejoin="round"`);
+      }
+    });
+    const b = GEOM.bone;
+    return `<g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round">${sil}</g>${fill}<path fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" d="M${b[0]} ${b[1]}Q${b[1][0]} ${b[1][1]} ${b[2][0]} ${b[2][1]}"/>`;
+  };
+  const pair = (demon, cls) => `<g class="${cls}"><g>${wing(demon)}</g><g transform="scale(-1 1)">${wing(demon)}</g></g>`;
+  const spikes = [-5.6, -2.8, 0, 2.8, 5.6].map((x, i) => { const h = i === 2 ? 6 : (i % 2 ? 4 : 5); return `${f(x - 1.2)} -12.5 L${f(x)} ${f(-12.5 - h)} L${f(x + 1.2)} -12.5`; }).join(' L');
+  const al = 'M-11 1 Q-5 -6.5 0 -6.5 Q5 -6.5 11 1 Q5 8 0 8 Q-5 8 -11 1Z';
+  const lash = [[-7, 3.6, -8.6, 7], [-3.4, 5.2, -4.1, 8.7], [0, 5.7, 0, 9.3], [3.4, 5.2, 4.1, 8.7], [7, 3.6, 8.6, 7]]
+    .map(([a, b, c, d]) => `<path d="M${a} ${b}L${c} ${d}" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M${a} ${b}L${c} ${d}" stroke="#e6d6a6" stroke-width="1" stroke-linecap="round"/>`).join('');
+  return '<svg class="se-svg" viewBox="-40 -40 80 66" aria-hidden="true">'
+    + pair(false, 'se-wa') + pair(true, 'se-wd')
+    + `<g class="se-halo"><ellipse cx="0" cy="-13" rx="6" ry="1.9" fill="none" stroke="${INK}" stroke-width="3.4"/><ellipse cx="0" cy="-13" rx="6" ry="1.9" fill="none" stroke="#e8c15a" stroke-width="1.5"/></g>`
+    + `<g class="se-crown"><path d="M-6.5 -11.6 L${spikes} L6.5 -11.6 Q0 -10 -6.5 -11.6Z" fill="#d9a43a" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="0" cy="-13.4" r=".9" fill="#e02020" stroke="${INK}" stroke-width=".5"/></g>`
+    + `<g class="se-open"><path class="se-white" d="${al}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`
+    + `<circle class="se-iris" cy="1" r="5" stroke="${INK}" stroke-width="1.3"/><circle class="se-ring" cy="1" r="3.3"/>`
+    + `<ellipse cy="1" rx="1.2" ry="3.8" fill="${INK}"/><circle class="se-shine" cx="1.8" cy="-1.2" r=".9"/>`
+    + `<path d="M-8.5 -4 Q0 -10.5 8.5 -4" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/></g>`
+    + `<g class="se-shut"><path d="M-10 0 Q0 7.5 10 0" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M-10 0 Q0 7.5 10 0" fill="none" stroke="#e6d6a6" stroke-width="1.5" stroke-linecap="round"/>${lash}</g>`
     + '</svg>';
 })();
 function openTeaser() {
