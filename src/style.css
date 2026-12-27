@@ -751,22 +751,22 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 472px; box-sizing: border-box; padding: 10px;
   background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
 #admin-box.hidden { display: none; }
-#admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
-#admin-box .ad-h span { font-size: 11px; opacity: .6; color: #fff4dc; }
-#admin-box .ad-b { flex: none; height: 54px; user-select: none; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; cursor: pointer;
+#admin-box .cdx-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
+#admin-box .cdx-h span { font-size: 11px; opacity: .6; color: #fff4dc; }
+#admin-box .cdx-b { flex: none; height: 54px; user-select: none; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; cursor: pointer;
   background: rgba(255, 230, 180, .08); border: 2px solid rgba(255, 220, 160, .25); border-radius: 9px; color: #fff4dc; }
-#admin-box .ad-b:hover { background: rgba(255, 230, 180, .16); }
-#admin-box .ad-b.on { border-color: #6fbf6f; background: rgba(111, 191, 111, .16); }
-#admin-box .ad-ic { flex: none; width: 28px; font-size: 22px; text-align: center; }
+#admin-box .cdx-b:hover { background: rgba(255, 230, 180, .16); }
+#admin-box .cdx-b.on { border-color: #6fbf6f; background: rgba(111, 191, 111, .16); }
+#admin-box .cdx-ic { flex: none; width: 28px; font-size: 22px; text-align: center; }
 /* fixed width text block (not a flex column inside a button: on some Chrome versions that collapsed and hid the text) */
-#admin-box .ad-t { flex: none; display: block; width: 192px; line-height: 1.2; color: #fff4dc; font-family: 'Trebuchet MS', Verdana, sans-serif; }
-#admin-box .ad-t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#admin-box .ad-t i { display: block; font-style: normal; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#admin-box .cdx-t { flex: none; display: block; width: 192px; line-height: 1.2; color: #fff4dc; font-family: 'Trebuchet MS', Verdana, sans-serif; }
+#admin-box .cdx-t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#admin-box .cdx-t i { display: block; font-style: normal; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Free place icon: a real game tile up left, a white curved arrow like the rotate arrow, turning down (putting it on the map) */
-#admin-box .ad-tiles { position: relative; display: block; width: 28px; height: 30px; }
-#admin-box .ad-tiles img { position: absolute; left: 0; top: 8px; width: 18px; height: 18px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
-#admin-box .ad-tiles svg { position: absolute; left: 0; top: 0; display: block; }
-#admin-box .ad-on { flex: none; width: 26px; font-size: 11px; font-weight: bold; color: #9fe39f; text-align: right; }
+#admin-box .cdx-tiles { position: relative; display: block; width: 28px; height: 30px; }
+#admin-box .cdx-tiles img { position: absolute; left: 0; top: 8px; width: 18px; height: 18px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+#admin-box .cdx-tiles svg { position: absolute; left: 0; top: 0; display: block; }
+#admin-box .cdx-on { flex: none; width: 26px; font-size: 11px; font-weight: bold; color: #9fe39f; text-align: right; }
 #admin-box .clear { border-color: rgba(229, 83, 43, .5); }
 /* Blocat: cartonașele stau în același loc cu textele de ajutor (sub tiles), nimic nu se mișcă */
 #help-slot { position: relative; height: 158px; overflow: hidden; }
