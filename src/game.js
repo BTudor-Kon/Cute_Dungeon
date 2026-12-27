@@ -2945,12 +2945,16 @@ let drag = null, dragMoved = false;
 $('board-wrap').addEventListener('mousedown', (e) => {
   // 27 Dec: left button or the mouse wheel held down (middle button) both pan the map
   if (!S || S.view !== 'zoom' || (e.button !== 0 && e.button !== 1) || e.target.closest('button')) return;
-  if (e.button === 1) e.preventDefault(); // no browser auto-scroll
+  // 27 Dec: no browser auto-scroll (middle) and no native drag of a tile picture (left): that drag ate the mouseup,
+  // so the map stayed stuck to the mouse until the next click
+  e.preventDefault();
   drag = { x: e.clientX, y: e.clientY, px: S.pan.x, py: S.pan.y, mid: e.button === 1 };
   dragMoved = false;
 });
+$('board-wrap').addEventListener('dragstart', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
   if (!drag) return;
+  if (!(e.buttons & (drag.mid ? 4 : 1))) { drag = null; setTimeout(() => { dragMoved = false; }, 0); return; } // the button was let go somewhere we did not hear it: stop panning
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!dragMoved && Math.hypot(dx, dy) < 5) return;
   dragMoved = true;

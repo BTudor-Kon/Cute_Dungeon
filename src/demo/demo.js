@@ -424,8 +424,18 @@ function img(src) {
   if (!ST.imgs.has(src)) { const i = new Image(); i.onload = () => { ST.coins.clear(); ST.dirty = true; }; i.src = src; ST.imgs.set(src, i); }
   return ST.imgs.get(src);
 }
+// the black parts of a symbol turned red (the white details stay white)
+function redSymbol(im) {
+  if (im.red) return im.red;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext('2d');
+  x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'screen'; x.fillStyle = '#e8231b'; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+  return (im.red = c);
+}
 function coinCanvas(tk) {
-  const key = `${tk.kind}|${tk.src}|${tk.color}`;
+  const key = `${tk.kind}|${tk.src}|${tk.color}|${tk.boss ? 'b' : ''}`;
   if (ST.coins.has(key)) return ST.coins.get(key);
   const S = 96, cv = document.createElement('canvas'); cv.width = S; cv.height = S;
   const g = cv.getContext('2d'), col = tk.color || '#d9a441';
@@ -438,6 +448,7 @@ function coinCanvas(tk) {
   if (im && im.complete && im.naturalWidth) {
     const w = im.naturalWidth, hgt = im.naturalHeight;
     if (tk.kind === 'hero') { const [cx, cy, sz] = tk.crop, side = sz * w; g.drawImage(im, cx * w - side / 2, cy * hgt - side / 2, side, side, 11, 11, S - 22, S - 22); }
+    else if (tk.boss) g.drawImage(redSymbol(im), 16, 16, S - 32, S - 32); // 27 Dec: the boss symbol is red, not black
     else if (tk.kind === 'foe') { const side = Math.min(w, hgt); g.drawImage(im, (w - side) / 2, hgt * 0.04, side, side, 11, 11, S - 22, S - 22); }
     else g.drawImage(im, 16, 16, S - 32, S - 32);
   } else if (tk.kind === 'heal') {
@@ -572,8 +583,8 @@ function frame0() {
     const X = br.left - wr.left + (b.clientLeft + pos.x) * sx, Y = br.top - wr.top + (b.clientTop + pos.y) * sy;
     const ps = (pos.w * sx) / T, pv = (pos.w * sy) / T;
     const heroes = list.filter((t) => t.kind === 'hero'), boss = list.filter((t) => t.boss), others = list.filter((t) => t.kind !== 'hero' && !t.boss);
-    // 27 Dec: the boss coin is 2x bigger, in the middle of its tile, with a glow behind it
-    boss.forEach((tk) => items.push({ d: pos.r * T + 64, coin: tk, x: X + 64 * ps, y: Y + 64 * pv + (view === 'iso' ? 38 : 10) * ps, ps, big: 2 }));
+    // 27 Dec: the boss coin is 1.4x bigger, in the middle of its tile, with a glow behind it
+    boss.forEach((tk) => items.push({ d: pos.r * T + 64, coin: tk, x: X + 64 * ps, y: Y + 64 * pv + (view === 'iso' ? 38 : 10) * ps, ps, big: 1.4 }));
     heroes.forEach((tk, i) => { const ox = 62 + (i - (heroes.length - 1) / 2) * 26; items.push({ d: pos.r * T + 78 + i * 0.1, coin: tk, x: X + ox * ps, y: Y + 78 * pv, ps }); });
     others.forEach((tk, i) => { items.push({ d: pos.r * T + 56 + i * 0.1, coin: tk, x: X + (98 - i * 20) * ps, y: Y + (56 + i * 6) * pv, ps }); });
   }
@@ -680,7 +691,7 @@ function lightMask(shape, cw, ch, dpr) {
 function darkBody(sp) {
   if (sp.dark) return sp.dark;
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = 'brightness(0.26) saturate(0.15)'; // 27 Dec: less colour, so they sit better in the map x.drawImage(sp.cv, 0, 0);
+  const x = c.getContext('2d'); x.filter = 'brightness(0.3) saturate(0.25)'; x.drawImage(sp.cv, 0, 0); // 27 Dec: a bit less colour (was 0.35), so they sit in the map
   return (sp.dark = c);
 }
 // a soft round glow of one colour, made once and then only scaled
