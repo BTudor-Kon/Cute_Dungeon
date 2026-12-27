@@ -2,7 +2,7 @@
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
-import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, monsterDieFor, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS } from './rules.js';
+import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, monsterDieFor, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS, POWERS } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap, newSeed } from './modes.js';
 import * as FX0 from './fx.js';
@@ -258,8 +258,11 @@ const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
 const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
 // Admin Easy fights: în mână ai doar cele 7 vrăji de admin, deci 7 locuri.
-const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
-const stepsPerTurn = (P) => STEPS + 2 * count(P, 'steps');
+const pw = (P) => POWERS[P.ch && P.ch.name] || {}; // puterea personajului (27 Dec)
+const baseSlots = (P) => pw(P).spellSlots || SPELL_SLOTS;
+const baseSteps = (P) => pw(P).steps || STEPS;
+const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || baseSlots(P) + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
+const stepsPerTurn = (P) => baseSteps(P) + 2 * count(P, 'steps');
 // Singurul dmg flat: cartea Damage (legendară, +1/+2/+3 după zonă) și cărțile +1 flat (epice). Se adună.
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
 
@@ -432,6 +435,7 @@ function renderSelect() {
       const draw = () => {
         card.innerHTML = `<img src="assets/characters/${ch[gender]}" alt="${ch.label}">
           ${taken && mineHere ? '<div class="name name-edit"><span class="nl">Name:</span><input class="nm-in" maxlength="12" spellcheck="false" title="Click to change the name (max 12 characters)"></div>' : `<div class="name">${ch.label}</div>`}
+          <div class="power" title="${(POWERS[ch.name] || {}).text || ''}">✨ ${(POWERS[ch.name] || {}).text || ''}</div>
           <div class="row2">
             <button class="g f ${gender === 'female' ? 'active' : ''}" data-g="female">Female</button>
             <button class="g m ${gender === 'male' ? 'active' : ''}" data-g="male">Male</button>
@@ -510,7 +514,7 @@ function startGame(picks, modeId, startKind = 'middle') {
         lives: cls.lives, pets: [], bonuses: [], petCap: BASE_PET_SLOTS, bonusCap: BASE_BONUS_SLOTS,
         spells: [], trophies: 0,
         hands: { 1: [], 2: [], 3: [] }, handZone: 1, selected: 0, zoneReached: 1,
-        movesLeft: cls.moves, stepsLeft: STEPS, cooldown: 0, heroPos: null, startPos: null, forced: null, arrowDir: null,
+        movesLeft: cls.moves, stepsLeft: (POWERS[p.ch.name] || {}).steps || STEPS, cooldown: 0, heroPos: null, startPos: null, forced: null, arrowDir: null,
         retrace: false, pending: null, rotating: null,
       };
     }),
@@ -532,6 +536,8 @@ function startGame(picks, modeId, startKind = 'middle') {
   // Fiecare jucător începe cu 3 vrăji la întâmplare din pachetul zonei 1.
   S.spellDecks = {};
   S.players.forEach((P) => { for (let i = 0; i < START_SPELLS; i++) P.spells.push(drawSpell(1)); });
+  // Warrior pornește cu 1 pet din zona 1 (îi ocupă un loc de pet).
+  S.players.forEach((P) => { for (let i = 0; i < (pw(P).startPet || 0); i++) { const b = pick(MONSTERS[1]); P.pets.push({ key: b.key, name: b.name, zone: 1 }); } });
   S.t0 = Date.now(); GAMES++; newGameId();
   const menuClicks = topClicks(MENU_UI); MENU_UI = {}; UI = {}; HOV = {}; READ = {};
   T('game_start', {
@@ -864,7 +870,7 @@ function resolvePending() {
   if (!p) return;
   bump(P, 'resolve');
   T('resolve', { ...who(P), what: p.type });
-  if (p.type === 'monster') { const c = S.board.get(p.k || P.heroPos); if (c) c.wild = null; return meetMonster(p.zone); }
+  if (p.type === 'monster') { const c = S.board.get(p.k || P.heroPos); const m0 = c && c.wild && c.wild.m; if (c) c.wild = null; return meetMonster(p.zone, m0); }
   if (p.type === 'chest') return openChest(p.zone);
   if (p.type === 'heal') return heal(p.where);
   if (p.type === 'boss') return bossFight(p.bk);
@@ -878,7 +884,7 @@ function skipPending() {
   T('skip', { ...who(P), what: P.pending.type, walked: !!P.pending.walked });
   log('You skipped it.');
   // 24 Dec: un monstru pe care l-ai sărit rămâne pe placă: te poți întoarce la el (Fight sau Skip din nou).
-  if (P.pending.type === 'monster') { const c = S.board.get(P.pending.k || P.heroPos); if (c) c.wild = { zone: P.pending.zone }; }
+  if (P.pending.type === 'monster') { const c = S.board.get(P.pending.k || P.heroPos); if (c) c.wild = { zone: P.pending.zone, m: P.pending.m }; }
   if (P.pending.walked) { P.pending = null; render(); return; }
   afterMove();
 }
@@ -948,7 +954,7 @@ function walkTo(k) {
     log('You came back to the boss!');
   }
   if (!other && cell.wild && !cell.foe) {
-    P.pending = { type: 'monster', k, zone: cell.wild.zone, walked: true };
+    P.pending = { type: 'monster', k, zone: cell.wild.zone, walked: true, m: cell.wild.m };
     log('You came back to the monster!');
   }
   // Te-ai întors la un monstru pe care l-ai lăsat (token pe hartă): Fight sau Skip.
@@ -958,7 +964,7 @@ function walkTo(k) {
   }
   // 25 Dec (user): pe placă sunt și un jucător și un monstru: Come in peace / Fight player / Fight monster.
   if (other && cell.foe) P.meetMon = { type: 'foe', k, zone: cell.foe.zone, walked: true };
-  else if (other && cell.wild) P.meetMon = { type: 'monster', k, zone: cell.wild.zone, walked: true };
+  else if (other && cell.wild) P.meetMon = { type: 'monster', k, zone: cell.wild.zone, walked: true, m: cell.wild.m };
   render();
 }
 
@@ -1005,12 +1011,13 @@ function backToStart() {
 
 // Rotești placa pe care stai, oricare ar fi (și a altui jucător, cufăr, castel). Consumă mutarea când apeși Done.
 // Excepție: piața din mijloc (Free for all) și bossul au drumuri pe toate părțile, nu ai ce roti.
+const freeRot = (P) => !!pw(P).freeRotate && !P.freeRotUsed;
 const canRotateHere = (P) => { const c = S.board.get(P.heroPos); return !!c && c.special !== 'plaza' && c.special !== 'boss'; };
 function startRotate() {
   const P = cp();
   if (!canRotateHere(P)) return;
   const c = S.board.get(P.heroPos);
-  P.rotating = { rot: c.rot, roads: c.roads.slice() };
+  P.rotating = { rot: c.rot, roads: c.roads.slice(), free: freeRot(P) };
   P.retrace = false;
   render();
 }
@@ -1026,7 +1033,9 @@ function finishRotate(ok) {
   const P = cp();
   if (!P.rotating) return;
   if (!ok) { const c = S.board.get(P.heroPos); c.rot = P.rotating.rot; c.roads = P.rotating.roads; P.rotating = null; render(); return; }
+  const free = P.rotating.free;
   P.rotating = null;
+  if (free) { P.freeRotUsed = true; log('You rotated your tile (free).'); render(); return; } // Fairy: o rotire gratis pe tură
   log('You rotated your tile.');
   afterMove();
 }
@@ -1540,11 +1549,27 @@ function fitFightNames() {
 }
 new MutationObserver(fitFightNames).observe(document.getElementById('modal-box'), { childList: true });
 
-function meetMonster(zone) {
-  const m = makeMonster(zone);
+function meetMonster(zone, m0 = null) {
+  const P = cp();
+  const m = m0 || makeMonster(zone);
   log(`You met ${m.name} (zone ${zone}).`);
-  showModal(monsterHtml(m, false, 'Try to tame it. If you succeed, it becomes your pet.'),
-    [['Tame', () => tame(m)]]);
+  const btns = [['Tame', () => tame(m)]];
+  // Druid (27 Dec): vede monstrul și poate pleca înainte de zar, 1 dată pe tură. Monstrul rămâne pe placă, la fel (ca la Skip).
+  if (pw(P).leaveTame && !P.leftTame) btns.unshift(['Leave (Druid)', () => {
+    P.leftTame = true;
+    const c = S.board.get(P.heroPos);
+    if (c) c.wild = { zone, m };
+    log(`You left ${m.name}. It stays on the tile.`);
+    hideModal();
+    if (P.pending && P.pending.walked) { P.pending = null; render(); } else afterMove();
+  }]);
+  showModal(monsterHtml(m, false, 'Try to tame it. If you succeed, it becomes your pet.'), btns);
+}
+// Vampire (27 Dec): când bate un monstru (îl îmblânzește sau îl învinge cu vrăji) și mai are doar 1 viață, primește +1 viață.
+function vampHeal(P) {
+  if (!pw(P).lastHeartHeal || P.lives !== 1 || P.lives >= maxLives(P)) return;
+  P.lives++;
+  log(`${P.name} drinks: +1 life (${P.lives}).`);
 }
 
 // rerolled = ai folosit deja reroll-ul la tame-ul ăsta (21 Dec: cardul Taming reroll e permanent, 1 reroll la fiecare tame).
@@ -1562,6 +1587,7 @@ function tame(m, bk = null, rerolled = false) {
       if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
     }
     T('tame', { ...who(P), monster: m.name, m_dice: m.dice, m_fixed: m.fixed, p_dice: playerDice(P).length, p_total: p.total, m_total: mo.total, win: won, attempt: m.att, pets: P.pets.length });
+    if (won) vampHeal(P);
     if (won && m.boss) {
       res.className = 'result win';
       log(`You tamed the boss ${m.name} (${p.total} to ${mo.total})!`);
@@ -1702,7 +1728,7 @@ function spellCardHtml(c, size, vs = null, extra = '', css = '') {
 function gainSpell(P, c, next) {
   T('spell_gain', { ...who(P), spell: sl(c), spell_el: c.el, have: P.spells.length, cap: spellCap(P), full: P.spells.length >= spellCap(P) });
   // Admin Easy fights: vrăjile câștigate merg în pachetul tău adevărat (cel pus deoparte), dacă are loc.
-  if (ADM.easy && P.admStash) { if (P.admStash.length < SPELL_SLOTS + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0)) P.admStash.push(c); return next(); }
+  if (ADM.easy && P.admStash) { if (P.admStash.length < baseSlots(P) + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0)) P.admStash.push(c); return next(); }
   if (P.spells.length < spellCap(P)) { P.spells.push(c); return next(); }
   askDrop('Spells full', 'spell', P.spells.map((x) => spellCardHtml(x, 'big')), spellCardHtml(c, 'big'), (sel) => {
     T('drop', { ...who(P), kind: 'spell', took_new: !!sel, new_item: sl(c), dropped: sel ? sel.map((i) => sl(P.spells[i])) : [] });
@@ -1842,6 +1868,7 @@ function fight(m, bk = null) {
     if (t >= m.power) {
       res.className = 'result win';
       fightLog(true, false);
+      vampHeal(P);
       if (isBoss) return bossBeaten(m, bk, res);
       if (S.board.get(P.heroPos)) S.board.get(P.heroPos).foe = null;
       const sp = drawSpell(m.zone);
@@ -2040,6 +2067,7 @@ function nextPlayer() {
     P.stepsLeft = stepsPerTurn(P);
     P.walkDone = false;
     P.discardUsed = false;
+    P.freeRotUsed = false; P.leftTame = false;
     break;
   }
   if (S.n > 1 && S.cur !== prev) { if (!ONL.on || (ONL.playing && ONL.role === 'host')) focusOn(cp()); showTurnModal(); } // 24 Dec: și offline, camera merge pe cel de la rând
@@ -2624,7 +2652,7 @@ function renderStuck(P) {
     box.innerHTML = '<div class="st-t">Rotate the tile you stand on, then press Done.</div><div class="st-b"></div>';
     stuckCards(box.querySelector('.st-b'), [
       { icon: ST_IC.rotate, name: 'Rotate', fn: () => rotateHere(1) }, // fără funcție directă: click-ul ar ajunge ca direcție
-      { icon: ST_IC.done, name: 'Done', cost: 1, fn: () => finishRotate(true) },
+      { icon: ST_IC.done, name: 'Done', cost: P.rotating.free ? 0 : 1, fn: () => finishRotate(true) },
       { icon: ST_IC.cancel, name: 'Cancel', fn: () => finishRotate(false) }]);
     return;
   }
@@ -2641,7 +2669,7 @@ function renderStuck(P) {
     { icon: ST_IC.drop, name: 'Drop tile', cost: free ? 0 : 1, off: !active || !handOf(P)[P.selected], fn: discardSelected,
       tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
     { icon: ST_IC.start, name: 'Back to start', cost: 1, off: !active || P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
-    { icon: ST_IC.rotate, name: 'Rotate here', cost: 1, off: !active || P.forced || noEnergy || !canRotateHere(P), fn: startRotate },
+    { icon: ST_IC.rotate, name: 'Rotate here', cost: freeRot(P) ? 0 : 1, off: !active || P.forced || (noEnergy && !freeRot(P)) || !canRotateHere(P), fn: startRotate },
     active && fullyStuck(P) ? { icon: ST_IC.old, name: 'Old tile', cost: 1, off: noEnergy || !retraceTargets(P).length, tip: 'You are completely stuck: go back to one of your old tiles that still has room', fn: () => { P.retrace = true; render(); } } : null]);
 }
 
@@ -3094,7 +3122,7 @@ function bxInfo(it) {
   const row = (k, v) => `<div class="bx-r"><span>${k}</span><b>${v}</b></div>`;
   if (BX.tab === 'characters') {
     src = (r) => bxCharImg(it, r); name = it.label; sub = `Class ${it.classKey} · ${BX.rev ? 'male' : 'female'}`; rev = true;
-    rows = [row('Lives', it.cls.lives), row('Energy / turn', it.cls.moves), row('Steps / turn', STEPS), row('Dice', `${it.cls.dice.length} × ${dieTxt(it.cls.dice[0])}`), row('Spells at start', START_SPELLS), row('Spell slots', SPELL_SLOTS)];
+    rows = [row('Lives', it.cls.lives), row('Energy / turn', it.cls.moves), row('Steps / turn', (POWERS[it.name] || {}).steps || STEPS), row('Dice', `${it.cls.dice.length} × ${dieTxt(it.cls.dice[0])}`), row('Spells at start', START_SPELLS), row('Spell slots', (POWERS[it.name] || {}).spellSlots || SPELL_SLOTS), row('Power', (POWERS[it.name] || {}).text || '-')];
   } else if (BX.tab === 'monsters') {
     const z = ZONES[BX.sub - 1], prof = z.profiles ? z.profiles.map(([f, n]) => `+${f}/${n}`).join(' ') + ' (fixed/dice)' : `+${z.fixed[0]} or +${z.fixed[1]}, ${z.monsterDice[0]}-${z.monsterDice[1]} dice`;
     src = (r) => `assets/monsters/${r ? `hd/${it.key}_horror` : `${it.key}_cute`}.webp`; name = it.name; sub = `${BX.rev ? 'Horror side · spell fight' : 'Cute side · taming'}`; rev = true;
