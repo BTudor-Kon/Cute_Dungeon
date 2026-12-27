@@ -13,6 +13,7 @@ const [startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx,
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 import { sfx, openSettings } from './music.js';
 import * as NETW from './online.js';
+import * as DEMO from './demo/demo.js'; // DEMO TEST: the Demo Test map (delete with src/demo/)
 
 const BASE_PET_SLOTS = 3;
 const BASE_BONUS_SLOTS = 3;
@@ -344,17 +345,19 @@ function renderSelect() {
     grp.innerHTML = `<div class="mode-group-title">${title}</div><div class="mode-line"></div>`;
     return grp;
   };
-  const groups = [mkGroup('Casual Games'), mkGroup('Competitive')];
+  const groups = [mkGroup('Casual Games'), mkGroup('Competitive'), mkGroup('Demo Test')]; // DEMO TEST: 3rd group
   const sep = document.createElement('div');
   sep.className = 'mode-sep';
-  mr.append(groups[0], sep, groups[1]);
+  const sep2 = document.createElement('div');
+  sep2.className = 'mode-sep';
+  mr.append(groups[0], sep, groups[1], sep2, groups[2]);
   Object.values(MODES).forEach((m, i) => {
     const b = document.createElement('button');
     b.className = 'mode-btn' + (m.id === SEL.mode ? ' active' : '');
     b.innerHTML = `${miniMap(modeFor(m.id))}<span class="mname">${m.short}</span>`;
     b.onclick = () => { if (isGuest()) return; SEL.mode = m.id; if (m.random) SEL.seed = newSeed(); renderSelect(); };
     if (isGuest()) b.classList.add('net-locked');
-    groups[i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
+    groups[m.demo ? 2 : i < 3 ? 0 : 1].querySelector('.mode-line').appendChild(b);
   });
   // Rândul de sub hărți apare mereu (ascuns la Free for all), ca textul și butonul Start să nu se mute.
   // Casual: mărimea hărții (Physical / Digital). Random: de unde pornesc jucătorii.
@@ -2332,6 +2335,31 @@ function renderBoard() {
   }
   if (S.walkHover) drawWalkPath(P, walk.get(S.walkHover));
   if (!S.hoverCell) hideTilePop();
+
+  // DEMO TEST: new ground + voxel objects + coins (src/demo/demo.js). Other maps: nothing changes.
+  if (S.mode.demo) DEMO.decorate(b, S, demoTokens(P), () => render()); else DEMO.off();
+}
+
+// DEMO TEST: what stands on each tile, drawn as coins on the Demo Test map.
+function demoTokens(P) {
+  const out = [];
+  S.players.forEach((p) => {
+    if (!p.heroPos || p.kicked) return;
+    const f = p.ch[p.gender];
+    out.push({ k: p.heroPos, kind: 'hero', src: `assets/characters/${f}`, crop: FACES[f] || [0.5, 0.25, 0.3], color: p.color, cur: p === P });
+  });
+  for (const [k, placed] of S.board) {
+    if (!placed) continue;
+    if (placed.special === 'boss') out.push({ k, kind: placed.defeated ? 'trophy' : 'foe', src: placed.defeated ? null : 'assets/items/monster_token.png', color: '#e5532b' });
+    if (placed.foe && placed.special !== 'boss') out.push({ k, kind: 'foe', src: `assets/monsters/${placed.foe.key}_cute.webp`, color: ELEMENTS[placed.foe.el || 'fire'].color });
+    const pend = S.players.find((p) => p.pending && p.pending.k === k);
+    if (placed.wild && !placed.foe && !(pend && pend.pending.type === 'monster')) out.push({ k, kind: 'monster', src: 'assets/items/monster_token.png', color: '#b03030' });
+    if (pend && !['boss', 'foe'].includes(pend.pending.type)) {
+      const t = pend.pending.type;
+      out.push({ k, kind: t === 'monster' ? 'monster' : t === 'chest' ? 'chest' : 'heal', src: t === 'monster' ? 'assets/items/monster_token.png' : t === 'chest' ? 'assets/items/chest.png' : null, color: t === 'chest' ? '#d9a441' : t === 'monster' ? '#b03030' : '#46aa5a' });
+    }
+  }
+  return out;
 }
 
 // Pașii turei, jos la mijloc: 1 Move → 2 Place a tile → 3 Fight / Explore → 4 End turn.
