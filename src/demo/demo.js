@@ -562,7 +562,7 @@ function lurkerOf(k, t) {
   if (t.lurk !== undefined) return t.lurk;
   const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
   t.lurk = null;
-  if (t.cell.special || V.H3(r, c, 77) > 0.26) return null;
+  if (t.cell.special || V.H3(r, c, 77) > 0.45) return null; // about 1 tile in 2 in the dark has one
   const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
   t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
   return t.lurk;
@@ -598,17 +598,18 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     g.imageSmoothingEnabled = L.ps < 1;
     const Z = 1;
     const dx = Math.round(L.x - sp.ox * L.ps * Z), dy = Math.round(L.y - sp.oy * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
-    g.globalAlpha = 0.8 * L.a;
-    g.filter = 'brightness(0.7) saturate(0.7)';
+    // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
+    g.globalAlpha = 0.85 * L.a;
+    g.filter = 'brightness(0.26) saturate(0.35)';
     g.drawImage(sp.cv, dx, dy, dw, dh);
     g.filter = 'none';
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'lighter';
     const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed);
     for (const [x, y, z, r, col, str] of sp.glows) {
-      const cx = L.x + x * L.ps * Z, cy = L.y + (y * P - z) * L.ps * Z, rr = Math.max(3, r * L.ps * 0.9);
+      const cx = L.x + x * L.ps * Z, cy = L.y + (y * P - z) * L.ps * Z, rr = Math.max(3, r * L.ps * 0.6);
       const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      const a = Math.min(1, str * pulse * L.a);
+      const a = Math.min(1, str * pulse * L.a * 0.75);
       gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${a})`);
       gr.addColorStop(0.35, `rgba(${col[0]},${col[1]},${col[2]},${a * 0.35})`);
       gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
@@ -627,7 +628,8 @@ function eyeLayer(sp) {
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
   const g = c.getContext('2d'); g.drawImage(sp.cv, 0, 0);
   const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
-  for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (!(mx > 200 && (mx - mn > 90 || mn > 250))) d[i + 3] = 0; }
+  const keep = new Set(); for (const r of EYE_RAMPS) for (const c of r) keep.add((c[0] << 16) | (c[1] << 8) | c[2]); // only the eye colours
+  for (let i = 0; i < d.length; i += 4) if (!keep.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) d[i + 3] = 0;
   g.putImageData(id, 0, 0);
   return c;
 }

@@ -16,6 +16,7 @@ const R = {
   cap: ['#2e0e0e', '#561a16', '#7e2a1f', '#a23e28', '#c25a36', '#de7f4c'].map(hx),
   stem: ['#3d3550', '#6a6084', '#9d93b5', '#cfc6e0', '#efe9f7'].map(hx),
   deer: ['#2a1a10', '#46301c', '#664628', '#865e36', '#a77a48'].map(hx),
+  flowerW: ['#6a6a86', '#a3a3bd', '#d2d2e2', '#f2f2fa', '#ffffff'].map(hx),
   leaf: ['#0d1c14', '#15301f', '#1e452a', '#2a5c35'].map(hx),
   vine: ['#0a2c5a', '#1150a0', '#1d7fd6', '#43b4f5', '#9ee2ff', '#ffffff'].map(hx),
   cry: ['#0b1e3c', '#103f6e', '#1574a6', '#25aed5', '#5fdcf0', '#b5f6ff'].map(hx),
@@ -206,11 +207,55 @@ function slime(a, s) {
   a.glow(0, 0, 4, 26, [70, 230, 140], 0.4);
 }
 
+
+// ---------- the scarier ones (27 Dec, second batch) ----------
+// tall thin shadow with long arms and claws (forest)
+function shadowStalker(a, s) {
+  for (const sx of [-1, 1]) line(a, sx * 2.5, 0, 0, sx * 2.2, 0, 26, R.coal, 0.3, 0.9); // legs
+  blob(a, 0, 0, 33, 4.5, 3, 9, R.coal, s, 0.1); // body
+  blob(a, 0, 1, 46, 3.6, 3.4, 4.4, R.coal, s + 1, 0.08); // head
+  for (const sx of [-1, 1]) { // long arms down to the ground, claws
+    line(a, sx * 4.5, 0, 40, sx * 9, 3, 22, R.coal, 0.3, 0.7);
+    line(a, sx * 9, 3, 22, sx * 11, 6, 6, R.coal, 0.3, 0.6);
+    for (const c of [-1.5, 0, 1.5]) line(a, sx * 11, 6, 6, sx * (12 + c * 0.5), 8.5 + c, 1, R.wolf, 0.35);
+  }
+  eyes(a, 0, 4.6, 47, 1.3, 'eyeR', 0.6, 0.6);
+}
+// hunched werewolf (forest)
+function werewolf(a, s) {
+  blob(a, 0, -2, 16, 8, 6, 11, R.wolf, s, 0.25);
+  blob(a, 0, 5, 25, 5.5, 6, 5, R.wolf, s + 1, 0.25); // head forward
+  blob(a, 0, 11, 23, 2.8, 3.5, 2.2, R.wolf, s + 2); // snout
+  for (const sx of [-1, 1]) { blob(a, sx * 3.5, 4, 31, 1.2, 1, 2.6, R.wolf, s + 3); line(a, sx * 7, 2, 22, sx * 10, 8, 6, R.wolf, 0.3, 0.9); line(a, sx * 4, -2, 8, sx * 5, -1, 0, R.wolf, 0.3, 1); }
+  line(a, -1.5, 13.8, 22, -1.5, 14, 20.5, R.flowerW, 0.7); line(a, 1.5, 13.8, 22, 1.5, 14, 20.5, R.flowerW, 0.7); // fangs
+  eyes(a, 0, 10.4, 26.5, 2.2, 'eyeY', 0.6, 0.6);
+}
+// skeletal wendigo with antlers (mountain)
+function wendigo(a, s) {
+  for (const sx of [-1, 1]) line(a, sx * 3, 0, 0, sx * 2.5, 0, 24, R.yeti, 0.5, 0.8);
+  for (let z = 24; z < 42; z += 2.4) for (let u = -5; u <= 5; u += 0.6) a.emit(u, 0.5, z, R.yeti, 0.45 + (Math.abs(u) < 1 ? 0.15 : 0)); // ribs
+  blob(a, 0, 2, 47, 3.8, 4.2, 4.6, R.yeti, s, 0.1, 0.1); // skull
+  for (const sx of [-1, 1]) {
+    line(a, sx * 2, 1, 50, sx * 8, 0, 62, R.deer, 0.45, 0.5); line(a, sx * 6, 0, 58, sx * 12, 1, 60, R.deer, 0.45); line(a, sx * 8, 0, 62, sx * 9, 2, 69, R.deer, 0.45);
+    line(a, sx * 5, 0, 41, sx * 8, 3, 24, R.yeti, 0.45, 0.6); line(a, sx * 8, 3, 24, sx * 9, 6, 12, R.yeti, 0.45, 0.5);
+  }
+  eyes(a, 0, 6.2, 48, 1.5, 'eyeR', 0.6, 0.7);
+}
+// tentacles coming out of a black pit, with many eyes (cave)
+function tentaclePit(a, s) {
+  a.noShadow(() => { for (let u = -14; u <= 14; u += 0.7) for (let v = -9; v <= 9; v += 0.7) if ((u * u) / 196 + (v * v) / 81 < 1) a.emit(u, v, 0.3, R.coal, 0.05); });
+  for (let i = 0; i < 6; i++) {
+    const ang = i / 6 * 6.28 + H3(s, i, 1), bx = Math.cos(ang) * 7, by = Math.sin(ang) * 4.5, h = 18 + H3(s, i, 2) * 16, bend = (H3(s, i, 3) - 0.5) * 16;
+    for (let z = 0; z < h; z += 0.6) { const t = z / h, r = 2.6 * (1 - t) + 0.5, X = bx + bend * t * t, Y = by + Math.sin(t * 5 + i) * 2; for (let q = 0; q < 6.28; q += 0.9) a.emit(X + Math.cos(q) * r, Y + Math.sin(q) * r, z, R.worm, 0.3 + (Math.sin(q) > 0 ? 0.1 : 0)); }
+  }
+  for (const [ex, ez] of [[-5, 4], [0, 7], [5, 3], [-2, 11], [3, 13]]) eye(a, ex, 5, ez, 'eyeP', 0.8, 0.45);
+}
+
 // zone -> list of [name, builder]
 for (const k of ['eyeY', 'eyeR', 'eyeB', 'eyeP', 'eyeG']) EYE_RAMPS.add(R[k]);
 export const LURKERS = {
-  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['bushEyes', bushEyes]],
-  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves]],
-  3: [['caveSpider', caveSpider], ['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime]],
+  1: [['eyeShrooms', eyeShrooms], ['blueFeeder', blueFeeder], ['bear', bear], ['snake', snake], ['bushEyes', bushEyes], ['shadowStalker', shadowStalker], ['werewolf', werewolf]],
+  2: [['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo]],
+  3: [['caveSpider', caveSpider], ['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit]],
 };
 export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat());
