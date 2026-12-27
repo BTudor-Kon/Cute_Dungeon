@@ -748,7 +748,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-bolt { width: 13px; height: 13px; }
 #stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
 /* Consola de admin (~): mărime fixă, nimic nu sare */
-#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 416px; box-sizing: border-box; padding: 10px;
+#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 472px; box-sizing: border-box; padding: 10px;
   background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
 #admin-box.hidden { display: none; }
 #admin-box .ad-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
@@ -1644,14 +1644,15 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 /* DEMO TEST (27 Dec 2026): Demo Test map, see src/demo/demo.js. Delete this block to remove it. */
 #demo-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 /* Grid (View menu, Demo Test only): a thin dark line around every tile, under the objects. */
-#board.demo.grid .cell::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset -1px -1px 0 rgba(20, 10, 30, .5); }
+#board.demo.grid .cell:has(img.tile.dg)::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset -1px -1px 0 rgba(20, 10, 30, .55); }
 #board.demo .cell .hero-token, #board.demo .cell .badge { visibility: hidden; }
 #board.demo .cell img.tile.dg { image-rendering: pixelated; left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
-#board.demo .cell { border-color: transparent; }
+/* Only cells with a Demo tile lose the border (the tile covers it); empty zone cells keep the normal grid. */
+#board.demo .cell:has(img.tile.dg) { border-color: transparent; }
 
 /* 27 Dec: View menu, top left under the sound icon. One button opens a box with Camera settings and Map settings.
    Fixed sizes: the box is always 236 x 332, rows that a map does not use (Sun, Grid) keep their space, invisible. */
-#view-menu { position: absolute; left: 12px; top: 64px; z-index: 4; }
+#view-menu { position: absolute; left: 12px; top: 74px; z-index: 4; }
 #vm-btn { width: 112px; height: 40px; box-sizing: border-box; padding: 0 12px; text-align: left; white-space: nowrap; }
 #vm-btn.open { background: #a0602a; }
 #vm-panel { position: absolute; left: 0; top: 48px; width: 236px; height: 332px; box-sizing: border-box; padding: 10px 12px;
