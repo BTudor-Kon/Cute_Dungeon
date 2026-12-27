@@ -3051,12 +3051,12 @@ const TEASERS = [
 // 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
 // ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
 // fără să-i schimbe mărimea (38 x 38).
-// 27 Dec: desenul e luat din pozele de referință ale utilizatorului (aripile Sylphy, coroana demonului), pictat, cu tuș gros.
-// Aripile mici ies din colțurile de sus ale pătratului. Înger: aripi albastru-gri, inel auriu mic, ochi auriu.
-// Apăsat (demon): aripile se fac negre, coroana cu țepi, ochiul roșu ca la logo. Pozele sunt în assets/ui/secret/.
-const SECRET_EYE = ['wing-angel-l:se-w l a', 'wing-angel-r:se-w r a', 'wing-demon-l:se-w l d', 'wing-demon-r:se-w r d',
-  'halo:se-halo', 'crown:se-crown', 'eye-closed:se-e shut', 'eye-angel:se-e open', 'eye-demon:se-e evil']
-  .map((x) => { const [f, c] = x.split(':'); return `<img class="${c}" src="assets/ui/secret/${f}.png" alt="" draggable="false">`; }).join('');
+// 27 Dec: desen original în stil tatuaj (tuș cu pensulă), făcut cu tools/secret-button/draw.py, poze în assets/ui/secret/.
+// Repaus: ochi închis. Hover: pătratul devine alb ca hârtia, se deschid aripile și ochiul (pupila la centru).
+// Click: animație (contur alb schițat, apoi inele roșii) și rămâne ochiul demonic, cu aripi negre pline, cât rulează teaserul.
+const SECRET_EYE = ['t-closed:shut', 't-wing-l:aw l', 't-wing-r:aw r', 't-angel-eye:ae', 't-sketch0:sk s0', 't-sketch1:sk s1', 't-rings:rg',
+  't-ewing-l:ew l', 't-ewing-r:ew r', 't-evil-eye:ee']
+  .map((x) => { const [f, c] = x.split(':'); return `<img class="se ${c}" src="assets/ui/secret/${f}.png" alt="" draggable="false">`; }).join('');
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {
@@ -3082,6 +3082,9 @@ function openTeaser() {
 function playTeaser(w, i) {
   const v = w.querySelector('video');
   w.querySelectorAll('.tz-b').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
+  // butonul secret: la click pornește animația spre ochiul demonic (reluată de la început la fiecare click)
+  const sb = w.querySelector('.tz-secret');
+  if (sb) { sb.classList.remove('evil'); if (TEASERS[i][1] === 'Secret') { void sb.offsetWidth; sb.classList.add('evil'); } }
   if (!v.src.endsWith(TEASERS[i][0])) v.src = TEASERS[i][0];
   v.currentTime = 0;
   v.volume = 0.25;
