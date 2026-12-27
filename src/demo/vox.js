@@ -223,7 +223,7 @@ export {birch,deadTree,windmill,scarecrow,beehive,campfire,pond,stall,ruinTower,
 // ---------- sprite baking (one prop alone, transparent) ----------
 const RECOLOR=new Map([[RAMP.oak,['#20402c','#2f6a38','#3f8f40','#5bb04a','#86cc5c'].map(hx)],[RAMP.oak2,['#1d3a28','#2a6034','#3a823c','#52a346','#7cc056'].map(hx)],[RAMP.trunk,['#3a2218','#6a4028','#8f5c34','#b07a46'].map(hx)]]);
 const LIGHT=norm([-0.6,0.4,0.7]);
-export function bakeSprite(fn,{P=0.7071,amb=0.32,q=3}={}){
+export function bakeSprite(fn,{P=0.7071,amb=0.32,q=3,edge=1,fk=1}={}){
  const L=LIGHT,lzx=L[0]/L[2],lzy=L[1]/L[2];const cells=new Map(),glows=[];let shOn=1;
  const emit=(x,y,z,ramp,v)=>{if(RECOLOR.has(ramp))ramp=RECOLOR.get(ramp);const cx=Math.round(x/q),cy=Math.round(y/q),cz=Math.round(z/q);const k=cx+','+cy+','+cz;const c=cells.get(k);if(c){c.v+=v;c.n++;}else cells.set(k,{cx,cy,cz,ramp,v,n:1,sh:shOn,flat:!shOn&&cz===0});};
  const lit=(n,extra=0)=>{const d=n[0]*L[0]+n[1]*L[1]+n[2]*L[2];return amb*0.8+(0.86-amb*0.8)*Math.max(0,d)+n[2]*0.05+extra;};
@@ -236,9 +236,9 @@ export function bakeSprite(fn,{P=0.7071,amb=0.32,q=3}={}){
  const col=new Uint8ClampedArray(AW*AH*4),dep=new Float32Array(AW*AH).fill(-1e9);
  const put=(x,y,z,ramp,v)=>{const sx=Math.round(x-x0),sy=Math.round(y*P-z-y0);if(sx<0||sy<0||sx>=AW||sy>=AH)return;const d=y+z*0.7,i=sy*AW+sx;if(d<=dep[i])return;dep[i]=d;const n=ramp.length;const C=ramp[Math.max(0,Math.min(n-1,Math.round(Math.max(0,Math.min(1,v))*(n-1))))];col[i*4]=C[0];col[i*4+1]=C[1];col[i*4+2]=C[2];col[i*4+3]=255;};
  const st=0.6;
- for(const c of cells.values()){const v=c.v/c.n,X=c.cx*q,Y=c.cy*q,Z=c.cz*q;for(let a1=-h;a1<=h;a1+=st)for(let b1=-h;b1<=h;b1+=st){const ed=(Math.abs(a1)>h-0.7||Math.abs(b1)>h-0.7)?-0.06:0;
+ for(const c of cells.values()){const v=c.v/c.n,X=c.cx*q,Y=c.cy*q,Z=c.cz*q;for(let a1=-h;a1<=h;a1+=st)for(let b1=-h;b1<=h;b1+=st){const ed=(Math.abs(a1)>h-0.7||Math.abs(b1)>h-0.7)?-0.06*edge:0;
   if(c.flat){put(X+a1,Y+b1,0.2,c.ramp,v+ed*0.3);continue;}
-  put(X+a1,Y+b1,Z+h,c.ramp,v+0.14+ed);put(X+a1,Y+h,Z+b1,c.ramp,v-0.02+ed);put(X-h,Y+a1,Z+b1,c.ramp,v+0.04+ed);put(X+h,Y+a1,Z+b1,c.ramp,v-0.14+ed);}}
+  put(X+a1,Y+b1,Z+h,c.ramp,v+0.14*fk+ed);put(X+a1,Y+h,Z+b1,c.ramp,v-0.02*fk+ed);put(X-h,Y+a1,Z+b1,c.ramp,v+0.04*fk+ed);put(X+h,Y+a1,Z+b1,c.ramp,v-0.14*fk+ed);}}
  const out=new Uint8ClampedArray(col);
  for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x;if(!col[i*4+3])continue;let edge=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=AW||Y>=AH||!col[(Y*AW+X)*4+3]){edge=1;break;}if(dep[i]-dep[Y*AW+X]>10)edge=1;}
   if(edge){const k=0.5;out[i*4]=col[i*4]*k+4;out[i*4+1]=col[i*4+1]*k+2;out[i*4+2]=col[i*4+2]*k+8;}}

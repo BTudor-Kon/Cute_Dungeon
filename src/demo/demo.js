@@ -98,7 +98,7 @@ const AMB3 = 0.24;
 const LURK_K = 1.6;
 // Each monster has its own size (LURK_SIZE). Up to 2.5x it is built bigger (same small voxels);
 // past that the built sprite is drawn bigger, since more spread would leave holes between the voxels.
-const lurkBuildK = (name) => Math.max(0.6, Math.min(2.5, LURK_SIZE[name] || 1));
+const lurkBuildK = (name) => Math.max(0.6, Math.min(3.5, LURK_SIZE[name] || 1)); // 28 Dec: up to 3.5 (was 2.5), so big ones are baked at full size, not blown up
 const lurkDrawK = (name) => (LURK_SIZE[name] || 1) / lurkBuildK(name);
 // 27 Dec: every fog monster is baked as LURK_F pictures of a loop (walking legs, a slithering body, swaying tentacles,
 // flapping wings...). The voxels are bent for each picture before they are baked, so the motion is real voxel motion.
@@ -187,7 +187,57 @@ function lurkBuild(a, name, s, f = 0, mode = 'w') {
   for (const [x, y, z] of eyesL) eyeCells.add(cell(x, y, z));
   for (const [x, y, z, r, col, str] of glows) a.glow(x * k, y * k, z * k, r * k, col, str);
   for (const [x, y, z, r, v] of eyesL) a.emit(x * k, y * k, z * k, r, v);
-  for (const [x, y, z, r, v] of rest) if (!eyeCells.has(cell(x, y, z))) a.emit(x * k, y * k, z * k, r, v);
+  lurkSolid(a, rest.filter(([x, y, z]) => !eyeCells.has(cell(x, y, z))), k);
+}
+// 28 Dec: the monsters were loose clouds of points (holes, stripes, speckles). Now the points go into the same
+// 3-unit grid the props use, holes are closed, and each cell is lit from the shape's own surface (like the props),
+// keeping a part of the drawn colour so stripes, spots and markings stay.
+function lurkSolid(a, pts, k) {
+  if (!pts.length) return;
+  // a dense box of cells (fast: plain arrays, no string keys)
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  const P = pts.map(([x, y, z, r, v]) => { const cx = Math.round(x * k / 3), cy = Math.round(y * k / 3), cz = Math.round(z * k / 3);
+    if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy; if (cz < z0) z0 = cz; if (cz > z1) z1 = cz; return [cx, cy, cz, r, v]; });
+  x0 -= 3; y0 -= 3; z0 -= 3; x1 += 3; y1 += 3; z1 += 3;
+  const NX = x1 - x0 + 1, NY = y1 - y0 + 1, NZ = z1 - z0 + 1, N = NX * NY * NZ;
+  const idx = (x, y, z) => ((z - z0) * NY + (y - y0)) * NX + (x - x0);
+  const occ = new Uint8Array(N), CN = new Uint16Array(N), V = new Float32Array(N), C = new Uint16Array(N), RA = [], RI = new Map();
+  for (const [cx, cy, cz, r, v] of P) {
+    const i = idx(cx, cy, cz); let ri = RI.get(r); if (ri === undefined) { ri = RA.length; RA.push(r); RI.set(r, ri); }
+    if (!occ[i]) { occ[i] = 1; C[i] = ri; } V[i] += v; CN[i]++;
+  }
+  for (let i = 0; i < N; i++) if (occ[i]) V[i] /= CN[i];
+  // close holes: an empty cell between two full ones (along x, y, z or a diagonal) is filled, twice.
+  // Only 1-cell gaps: wider ones are on purpose (between legs, wings)
+  const AX = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [0, 1, 1], [-1, 0, 1], [0, -1, 1]];
+  for (let pass = 0; pass < 2; pass++) {
+    const add = [];
+    for (let z = z0 + 1; z < z1; z++) for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) {
+      const i = idx(x, y, z); if (occ[i] || z < 0) continue;
+      for (const [dx, dy, dz] of AX) {
+        const p = idx(x + dx, y + dy, z + dz), m = idx(x - dx, y - dy, z - dz);
+        if (occ[p] && occ[m]) { add.push(i, p, m); break; }
+      }
+    }
+    for (let j = 0; j < add.length; j += 3) { const i = add[j], p = add[j + 1], m = add[j + 2]; occ[i] = 1; C[i] = C[p]; V[i] = (V[p] + V[m]) / 2; }
+  }
+  // light from the surface (like the props): the normal points away from the full cells around (radius 2),
+  // and a part of the drawn colour stays (stripes, spots, markings), a little smoothed: no salt and pepper
+  for (let z = z0 + 2; z <= z1 - 2; z++) for (let y = y0 + 2; y <= y1 - 2; y++) for (let x = x0 + 2; x <= x1 - 2; x++) {
+    const i = idx(x, y, z); if (!occ[i]) continue;
+    if (occ[i + 1] && occ[i - 1] && occ[i + NX] && occ[i - NX] && occ[i + NX * NY] && (z === 0 || occ[i - NX * NY])) continue; // hidden inside
+    let nx = 0, ny = 0, nz = 0, sv = 0, sn = 0;
+    for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const o = i + (dz * NY + dy) * NX + dx; if (!occ[o] || (!dx && !dy && !dz)) continue;
+      const d2 = dx * dx + dy * dy + dz * dz, w = 1 / d2;
+      nx -= dx * w; ny -= dy * w; nz -= dz * w;
+      if (d2 <= 2 && C[o] === C[i]) { sv += V[o]; sn++; }
+    }
+    if (z === 0) nz += 0.8; // the ground is not a neighbour
+    const L = Math.hypot(nx, ny, nz), n = L < 0.3 ? [0, 0, 1] : [nx / L, ny / L, nz / L];
+    const v0 = sn ? V[i] * 0.3 + (sv / sn) * 0.7 : V[i];
+    a.emit(x * 3, y * 3, z * 3, RA[C[i]], a.lit(n) * 0.55 + v0 * 0.45 + 0.02);
+  }
 }
 const BUILD = {
   lurk: (name, s, f, m) => (a) => lurkBuild(a, name, +s, +(f || 0), m || 'w'), // fog-of-war monsters (lurk.js), f = picture of the loop m
@@ -285,7 +335,7 @@ function bakeOne(job) {
   if (job.type === 'sprite') {
     const [kind, ...args] = job.key.split(':');
     const fn = BUILD[kind](...args);
-    const sp = V.bakeSprite(fn, { P: job.view === 'iso' ? P_ISO : 1, amb: DARK.has(kind) ? AMB3 : 0.32 });
+    const sp = V.bakeSprite(fn, { P: job.view === 'iso' ? P_ISO : 1, amb: DARK.has(kind) ? AMB3 : 0.32, edge: kind === 'lurk' ? 0.25 : 1, fk: kind === 'lurk' ? 0.3 : 1 }); // monsters: soft cell edges, no grid on big bodies
     if (sp && sp.shadow) { // colour the shadow once: soft dark blue
       const g = sp.shadow.cv.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(28, 34, 70, .42)'; g.fillRect(0, 0, sp.shadow.cv.width, sp.shadow.cv.height);
     }
@@ -775,11 +825,11 @@ function lurkerOf(k, t) {
   t.lurk = null;
   if (!t.cell.special && ['pond', 'frozen', 'pool'].includes(t.theme) && V.H3(r, c, 76) < 0.7) { // 28 Dec: a siren waits by the water
     const seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
-    return (t.lurk = { key: `lurk:${WATER_LURKER}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed });
+    return (t.lurk = { key: `lurk:${WATER_LURKER}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z });
   }
   if (t.cell.special || V.H3(r, c, 77) > 0.15) return null; // about 1 tile in 7: 2-3 monsters in a 4 x 4 patch of dark
   const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
-  t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
+  t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z };
   return t.lurk;
 }
 // 27 Dec: the fog is a dark overlay with a mask for the light: the night colour, then one ready-made light picture
@@ -810,11 +860,15 @@ function lightMask(shape, cw, ch, dpr) {
   return ST.mask;
 }
 // a monster in the dark, darkened once (not with a filter at every frame)
-function darkBody(sp) {
-  if (sp.dark) return sp.dark;
+// 28 Dec: 30 % more blended into the map: less colour, and 30 % of the zone's own dark colour mixed in
+const ZONE_TINT = { 1: 'rgb(16, 34, 24)', 2: 'rgb(44, 54, 80)', 3: 'rgb(36, 22, 56)' };
+function darkBody(sp, z = 1) {
+  const k = 'dark' + z;
+  if (sp[k]) return sp[k];
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = 'brightness(0.3) saturate(0.25)'; x.drawImage(sp.cv, 0, 0); // 27 Dec: a bit less colour (was 0.35), so they sit in the map
-  return (sp.dark = c);
+  const x = c.getContext('2d'); x.filter = 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
+  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.3; x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
+  return (sp[k] = c);
 }
 // a soft round glow of one colour, made once and then only scaled
 const GLOWS = new Map();
@@ -873,7 +927,7 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     }
     // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
     g.globalAlpha = 0.85 * L.a;
-    g.drawImage(darkBody(sp), dx, dy, dw, dh);
+    g.drawImage(darkBody(sp, L.lk.z), dx, dy, dw, dh);
     g.globalAlpha = 1;
     // the eyes: a slow pulse, now and then a sudden flare, and a quick blink every few seconds
     const t = now / 1000, bl = (t + L.lk.seed * 0.71) % 4.7;
