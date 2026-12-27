@@ -170,6 +170,13 @@ export const MODES = {
     N: RAND_N, free: false, random: true,
     decks: { 1: 160, 2: 140, 3: 100 }, // cam 70% din pătrățelele fiecărei zone
   },
+  // DEMO TEST (27 Dec 2026): same as Random, plus the new pixel-voxel look (src/demo/). Delete this entry to remove it.
+  demo: {
+    id: 'demo', name: 'Demo Test', short: 'Demo Test',
+    desc: 'Test of the new look: the Random map (24 x 24), but every tile you place grows its own trees, houses, snow or crystals. Switch the camera between top view and 45°, and turn the sun (shadows) on or off.',
+    N: RAND_N, free: false, random: true, demo: true,
+    decks: { 1: 160, 2: 140, 3: 100 },
+  },
   free: {
     id: 'free', name: 'Free for all', short: 'Free for all',
     desc: 'Open map that starts from a 3x3 square in the middle. In turn 0 each player places an arrow next to the square: that is where they start. Pick tiles from any zone. There are several bosses.',

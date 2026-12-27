@@ -1,0 +1,563 @@
+// DEMO TEST (27 Dec 2026): the "Demo Test" map. Same game as Random, but every placed tile gets a new ground
+// drawn from its roads and pixel-voxel objects (trees, houses, crystals...) that pop out of it.
+// Everything lives in src/demo/. To remove it: delete this folder and the lines marked "DEMO TEST" in game.js,
+// modes.js and style.css.
+//
+// How it works (and why it stays fast with 200 tiles):
+// - Each object type is drawn once as a small picture (a "sprite") and kept in a cache. A tile only reuses them.
+// - Each tile's ground is drawn once, when it is placed, into a canvas that sits inside the map cell.
+// - The objects are drawn on one canvas above the map. It is redrawn only when the map moves or something changes.
+// - Modular: objects are placed from a field that looks at the neighbour tiles. Forest next to forest fills the
+//   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
+import * as V from './vox.js';
+
+const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
+const ISO_DEG = 45;
+const P_ISO = Math.cos(ISO_DEG * Math.PI / 180);
+const GK = 2; // ground canvas = 256 x 256
+const { H3, fbm, hx, mix } = V;
+const lerp3 = (a, b, t) => mix(a, b, Math.max(0, Math.min(1, t)));
+const GC = { cyan: [60, 190, 255], pink: [220, 90, 255] };
+
+const ZP = {
+  1: { grass: ['#4a8a34', '#58993c', '#68a845', '#7fbc4c'], road: ['#cdb07a', '#a8885a'], clump: 0.16, flower: 0.07, pebble: 0.07, flowers: [[255, 255, 255], [255, 220, 80], [255, 140, 170], [190, 160, 255]] },
+  2: { grass: ['#c9d6e6', '#d6e1ee', '#e3ebf5', '#f2f6fb'], road: ['#a8a2a4', '#8f8a8c'], clump: 0.05, flower: 0, pebble: 0.10, sparkle: 0.04 },
+  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#5c5268', '#4a4058'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
+};
+for (const z of [1, 2, 3]) { ZP[z].G = ZP[z].grass.map(hx); ZP[z].RD = ZP[z].road.map(hx); }
+
+// ---- colours: small ground details only change lightness / saturation of the ground colour (no dark pixels) ----
+const toHSL = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; };
+const fromHSL = ([h, s, l]) => { const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
+const shift = (C, dl, ds, to, tw) => { let [h, s, l] = toHSL(C); l = Math.min(0.96, l * (1 + dl)); s = Math.max(0, Math.min(1, s * (1 + ds))); let o = fromHSL([h, s, l]); if (to) o = lerp3(o, to, tw); return o; };
+
+// ---- roads of one tile (roads = [N, E, S, W], already rotated) ----
+function roadDist(roads, x, y, gx, gy) {
+  let d = 1e9;
+  const n = roads.reduce((a, b) => a + b, 0);
+  if (n) d = Math.hypot(x - 64, y - 64) - (n === 1 ? 3 : 0);
+  if (roads[0] && y <= 64) d = Math.min(d, Math.abs(x - 64 - 2.5 * Math.sin(gy / 14) * Math.sin(Math.PI * y / 64)));
+  if (roads[2] && y >= 64) d = Math.min(d, Math.abs(x - 64 - 2.5 * Math.sin(gy / 14) * Math.sin(Math.PI * (128 - y) / 64)));
+  if (roads[3] && x <= 64) d = Math.min(d, Math.abs(y - 64 - 2.5 * Math.sin(gx / 14) * Math.sin(Math.PI * x / 64)));
+  if (roads[1] && x >= 64) d = Math.min(d, Math.abs(y - 64 - 2.5 * Math.sin(gx / 14) * Math.sin(Math.PI * (128 - x) / 64)));
+  return d;
+}
+const roadAt = (roads, x, y) => roadDist(roads, x, y, 0, 0);
+
+// ---- ground of one tile (drawn once) ----
+function bakeGround(r, c, cell) {
+  const z = cell.zone || 1, st = ZP[z], G = st.G, RD = st.RD, roads = cell.roads;
+  const W = T * GK, cv = document.createElement('canvas');
+  cv.width = W; cv.height = W;
+  const g = cv.getContext('2d'), id = g.createImageData(W, W), D = id.data;
+  const ox = c * T, oy = r * T, boss = cell.special === 'boss';
+  for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
+    const x = px / GK, y = py / GK, X = Math.floor(x + ox), Y = Math.floor(y + oy), gx = x + ox, gy = y + oy;
+    const n = fbm(gx / 40, gy / 40, 3 + z);
+    let C = lerp3(G[0], G[3], n * 1.2 - 0.1);
+    C = lerp3(C, G[1], Math.max(0, fbm(gx / 14, gy / 14, 8 + z) - 0.5));
+    const cx8 = X >> 3, cy8 = Y >> 3;
+    if (H3(cx8, cy8, 61 + z) < st.clump) { // grass in clumps, each clump leans its own way
+      const bx = cx8 * 8 + 2 + Math.floor(H3(cx8, cy8, 62) * 4), by = cy8 * 8 + 5 + Math.floor(H3(cx8, cy8, 63) * 3), nb = 3 + Math.floor(H3(cx8, cy8, 64) * 3);
+      const B = [[0, 0, 4], [-1, -0.6, 3], [1, 0.6, 3], [-1, -1, 2], [1, 1, 2]], lean = (H3(cx8, cy8, 66) - 0.5) * 1.1;
+      for (let j = 0; j < nb; j++) { const [o, sl0, h0] = B[j], hh = h0 + Math.floor(H3(cx8, cy8, 70 + j) * 2), t = by - Y; if (t >= 0 && t < hh && X === bx + o + Math.round((sl0 + lean) * t)) { C = z === 2 ? shift(C, 0, 0.9, [150, 170, 120], 0.35) : shift(C, t >= hh - 1 ? 0.3 : 0.16, 0.08); break; } }
+    }
+    const fx = X >> 2, fy = Y >> 2;
+    if (st.flower && H3(fx, fy, 31 + z) < st.flower) {
+      const fcx = fx * 4 + 1 + Math.floor(H3(fx, fy, 35) * 2), fcy = fy * 4 + 1 + Math.floor(H3(fx, fy, 36) * 2), dd = Math.abs(X - fcx) + Math.abs(Y - fcy);
+      const F = st.flowers[Math.floor(H3(fx, fy, 34) * st.flowers.length)];
+      if (dd === 0) C = shift(C, 0.3, 0.2, z === 3 ? F : [255, 230, 120], 0.3); else if (dd === 1 && z === 1) C = shift(C, 0.3, -0.2, F, 0.3);
+    }
+    if (st.sparkle && H3(X, Y, 77) < st.sparkle * 0.3) C = shift(C, 0.06, 0.3, [220, 235, 255], 0.3);
+    if (H3(cx8, cy8, 51 + z) < st.pebble) {
+      const pcx = cx8 * 8 + 3, pcy = cy8 * 8 + 3, rr = z === 2 ? 1.3 : 1, dd = Math.hypot((X - pcx) / rr, (Y - pcy) * 1.3 / rr);
+      if (z === 2) { if (dd < 1.7) C = shift(C, -0.22, -0.3, [150, 150, 165], 0.3); } else if (dd < 0.9) C = shift(C, 0.3, -0.45); else if (dd < 1.7) C = shift(C, 0.18, -0.35);
+    }
+    const d = roadDist(roads, x, y, gx, gy);
+    if (d < 13) {
+      let R0 = lerp3(RD[0], RD[1], fbm(gx / 7, gy / 7, 4));
+      if (H3(X, Y, 41) < 0.06) R0 = shift(R0, 0.12, -0.3);
+      if (z === 2 && fbm(gx / 9, gy / 9, 44) > 0.62) R0 = lerp3(R0, G[2], 0.5);
+      C = d < 10 ? R0 : lerp3(R0, C, (d - 10) / 3);
+    }
+    if (boss) C = C.map((v) => v * 0.8);
+    const i = (py * W + px) * 4;
+    D[i] = C[0]; D[i + 1] = C[1]; D[i + 2] = C[2]; D[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  return cv;
+}
+
+// ---- object types: each key ("oak:3:85") makes one sprite, drawn once and reused ----
+const AMB3 = 0.24;
+const BUILD = {
+  oak: (s, sz) => (a) => V.oak(a, 0, 0, +s, sz / 100),
+  fruit: (s, f) => (a) => V.fruitTree(a, 0, 0, +s, f === 'o' ? V.RAMP.amber : V.RAMP.flowerR),
+  bush: (s, fl) => (a) => V.bush(a, 0, 0, +s, 0.9, fl === '1' ? V.RAMP.flowerR : fl === '2' ? V.RAMP.flowerY : null),
+  rock: (s, R, snow) => (a) => V.rock(a, 0, 0, +s, +R, V.RAMP.stone, snow === '1'),
+  crock: (s, R) => (a) => V.rock(a, 0, 0, +s, +R, V.RAMP.rockc, false, 1.1),
+  coal: (s) => (a) => { for (let i = 0; i < 5; i++) V.rock(a, (H3(i, 1, +s) - 0.5) * 10, (H3(i, 2, +s) - 0.5) * 6, i + 40, 2 + H3(i, 3, +s) * 2, V.RAMP.coal); },
+  pine: (s, sz) => (a) => V.pine(a, 0, 0, +s, sz / 100, true),
+  cry: (s, col, sz) => (a) => V.crystalCluster(a, 0, 0, +s, sz / 100, V.RAMP[col], GC[col]),
+  bigcry: (s, col) => (a) => V.bigCrystal(a, 0, 0, +s, V.RAMP[col], GC[col]),
+  shroom: (s) => (a) => { const n = 3 + (+s % 2); for (let i = 0; i < n; i++) { const c = H3(i, +s, 3) < 0.6 ? 'teal' : 'amber'; V.mushroom(a, (H3(i, +s, 1) - 0.5) * 16, (H3(i, +s, 2) - 0.5) * 12, i * 7 + +s, 6 + H3(i, +s, 4) * 8, V.RAMP[c], c === 'teal' ? [60, 240, 200] : [255, 160, 60]); } },
+  house: (s, snow) => (a) => V.house(a, 0, 0, { w: 40, d: 30, h: 22, roof: 20, s: +s, logs: snow === '1', snowRoof: snow === '1', shutters: snow !== '1' }),
+  hut: (s, snow) => (a) => V.hut(a, 0, 0, +s, snow === '1'),
+  old: (s, snow) => (a) => V.oldHouse(a, 0, 0, +s, snow === '1'),
+  well: () => (a) => V.well(a, 0, 0),
+  barrel: () => (a) => V.barrel(a, 0, 0),
+  barrels: (s) => (a) => { V.barrel(a, -4, 0); V.barrel(a, 5, 2); if (+s % 2) V.crate(a, 0, -8, 0, 8); },
+  crate: (s) => (a) => { V.crate(a, 0, 0, 0, 9); if (+s % 2) V.crate(a, 9, 3, 0, 7); },
+  hay: (s) => (a) => V.haystack(a, 0, 0, +s),
+  wheat: (s) => (a) => V.wheatField(a, -17, -13, 34, 26, +s),
+  wagon: (s) => (a) => V.wagon(a, 0, 0, +s),
+  logs: (s, snow) => (a) => V.logPile(a, 0, 0, +s, snow === '1'),
+  stump: (s) => (a) => V.stump(a, 0, 0, +s),
+  sign: () => (a) => V.signpost(a, 0, 0),
+  tent: (s) => (a) => V.tent(a, 0, 0, +s),
+  bones: (s) => (a) => V.bones(a, 0, 0, +s),
+  cart: (s) => (a) => V.cart(a, 0, 0, +s),
+  post: (ax) => (a) => V.minePost(a, 0, 0, ax === '1'),
+  lantern: () => (a) => V.lantern(a, 0, 0, 24),
+  tower: () => (a) => V.tower(a, 0, 0, { w: 24, h: 54 }),
+  wall: (L, ax) => (a) => (ax === '1' ? V.stoneWall(a, 0, 0, 0, +L) : V.stoneWall(a, 0, 0, +L, 0)),
+  fence: (L, ax) => (a) => (ax === '1' ? V.fenceLine(a, 0, 0, 0, +L) : V.fenceLine(a, 0, 0, +L, 0)),
+  bfence: (L, ax, s) => (a) => (ax === '1' ? V.brokenFence(a, 0, 0, 0, +L, +s) : V.brokenFence(a, 0, 0, +L, 0, +s)),
+};
+const DARK = new Set(['crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones']);
+
+const ST = {
+  on: false, cam: 'iso', sun: true,
+  tiles: new Map(), // key -> { theme, ground, shadowCv, glowCv, objs, sig, ver }
+  sprites: new Map(), // `${key}|${view}` -> baked sprite (or null while waiting)
+  queue: [], // sprites / grounds waiting to be drawn
+  cells: new Map(), cellEls: new Map(), // key -> cell position inside the board (layout px) / its element
+  tokens: [], coins: new Map(), imgs: new Map(),
+  S: null, board: null, cv: null, raf: 0, last: '', dirty: true,
+};
+
+function spriteKeyView(key, view) { return `${key}|${view}`; }
+function getSprite(key, view) {
+  const k = spriteKeyView(key, view);
+  if (ST.sprites.has(k)) return ST.sprites.get(k);
+  ST.sprites.set(k, undefined);
+  ST.queue.push({ type: 'sprite', key, view });
+  return undefined;
+}
+function bakeOne(job) {
+  if (job.type === 'sprite') {
+    const [kind, ...args] = job.key.split(':');
+    const fn = BUILD[kind](...args);
+    const sp = V.bakeSprite(fn, { P: job.view === 'iso' ? P_ISO : 1, amb: DARK.has(kind) ? AMB3 : 0.32 });
+    if (sp && sp.shadow) { // colour the shadow once: soft dark blue
+      const g = sp.shadow.cv.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(28, 34, 70, .42)'; g.fillRect(0, 0, sp.shadow.cv.width, sp.shadow.cv.height);
+    }
+    ST.sprites.set(spriteKeyView(job.key, job.view), sp);
+    // the tiles that use it need their shadows / glows drawn again
+    for (const t of ST.tiles.values()) if (t.objs && t.objs.some((o) => o.key === job.key)) { t.fxDirty = true; t.comp = {}; }
+  } else if (job.type === 'ground') {
+    const t = ST.tiles.get(job.k);
+    if (t && !t.ground) { t.ground = bakeGround(job.r, job.c, job.cell); t.fxDirty = true; }
+  }
+  ST.dirty = true;
+}
+
+// ---- themes: what kind of place a tile is. A new tile often copies a neighbour, so places grow together ----
+const THEMES = {
+  1: [['forest', 30], ['meadow', 26], ['farm', 15], ['yard', 18], ['ruin', 11]],
+  2: [['pines', 45], ['rocks', 25], ['cabin', 20], ['camp', 10]],
+  3: [['crystals', 40], ['shrooms', 25], ['mine', 25], ['rubble', 10]],
+};
+const FIELD = new Set(['forest', 'pines', 'crystals', 'shrooms']); // objects spread over a density field
+const GROUP = new Set(['farm', 'yard', 'cabin', 'mine']); // share one fence / yard
+const parseK = (k) => k.split(',').map(Number);
+const DIR4 = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S W
+
+function themeFor(k, cell) {
+  if (cell.special === 'heal') return 'castle';
+  if (cell.special === 'chest') return 'treasure';
+  if (cell.special === 'boss') return 'lair';
+  const [r, c] = parseK(k), z = cell.zone || 1;
+  const near = [];
+  for (const [dr, dc] of DIR4) { const t = ST.tiles.get(`${r + dr},${c + dc}`); if (t && t.zone === z && (FIELD.has(t.theme) || GROUP.has(t.theme))) near.push(t.theme); }
+  if (near.length && H3(r, c, 901) < 0.4) return near[Math.floor(H3(r, c, 902) * near.length)];
+  const list = THEMES[z], tot = list.reduce((a, e) => a + e[1], 0);
+  let x = H3(r, c, 903) * tot;
+  for (const [name, w] of list) { x -= w; if (x <= 0) return name; }
+  return list[0][0];
+}
+
+// ---- layout: where the objects of one tile stand (cheap, no drawing) ----
+const CORNERS = [[30, 30], [98, 30], [30, 98], [98, 98]];
+function layoutTile(k, t) {
+  const [r, c] = parseK(k), cell = t.cell, roads = cell.roads, z = t.zone, th = t.theme, snow = z === 2 ? '1' : '0';
+  const objs = [];
+  const room = (x, y, rad) => roadAt(roads, x, y) > 12 + rad && objs.every((o) => Math.hypot(o.x - x, o.y - y) > o.rad + rad);
+  const add = (key, x, y, rad, sy = y) => { objs.push({ key, x, y, rad, sy }); };
+  const h = (i, j = 0) => H3(r * 17 + i, c * 13 + j, 77);
+  if (FIELD.has(th)) {
+    // density from this tile and same-theme neighbours: borders between them fill up, so the tiles join
+    const same = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const o = ST.tiles.get(`${r + dr},${c + dc}`); if (o && o.theme === th) same.push([(c + dc) * T + 64, (r + dr) * T + 64]); }
+    const step = th === 'forest' ? 21 : th === 'pines' ? 23 : 25;
+    for (let gy = 0; gy * step < T; gy++) for (let gx = 0; gx * step < T; gx++) {
+      const GX = Math.floor((c * T) / step) + gx, GY = Math.floor((r * T) / step) + gy;
+      const x = gx * step + 8 + (H3(GX, GY, 11) - 0.5) * 12, y = gy * step + 8 + (H3(GX, GY, 12) - 0.5) * 12;
+      if (x < 3 || y < 3 || x > T - 3 || y > T - 3) continue;
+      let D = 0;
+      for (const [cx, cy] of same) D += Math.max(0, 1 - Math.hypot(c * T + x - cx, r * T + y - cy) / 112);
+      if (D < 0.55 || H3(GX, GY, 13) > 0.12 + D * 0.42) continue;
+      const s = Math.floor(H3(GX, GY, 14) * 6);
+      if (th === 'forest') {
+        const sz = D > 1.15 ? 100 : D > 0.8 ? 85 : 70;
+        if (room(x, y, 9)) add(H3(GX, GY, 15) < 0.82 ? `oak:${s}:${sz}` : `bush:${s}:0`, x, y, 9);
+      } else if (th === 'pines') {
+        const sz = D > 1.15 ? 72 : D > 0.8 ? 60 : 48;
+        if (room(x, y, 8)) add(H3(GX, GY, 15) < 0.85 ? `pine:${s}:${sz}` : `rock:${s}:7:1`, x, y, 8);
+      } else if (th === 'crystals') {
+        const col = H3(GX, GY, 16) < 0.6 ? 'cyan' : 'pink';
+        if (D > 1.2 && room(x, y, 12)) add(`bigcry:${s % 3}:${col}`, x, y, 12);
+        else if (room(x, y, 9)) add(`cry:${s}:${col}:${D > 0.85 ? 100 : 75}`, x, y, 9);
+      } else if (room(x, y, 9)) add(H3(GX, GY, 15) < 0.75 ? `shroom:${s}` : `crock:${s}:8`, x, y, 9);
+    }
+  }
+  const corners = [0, 1, 2, 3].sort((a, b) => h(a) - h(b)).map((i) => CORNERS[i]);
+  const put = (key, rad, ci, dx = 0, dy = 0) => { const [x, y] = corners[ci % 4]; const X = x + dx, Y = y + dy; if (room(X, Y, rad)) add(key, X, Y, rad); };
+  const s6 = Math.floor(h(9) * 6);
+  if (th === 'meadow') {
+    put(`bush:${s6}:1`, 8, 0); put(`bush:${(s6 + 1) % 6}:2`, 8, 1, -6, 4); put(`rock:${s6}:6:0`, 6, 2); put(`stump:${s6}`, 4, 3, 6, -4);
+    if (h(5) < 0.5) put(`oak:${s6}:70`, 9, 3, -8, 6); else put(`bush:${s6}:0`, 8, 3, -8, 8);
+  } else if (th === 'farm') {
+    put(`wheat:${s6}`, 18, 0); put(`wheat:${(s6 + 2) % 6}`, 18, 1); put(`hay:${s6}`, 9, 2); put(`crate:${s6}`, 6, 3, -4, 0);
+  } else if (th === 'yard') {
+    const main = ['house', 'hut', 'old'][Math.floor(h(4) * 3)];
+    put(`${main}:${s6}:0`, 21, 0); put(`fruit:${s6}:${h(6) < 0.5 ? 'r' : 'o'}`, 10, 1, -4, 0); put(`fruit:${(s6 + 3) % 6}:r`, 10, 1, 10, 10);
+    put(h(7) < 0.5 ? 'well' : `barrels:${s6}`, 8, 2); put(`hay:${s6}`, 8, 3);
+  } else if (th === 'ruin') {
+    put(`wagon:${s6}`, 16, 0); put(`crate:${s6}`, 6, 1); put(`rock:${s6}:7:0`, 6, 2); put(`bush:${s6}:0`, 8, 3);
+    put(`bfence:44:0:${s6}`, 3, 1, -20, 14);
+  } else if (th === 'rocks') {
+    put(`rock:${s6}:13:1`, 13, 0); put(`rock:${(s6 + 1) % 6}:8:1`, 8, 1); put(`rock:${(s6 + 2) % 6}:6:1`, 6, 2); put(`pine:${s6}:55`, 8, 3);
+  } else if (th === 'cabin') {
+    put(`${h(4) < 0.6 ? 'house' : 'hut'}:${s6}:1`, 21, 0); put(`logs:${s6}:1`, 10, 1); put(`barrel`, 5, 2); put(`pine:${s6}:50`, 8, 3);
+  } else if (th === 'camp') {
+    put(`tent:${s6}`, 12, 0); put(`logs:${s6}:1`, 10, 1); put(`wagon:${s6}`, 16, 2); put(`rock:${s6}:7:1`, 7, 3);
+  } else if (th === 'mine') {
+    put(`cart:${s6}`, 13, 0); put(`coal:${s6}`, 8, 1); put(`lantern`, 4, 2); put(`crate:${s6}`, 6, 3); put(`barrels:${s6}`, 7, 1, 12, 8);
+  } else if (th === 'rubble') {
+    put(`crock:${s6}:12`, 12, 0); put(`crock:${(s6 + 1) % 6}:7`, 7, 1); put(`bones:${s6}`, 8, 2); put(`cry:${s6}:pink:60`, 8, 3);
+  } else if (th === 'castle') {
+    put('tower', 13, 0); put(`house:${s6}:${snow}`, 21, 1); put('well', 8, 2); put(`barrels:${s6}`, 7, 3);
+  } else if (th === 'treasure') {
+    put(`crock:${s6}:13`, 13, 0); put(`barrels:${s6}`, 8, 1); put(`crate:${s6}`, 6, 2); put('lantern', 4, 3);
+  } else if (th === 'lair') {
+    put(`bigcry:${s6 % 3}:pink`, 12, 0); put(`crock:${s6}:13`, 13, 1); put(`bones:${s6}`, 8, 2); put(`bigcry:${(s6 + 1) % 3}:cyan`, 12, 3);
+  }
+  // shared fence around yards / farms / cabins / mines (no fence where the neighbour is the same place, a gap at roads)
+  if (GROUP.has(th) && th !== 'mine') {
+    const kind = th === 'cabin' ? 'fence' : 'fence';
+    const edges = [[0, 5, 5, 123, 5], [1, 123, 5, 123, 123], [2, 5, 123, 123, 123], [3, 5, 5, 5, 123]];
+    for (const [d, x0, y0, x1, y1] of edges) {
+      const [dr, dc] = DIR4[d], nb = ST.tiles.get(`${r + dr},${c + dc}`);
+      if (nb && nb.theme === th) continue;
+      const vert = x0 === x1;
+      const parts = roads[d] ? [[0, 44], [84, 118]] : [[0, 118]];
+      for (const [u0, u1] of parts) {
+        const L = u1 - u0;
+        if (vert) add(`${kind}:${L}:1`, x0, y0 + u0, 2, y0 + u1); else add(`${kind}:${L}:0`, x0 + u0, y0, 2, y0);
+      }
+    }
+  }
+  return objs;
+}
+
+function tileSig(k, t) {
+  const [r, c] = parseK(k);
+  let s = t.theme;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const o = ST.tiles.get(`${r + dr},${c + dc}`); s += o ? o.theme[0] + o.theme.length : '.'; }
+  return s;
+}
+
+// ground + glows (+ shadows) of one tile, made into two pictures (sun on / off) that the cell shows as an <img>.
+// Pictures are much cheaper for the browser than hundreds of canvases on a tilted board.
+function tileReady(t, view) { return t.objs && t.objs.every((o) => ST.sprites.get(spriteKeyView(o.key, view)) !== undefined); }
+function drawTileFx(t) {
+  if (!t.ground || !tileReady(t, 'iso')) return;
+  t.fxDirty = false;
+  const W = T * GK, cv = document.createElement('canvas'); cv.width = W; cv.height = W;
+  const g = cv.getContext('2d');
+  g.drawImage(t.ground, 0, 0);
+  g.globalCompositeOperation = 'lighter';
+  for (const o of t.objs) {
+    const sp = ST.sprites.get(spriteKeyView(o.key, 'iso'));
+    if (!sp) continue;
+    for (const [gx, gy, , gr, col, gs] of sp.glows) {
+      const cx = (o.x + gx) * GK, cy = (o.y + gy) * GK, rad = gr * 0.9 * GK;
+      const grd = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      grd.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.45 * gs})`); grd.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+      g.fillStyle = grd; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
+  const ver = (t.fxVer = (t.fxVer || 0) + 1);
+  const done = (key) => (blob) => {
+    if (!blob || t.fxVer !== ver) return;
+    if (t[key]) URL.revokeObjectURL(t[key]);
+    t[key] = URL.createObjectURL(blob);
+    setCellImg(t);
+  };
+  cv.toBlob(done('urlNs'));
+  for (const o of t.objs) {
+    const sp = ST.sprites.get(spriteKeyView(o.key, 'iso'));
+    if (sp && sp.shadow) g.drawImage(sp.shadow.cv, (o.x + sp.shadow.x) * GK, (o.y + sp.shadow.y) * GK, sp.shadow.cv.width * GK, sp.shadow.cv.height * GK);
+  }
+  cv.toBlob(done('url'));
+}
+function setCellImg(t) {
+  const el = t.k && ST.cellEls.get(t.k);
+  if (!el) return;
+  const url = ST.sun ? t.url || t.urlNs : t.urlNs || t.url;
+  if (!url) return;
+  const im = el.querySelector('img.tile:not(.ghost)');
+  if (im && im.getAttribute('src') !== url) { im.src = url; im.style.transform = 'none'; im.classList.add('dg'); }
+}
+
+// all objects of one tile in one picture (per camera), so the layer above the map draws ~1 picture per tile
+function tileComp(t, view) {
+  t.comp = t.comp || {};
+  if (t.comp[view]) return t.comp[view];
+  if (!tileReady(t, view)) return null;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const list = t.objs.map((o) => ({ o, sp: ST.sprites.get(spriteKeyView(o.key, view)) })).filter((e) => e.sp);
+  const P = view === 'iso' ? P_ISO : 1;
+  for (const { o, sp } of list) { const X = o.x - sp.ox, Y = o.y * P - sp.oy; x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X + sp.cv.width); y1 = Math.max(y1, Y + sp.cv.height); }
+  if (!list.length) { t.comp[view] = { empty: true }; return t.comp[view]; }
+  x0 = Math.floor(x0); y0 = Math.floor(y0);
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(x1 - x0) + 1; cv.height = Math.ceil(y1 - y0) + 1;
+  const g = cv.getContext('2d');
+  list.sort((a, b) => a.o.sy - b.o.sy);
+  for (const { o, sp } of list) g.drawImage(sp.cv, Math.round(o.x - sp.ox - x0), Math.round(o.y * P - sp.oy - y0));
+  t.comp[view] = { cv, x0, y0 };
+  return t.comp[view];
+}
+
+// ---- coins (hero, monsters, chest, altar) ----
+function img(src) {
+  if (!ST.imgs.has(src)) { const i = new Image(); i.onload = () => { ST.coins.clear(); ST.dirty = true; }; i.src = src; ST.imgs.set(src, i); }
+  return ST.imgs.get(src);
+}
+function coinCanvas(tk) {
+  const key = `${tk.kind}|${tk.src}|${tk.color}`;
+  if (ST.coins.has(key)) return ST.coins.get(key);
+  const S = 96, cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const g = cv.getContext('2d'), col = tk.color || '#d9a441';
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.fill();
+  g.fillStyle = col; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 3.5, 5.1); g.arc(S / 2, S / 2, S / 2 - 8, 5.1, 3.5, true); g.fill();
+  g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 11, 0, 7); g.clip();
+  g.fillStyle = tk.kind === 'chest' ? '#46301e' : tk.kind === 'heal' ? '#24502e' : '#2b2118'; g.fillRect(0, 0, S, S);
+  const im = tk.src ? img(tk.src) : null;
+  if (im && im.complete && im.naturalWidth) {
+    const w = im.naturalWidth, hgt = im.naturalHeight;
+    if (tk.kind === 'hero') { const [cx, cy, sz] = tk.crop, side = sz * w; g.drawImage(im, cx * w - side / 2, cy * hgt - side / 2, side, side, 11, 11, S - 22, S - 22); }
+    else if (tk.kind === 'foe') { const side = Math.min(w, hgt); g.drawImage(im, (w - side) / 2, hgt * 0.04, side, side, 11, 11, S - 22, S - 22); }
+    else g.drawImage(im, 16, 16, S - 32, S - 32);
+  } else if (tk.kind === 'heal') {
+    g.fillStyle = '#4cc066'; g.beginPath(); g.moveTo(48, 76); g.bezierCurveTo(14, 54, 18, 24, 36, 24); g.bezierCurveTo(44, 24, 48, 32, 48, 34); g.bezierCurveTo(48, 32, 52, 24, 60, 24); g.bezierCurveTo(78, 24, 82, 54, 48, 76); g.fill();
+    g.fillStyle = '#fff'; g.fillRect(43, 34, 10, 26); g.fillRect(35, 42, 26, 10);
+  } else if (tk.kind === 'trophy') { g.font = '48px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🏆', 48, 52); }
+  g.restore();
+  if (im && !(im.complete && im.naturalWidth) && tk.kind !== 'heal') return cv; // not cached until the picture loads
+  ST.coins.set(key, cv);
+  return cv;
+}
+
+// ---- drawing the objects canvas above the map ----
+function ensureUI(wrap) {
+  if (!ST.cv) {
+    ST.cv = document.createElement('canvas'); ST.cv.id = 'demo-layer';
+    const cam = document.createElement('button'); cam.id = 'demo-cam'; cam.type = 'button';
+    cam.onclick = (e) => { e.stopPropagation(); ST.cam = ST.cam === 'iso' ? 'top' : 'iso'; if (ST.S) ST.S.demoCam = ST.cam; ST.rerender && ST.rerender(); };
+    const sun = document.createElement('button'); sun.id = 'demo-sun'; sun.type = 'button'; sun.title = 'Sun on / off (shadows)';
+    sun.onclick = (e) => { e.stopPropagation(); ST.sun = !ST.sun; paintButtons(); for (const t of ST.tiles.values()) setCellImg(t); };
+    wrap.append(ST.cv, cam, sun);
+  }
+  if (!ST.cv.isConnected) wrap.append(ST.cv, $id('demo-cam'), $id('demo-sun'));
+  paintButtons();
+}
+const $id = (id) => document.getElementById(id);
+const SUN_SVG = (off) => `<svg viewBox="0 0 32 32" width="26" height="26"><g stroke="${off ? '#9a9488' : '#e8a020'}" stroke-width="2.4" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * Math.PI / 4; return `<line x1="${16 + Math.cos(a) * 9}" y1="${16 + Math.sin(a) * 9}" x2="${16 + Math.cos(a) * 13.5}" y2="${16 + Math.sin(a) * 13.5}"/>`; }).join('')}</g><circle cx="16" cy="16" r="6" fill="${off ? '#c8c2b4' : '#ffc83a'}"/>${off ? '<line x1="6" y1="26" x2="26" y2="6" stroke="#c03030" stroke-width="3" stroke-linecap="round"/>' : ''}</svg>`;
+function paintButtons() {
+  const cam = $id('demo-cam'), sun = $id('demo-sun');
+  if (!cam) return;
+  cam.textContent = ST.cam === 'iso' ? '⬛ Top view' : '📐 45° view';
+  sun.innerHTML = SUN_SVG(!ST.sun);
+  sun.classList.toggle('off', !ST.sun);
+  const wrap = $id('board-wrap');
+  wrap.classList.toggle('demo-nosun', !ST.sun);
+}
+
+const PROF = { frame: [], draw: 0 };
+export function prof() { const f = PROF.frame.slice(-30); return { avgFrame: f.reduce((a, b) => a + b, 0) / (f.length || 1), n: f.length }; }
+function frame() {
+  ST.raf = requestAnimationFrame(frame);
+  const pf0 = performance.now();
+  try { frame0(); } finally { const d = performance.now() - pf0; if (d > 0.5) PROF.frame.push(d); }
+}
+function frame0() {
+  if (!ST.on || !ST.board || !ST.cv) return;
+  // draw what is waiting (about 10 ms per frame, so the game never freezes)
+  const t0 = performance.now();
+  let did = false;
+  while (ST.queue.length && performance.now() - t0 < 10) { bakeOne(ST.queue.shift()); did = true; }
+  if (did || ST.fxPending) {
+    ST.fxPending = false;
+    for (const t of ST.tiles.values()) if (t.fxDirty) { drawTileFx(t); if (t.fxDirty) ST.fxPending = true; }
+  }
+  const b = ST.board, wrap = b.parentNode, wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
+  const now = performance.now();
+  const anim = now - (ST.lastBorn || 0) < 900;
+  const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}`;
+  if (!anim && !ST.dirty && sig === ST.last) return;
+  ST.last = sig; ST.dirty = false;
+  const cv = ST.cv, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(wr.width * dpr) || cv.height !== Math.round(wr.height * dpr)) { cv.width = Math.round(wr.width * dpr); cv.height = Math.round(wr.height * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, wr.width, wr.height);
+  const sx = br.width / b.offsetWidth, sy = br.height / b.offsetHeight;
+  const view = ST.cam === 'iso' ? 'iso' : 'top';
+  const items = [];
+  for (const [k, t] of ST.tiles) {
+    const pos = ST.cells.get(k);
+    if (!pos || !t.objs) continue;
+    const X = br.left - wr.left + (b.clientLeft + pos.x) * sx, Y = br.top - wr.top + (b.clientTop + pos.y) * sy;
+    const ps = (pos.w * sx) / T, pv = (pos.w * sy) / T;
+    if (X > wr.width + 200 || Y > wr.height + 300 || X + pos.w * sx < -200 || Y + pos.w * sy < -100) continue;
+    if (now - (t.lastBorn || 0) > 850) {
+      const cp = tileComp(t, view);
+      if (cp && !cp.empty) { items.push({ d: pos.r * T + 64, comp: cp, x: X, y: Y, ps }); continue; }
+      if (cp) continue;
+    }
+    for (const o of t.objs) {
+      const sp = getSprite(o.key, view);
+      if (!sp) continue;
+      items.push({ d: pos.r * T + o.sy, sp, x: X + o.x * ps, y: Y + o.y * pv, ps, born: o.born || 0 });
+    }
+  }
+  // coins
+  const byK = new Map();
+  for (const tk of ST.tokens) { if (!byK.has(tk.k)) byK.set(tk.k, []); byK.get(tk.k).push(tk); }
+  for (const [k, list] of byK) {
+    const pos = ST.cells.get(k);
+    if (!pos) continue;
+    const X = br.left - wr.left + (b.clientLeft + pos.x) * sx, Y = br.top - wr.top + (b.clientTop + pos.y) * sy;
+    const ps = (pos.w * sx) / T, pv = (pos.w * sy) / T;
+    const heroes = list.filter((t) => t.kind === 'hero'), others = list.filter((t) => t.kind !== 'hero');
+    heroes.forEach((tk, i) => { const ox = 62 + (i - (heroes.length - 1) / 2) * 26; items.push({ d: pos.r * T + 78 + i * 0.1, coin: tk, x: X + ox * ps, y: Y + 78 * pv, ps }); });
+    others.forEach((tk, i) => { items.push({ d: pos.r * T + 56 + i * 0.1, coin: tk, x: X + (98 - i * 20) * ps, y: Y + (56 + i * 6) * pv, ps }); });
+  }
+  items.sort((a, b2) => a.d - b2.d);
+  for (const it of items) {
+    if (it.coin) {
+      const cvs = coinCanvas(it.coin), size = (it.coin.kind === 'hero' ? 44 : 38) * it.ps;
+      g.imageSmoothingEnabled = true;
+      if (view === 'iso') {
+        g.fillStyle = 'rgba(20,30,20,.35)'; g.beginPath(); g.ellipse(it.x, it.y, size * 0.42, size * 0.13, 0, 0, 7); g.fill();
+        g.globalAlpha = 0.9; g.filter = 'brightness(0.5)'; g.drawImage(cvs, it.x - size / 2 + size * 0.07, it.y - size - size * 0.02, size, size); g.filter = 'none'; g.globalAlpha = 1;
+        g.drawImage(cvs, it.x - size / 2, it.y - size - size * 0.06, size, size);
+        if (it.coin.cur) { g.strokeStyle = '#fff4d0'; g.lineWidth = Math.max(1.5, size * 0.04); g.beginPath(); g.arc(it.x, it.y - size / 2 - size * 0.06, size / 2 + 1, 0, 7); g.stroke(); }
+      } else {
+        g.drawImage(cvs, it.x - size / 2, it.y - size / 2 - 10 * it.ps, size, size);
+        if (it.coin.cur) { g.strokeStyle = '#fff4d0'; g.lineWidth = Math.max(1.5, size * 0.04); g.beginPath(); g.arc(it.x, it.y - 10 * it.ps, size / 2 + 1, 0, 7); g.stroke(); }
+      }
+      continue;
+    }
+    if (it.comp) {
+      g.imageSmoothingEnabled = it.ps < 1;
+      g.drawImage(it.comp.cv, Math.round(it.x + it.comp.x0 * it.ps), Math.round(it.y + it.comp.y0 * it.ps), it.comp.cv.width * it.ps, it.comp.cv.height * it.ps);
+      continue;
+    }
+    const { sp, ps } = it;
+    const age = now - it.born;
+    let k = 1;
+    if (age < 800) { const t = age / 800; k = t < 0.6 ? (t / 0.6) * 1.12 : 1.12 - (t - 0.6) / 0.4 * 0.12; }
+    if (k <= 0.01) continue;
+    g.imageSmoothingEnabled = ps < 1;
+    const w = sp.cv.width * ps, h = sp.cv.height * ps;
+    // pop: grows from the ground up (only the height is scaled)
+    const top = it.y - sp.oy * ps * k;
+    g.drawImage(sp.cv, Math.round(it.x - sp.ox * ps), top, w, h * k);
+  }
+}
+
+// ---- called by game.js after every board render (Demo Test map only) ----
+export function decorate(b, S, tokens, rerender) {
+  ST.on = true; ST.S = S; ST.board = b; ST.tokens = tokens || []; ST.rerender = rerender;
+  if (S.demoCam) ST.cam = S.demoCam; else S.demoCam = ST.cam;
+  if (ST.game !== S) { ST.game = S; ST.tiles.clear(); ST.ver = 0; }
+  const wrap = b.parentNode;
+  wrap.classList.add('demo');
+  b.classList.add('demo');
+  ensureUI(wrap);
+  // tilt around the point that is in the middle of the screen, so what you look at stays in the middle
+  if (ST.cam === 'iso') {
+    const pan = S.view === 'zoom' && S.pan ? S.pan : { x: 0, y: 0 };
+    b.style.transform = `${b.style.transform || ''} rotateX(${ISO_DEG}deg)`.trim();
+    b.style.transformOrigin = `calc(50% - ${pan.x}px) calc(50% - ${pan.y}px)`;
+  } else b.style.transformOrigin = '';
+  b.classList.toggle('demo-iso', ST.cam === 'iso');
+  // new tiles: pick a theme, queue the ground; then lay out objects of every tile whose neighbours changed
+  const now = performance.now();
+  let changed = false;
+  for (const [k, cell] of S.board) {
+    if (!cell || cell.special === 'plaza' || ST.tiles.has(k)) continue;
+    const [r, c] = parseK(k);
+    const t = { k, cell, zone: cell.zone || 1, theme: null, objs: null, sig: '', born: now, first: true };
+    t.theme = themeFor(k, cell);
+    ST.tiles.set(k, t);
+    ST.queue.unshift({ type: 'ground', k, r, c, cell });
+    changed = true;
+  }
+  for (const [k, t] of ST.tiles) {
+    if (!S.board.has(k)) { ST.tiles.delete(k); changed = true; continue; }
+    const sig = tileSig(k, t);
+    if (sig === t.sig) continue;
+    const old = new Set((t.objs || []).map((o) => `${o.key}@${o.x.toFixed(1)},${o.y.toFixed(1)}`));
+    const oldBorn = new Map((t.objs || []).map((o) => [`${o.key}@${o.x.toFixed(1)},${o.y.toFixed(1)}`, o.born]));
+    t.objs = layoutTile(k, t);
+    for (const o of t.objs) { const id = `${o.key}@${o.x.toFixed(1)},${o.y.toFixed(1)}`; o.born = old.has(id) ? oldBorn.get(id) : (t.first ? now + Math.random() * 250 : now); }
+    t.lastBorn = Math.max(...t.objs.map((o) => o.born), 0); ST.lastBorn = Math.max(ST.lastBorn || 0, t.lastBorn);
+    t.first = false; t.sig = sig; t.fxDirty = true; t.comp = {}; changed = true;
+    for (const o of t.objs) { getSprite(o.key, 'iso'); if (ST.cam === 'top') getSprite(o.key, 'top'); }
+  }
+  if (changed) ST.ver = (ST.ver || 0) + 1;
+  // where each cell sits inside the board (layout pixels, before the 45° tilt)
+  ST.cells.clear(); ST.cellEls.clear();
+  const sz = S.curSz;
+  for (const el of b.querySelectorAll('.cell[data-k]')) {
+    const k = el.dataset.k;
+    const t = ST.tiles.get(k);
+    if (!t) continue;
+    const [r, c] = parseK(k);
+    ST.cells.set(k, { x: c * sz, y: r * sz, w: sz, r });
+    ST.cellEls.set(k, el);
+    setCellImg(t);
+  }
+  ST.dirty = true;
+  if (!ST.raf) ST.raf = requestAnimationFrame(frame);
+}
+
+// Any other map: hide the Demo Test layer and buttons.
+export function off() {
+  if (!ST.on) return;
+  ST.on = false;
+  const wrap = document.getElementById('board-wrap');
+  wrap.classList.remove('demo', 'demo-nosun');
+  for (const id of ['demo-layer', 'demo-cam', 'demo-sun']) { const e = $id(id); if (e) e.remove(); }
+  const b = document.getElementById('board');
+  if (b) b.classList.remove('demo', 'demo-iso');
+}
+
+// For tests: how much is cached and waiting.
+export function stats() { return { tiles: ST.tiles.size, sprites: ST.sprites.size, queue: ST.queue.length }; }

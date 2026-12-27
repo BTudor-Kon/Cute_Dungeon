@@ -1642,3 +1642,12 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 .steal-mine .pick.own.lock:hover { transform: none; }
 .steal-mine .pick.own:not(.lock) { cursor: pointer; }
 .drop-box.steal .st-hint { height: 20px; line-height: 20px; margin-top: 8px; font-size: 14px; color: #ffd36b; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 680px; }
+
+/* DEMO TEST (27 Dec 2026): Demo Test map, see src/demo/demo.js. Delete this block to remove it. */
+#demo-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#demo-cam, #demo-sun { position: absolute; left: 12px; z-index: 3; height: 40px; box-sizing: border-box; }
+#demo-cam { top: 156px; width: 132px; }
+#demo-sun { top: 202px; width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#board.demo .cell .hero-token, #board.demo .cell .badge { visibility: hidden; }
+#board.demo .cell img.tile.dg { image-rendering: pixelated; left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+#board.demo .cell { border-color: transparent; }
