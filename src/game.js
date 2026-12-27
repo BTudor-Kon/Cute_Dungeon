@@ -2737,7 +2737,7 @@ function adminClear() {
 function adminRender() {
   const box = $('admin-box');
   if (!box || box.classList.contains('hidden')) return;
-  const row = (id, ic, name, sub, on) => `<button class="ad-b${on ? ' on' : ''}" data-a="${id}"><span class="ad-ic">${ic}</span><span class="ad-t"><b>${name}</b><i>${sub}</i></span><span class="ad-on">${on ? 'ON' : ''}</span></button>`;
+  const row = (id, ic, name, sub, on) => `<div class="ad-b${on ? ' on' : ''}" role="button" tabindex="0" data-a="${id}"><span class="ad-ic">${ic}</span><span class="ad-t"><b>${name}</b><i>${sub}</i></span><span class="ad-on">${on ? 'ON' : ''}</span></div>`;
   box.innerHTML = `<div class="ad-h"><b>Admin / test</b><span>~ to close</span></div>
     ${row('tele', '🌀', 'Old tile Teleport', 'Click, then pick any of your tiles (free)', ADM.tele)}
     ${row('easy', '⚔️', 'Easy fights', 'Mana 0, only 7 spells of 20 dmg', ADM.easy)}
@@ -2745,7 +2745,7 @@ function adminRender() {
     ${row('luck', '🍀', 'Luck', 'Every chest gives a legendary card', ADM.luck)}
     ${row('place', '<span class="ad-tiles"><img src="assets/tiles/2.1.jpg"><svg viewBox="0 0 28 30" width="28" height="30"><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>', 'Free place', 'Any number of tiles, anywhere, still only on their zone', ADM.place)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
-    <button class="ad-b clear" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></button>`;
+    <div class="ad-b clear" role="button" tabindex="0" data-a="clear"><span class="ad-ic">🧹</span><span class="ad-t"><b>Clear</b><i>Turn everything above off</i></span><span class="ad-on"></span></div>`;
   box.querySelectorAll('.ad-b').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.a;

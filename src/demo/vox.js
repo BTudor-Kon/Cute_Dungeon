@@ -108,9 +108,10 @@ function crystalCluster(a,x,y,s,size,ramp,gc){const n=3+Math.round(H3(s,0,9)*3);
 function mushroom(a,x,y,s,h,ramp,gc){const r=3+h*0.35;for(let z=0;z<h;z+=0.6)for(let ang=0;ang<6.28;ang+=0.5){a.emit(x+Math.cos(ang)*1.6,y+Math.sin(ang)*1.6,z,RAMP.stem,a.lit([Math.cos(ang),Math.sin(ang),0])+0.2);}
  for(let u=-r;u<=r;u+=0.6)for(let v=-r;v<=r;v+=0.6){const d=Math.hypot(u,v)/r;if(d>1)continue;const z=h+Math.sqrt(1-d*d)*r*0.55;const n=norm([u/r,v/r,1]);const spot=H3(u/2|0,v/2|0,s,5)>0.82;a.emit(x+u,y+v,z,ramp,spot?0.95:a.lit(n)*0.55+0.25);a.emit(x+u,y+v,z-0.7,ramp,0.3);}
  a.glow(x,y,h,h*1.8+10,gc,0.55);}
-function fenceLine(a,x0,y0,x1,y1){const len=Math.hypot(x1-x0,y1-y0);const nx=(x1-x0)/len,ny=(y1-y0)/len;for(let u=0;u<=len;u+=0.6){const X=x0+nx*u,Y=y0+ny*u;const post=(u%22)<2.2;
- if(post)for(let z=0;z<17;z+=0.7){a.emit(X,Y,z,RAMP.wood,a.lit([-ny,nx,0])+0.1+(z>15.5?0.25:0));a.emit(X+ny*1.2,Y-nx*1.2,z,RAMP.wood,a.lit([ny,-nx,0]));}
- for(const z of [8,13])for(let t=0;t<1.4;t+=0.7)a.emit(X,Y,z+t,RAMP.wood,a.lit([0,0,1])*0.7+0.15-t*0.2);}}
+// a fence running up/down the map is seen from its narrow side, so it is built twice as thick (27 Dec)
+function fenceLine(a,x0,y0,x1,y1){const len=Math.hypot(x1-x0,y1-y0);const nx=(x1-x0)/len,ny=(y1-y0)/len;const th=Math.abs(ny)>0.7?3:0;for(let u=0;u<=len;u+=0.6){const X=x0+nx*u,Y=y0+ny*u;const post=(u%22)<2.2;
+ if(post)for(let z=0;z<17;z+=0.7){for(let w=0;w<=th;w+=1.5)a.emit(X+ny*w,Y-nx*w,z,RAMP.wood,a.lit([-ny,nx,0])+0.1+(z>15.5?0.25:0));a.emit(X+ny*(1.2+th),Y-nx*(1.2+th),z,RAMP.wood,a.lit([ny,-nx,0]));}
+ for(const z of [8,13])for(let t=0;t<1.4;t+=0.7)for(let w=0;w<=th;w+=1.5)a.emit(X+ny*w,Y-nx*w,z+t,RAMP.wood,a.lit([0,0,1])*0.7+0.15-t*0.2);}}
 function stoneWall(a,x0,y0,x1,y1,h=9){const len=Math.hypot(x1-x0,y1-y0);const nx=(x1-x0)/len,ny=(y1-y0)/len;for(let u=0;u<=len;u+=0.6)for(let z=0;z<h;z+=0.7)for(const side of [-1,1]){const X=x0+nx*u+ny*side*2.2,Y=y0+ny*u-nx*side*2.2;const m=((u+((z/3|0)%2)*3)%6<0.8||(z%3)<0.7)?-0.25:(H3(u/6|0,z/3|0,side)-.5)*.2;a.emit(X,Y,z,RAMP.stone,a.lit([ny*side,-nx*side,0])+m);}
  for(let u=0;u<=len;u+=0.6)for(let w=-2.2;w<=2.2;w+=0.7)a.emit(x0+nx*u+ny*w,y0+ny*u-nx*w,h,RAMP.stone,0.75+(H3(u/4|0,0,1)-.5)*.2);}
 function cart(a,x,y,s){for(let X=-12;X<=12;X+=0.6)for(let Y=-8;Y<=8;Y+=0.6)for(let Z=4;Z<=18;Z+=0.7){const edge=Math.abs(X)>11.3||Math.abs(Y)>7.3;if(!edge&&Z>4.7)continue;const band=(Z>15.5||Z<6);
