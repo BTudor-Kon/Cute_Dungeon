@@ -761,9 +761,9 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #admin-box .ad-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 #admin-box .ad-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #admin-box .ad-t i { font-style: normal; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Free place icon: a real game tile up left, a white curved arrow from its middle going down (putting it on the map) */
+/* Free place icon: a real game tile up left, a white curved arrow like the rotate arrow, turning down (putting it on the map) */
 #admin-box .ad-tiles { position: relative; display: block; width: 28px; height: 30px; }
-#admin-box .ad-tiles img { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+#admin-box .ad-tiles img { position: absolute; left: 0; top: 8px; width: 18px; height: 18px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 #admin-box .ad-tiles svg { position: absolute; left: 0; top: 0; display: block; }
 #admin-box .ad-on { flex: none; width: 26px; font-size: 11px; font-weight: bold; color: #9fe39f; text-align: right; }
 #admin-box .clear { border-color: rgba(229, 83, 43, .5); }
