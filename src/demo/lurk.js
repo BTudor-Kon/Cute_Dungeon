@@ -307,10 +307,24 @@ function mimic(a, s) {
 // ---------- fourth batch (27 Dec): monsters from folklore ----------
 // an old tree with a face (forest)
 function evilTree(a, s) {
-  for (let z = 0; z < 34; z += 0.7) { const r = 6 - z * 0.08; for (let ang = 0; ang < 6.28; ang += 0.4 / r) { const nx = Math.cos(ang), ny = Math.sin(ang); a.emit(nx * r, ny * r, z, R.deer, a.lit([nx, ny, 0]) + (H3(ang * 3 | 0, z / 3 | 0, s) - 0.5) * 0.2); } }
-  for (let i = 0; i < 5; i++) { const ang = i * 1.25 + H3(s, i, 1), L = 12 + H3(s, i, 2) * 8; line(a, 0, 0, 26 + i * 1.5, Math.cos(ang) * L, Math.sin(ang) * L * 0.7, 36 + H3(s, i, 3) * 10, R.deer, 0.35, 0.7); }
-  for (let u = -3; u <= 3; u += 0.6) a.emit(u, 6.2, 13 + Math.abs(u) * 0.4, R.coal, 0.05); // mouth
-  eyes(a, 0, 6, 21, 2.2, 'eyeY', 0.6, 0.55);
+  // a dead, twisted tree: black bark, a hollow screaming face, claw branches and finger roots
+  for (let z = 0; z < 34; z += 0.7) {
+    const bend = Math.sin(z * 0.12 + s) * 2.5, r = 5.5 - z * 0.08 + (z < 5 ? (5 - z) * 0.5 : 0);
+    for (let ang = 0; ang < 6.28; ang += 0.4 / r) {
+      const nx = Math.cos(ang), ny = Math.sin(ang), groove = Math.sin(ang * 7 + z * 0.3) > 0.6 ? -0.15 : 0;
+      if (ny > 0.55 && z > 13 && z < 25 && Math.abs(nx) < 0.45) continue; // the hollow mouth
+      a.emit(bend + nx * r, ny * r, z, R.coal, a.lit([nx, ny, 0]) + groove + 0.05);
+    }
+  }
+  for (let z = 13; z < 25; z += 0.7) for (let u = -2.2; u <= 2.2; u += 0.7) a.emit(Math.sin(z * 0.12 + s) * 2.5 + u, 2.5, z, R.coal, 0.0); // dark inside of the mouth
+  for (let i = 0; i < 6; i++) { // claw branches
+    const ang = i * 1.05 + H3(s, i, 1), L = 10 + H3(s, i, 2) * 9, z0 = 24 + i * 1.6;
+    const ex = Math.cos(ang) * L, ey = Math.sin(ang) * L * 0.6, ez = z0 + 6 + H3(s, i, 3) * 8;
+    tail(a, 0, 0, z0, [[ex * 0.5, ey * 0.5, z0 + 4], [ex, ey, ez], [ex * 1.15, ey * 1.15, ez - 4]], R.coal, 0.9);
+    for (const f of [-1, 1]) line(a, ex, ey, ez, ex + f * 2.5, ey + 1, ez + 3, R.coal, 0.3);
+  }
+  for (let i = 0; i < 6; i++) { const ang = i * 1.05 + 0.4; tail(a, Math.cos(ang) * 4, Math.sin(ang) * 4, 2, [[Math.cos(ang) * 9, Math.sin(ang) * 7, 1], [Math.cos(ang) * 13, Math.sin(ang) * 9, 0]], R.coal, 0.9); } // finger roots
+  eyes(a, Math.sin(27 * 0.12 + s) * 2.5, 5.2, 27, 2, 'eyeR', 0.5, 0.6);
 }
 function giantBoar(a, s) {
   blob(a, 0, 0, 9, 13, 7, 7, R.fur, s, 0.25);

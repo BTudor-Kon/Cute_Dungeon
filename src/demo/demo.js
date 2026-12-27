@@ -566,7 +566,7 @@ function lurkerOf(k, t) {
   if (t.lurk !== undefined) return t.lurk;
   const [r, c] = parseK(k), z = t.zone || 1, list = LURKERS[z] || LURKERS[1];
   t.lurk = null;
-  if (t.cell.special || V.H3(r, c, 77) > 0.45) return null; // about 1 tile in 2 in the dark has one
+  if (t.cell.special || V.H3(r, c, 77) > 0.15) return null; // about 1 tile in 7: 2-3 monsters in a 4 x 4 patch of dark
   const i = Math.floor(V.H3(r, c, 78) * list.length), seed = Math.floor(V.H3(r, c, 79) * 90) + 1;
   t.lurk = { key: `lurk:${list[i][0]}:${seed}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed };
   return t.lurk;
