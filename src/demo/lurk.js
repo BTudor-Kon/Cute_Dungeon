@@ -21,14 +21,14 @@ const R = {
   vine: ['#0a2c5a', '#1150a0', '#1d7fd6', '#43b4f5', '#9ee2ff', '#ffffff'].map(hx),
   cry: ['#0b1e3c', '#103f6e', '#1574a6', '#25aed5', '#5fdcf0', '#b5f6ff'].map(hx),
   // eyes: bright ramps, used with v close to 1
-  eyeY: ['#806010', '#ffd040', '#fff4b0', '#ffffff'].map(hx),
+  eyeY: ['#5a2206', '#d8661a', '#ff9a48', '#ffd2a0'].map(hx), // Halloween orange (was bright yellow)
   eyeR: ['#801010', '#ff3a2a', '#ffb0a0', '#ffffff'].map(hx),
   eyeB: ['#103080', '#3aa0ff', '#b0e4ff', '#ffffff'].map(hx),
   eyeP: ['#501080', '#c050ff', '#f0c0ff', '#ffffff'].map(hx),
   eyeG: ['#106030', '#40ff90', '#c0ffd8', '#ffffff'].map(hx),
 };
 export const EYE_RAMPS = new Set();
-const GLOW = { eyeY: [255, 210, 70], eyeR: [255, 60, 40], eyeB: [70, 170, 255], eyeP: [200, 90, 255], eyeG: [80, 255, 150] };
+const GLOW = { eyeY: [255, 120, 30], eyeR: [255, 60, 40], eyeB: [70, 170, 255], eyeP: [200, 90, 255], eyeG: [80, 255, 150] };
 
 // round blob (only the outside shell), with a little noise so fur and rock look rough
 function blob(a, cx, cy, cz, rx, ry, rz, ramp, s = 0, rough = 0.12, light = 0) {
