@@ -37,3 +37,16 @@ for k in range(4):
 for (x0,y0,x1,y1) in [(CX,CY+5,CX,CY+10),(CX-7,CY+3,CX-9,CY+7),(CX+7,CY+3,CX+9,CY+7),(CX,CY-6,CX,CY-1)]:
     brush(d,[(x0,y0),(x1,y1)],0.9,CREAM,'flat',0.1,rnd)
 save2(im,'closed-d')
+# E (chosen 27 Dec): C without the tear and without the halo, with the 3-spike crown of B, centred in the square
+im=new(); d=ImageDraw.Draw(im)
+brush(d,bez((CX-12,CY),(CX,CY+8),(CX+12,CY),40),2.0,CREAM,'taper')
+brush(d,bez((CX-10,CY+2.5),(CX,CY+10),(CX+10,CY+2.5),40),0.8,CREAM,'taper')
+for a in (-0.6,0,0.6):
+    x=CX+a*9; y=CY+6.2*(1-a*a)+0.6
+    brush(d,[(x,y),(x+a*1.5,y+3)],1.0,CREAM,'start')
+for ang,L in ((-90,9),(-60,5.5),(-120,5.5)):
+    r=math.radians(ang); x0=CX+math.cos(r)*5; y0=CY+0.5+math.sin(r)*4
+    brush(d,[(x0,y0),(x0+math.cos(r)*L,y0+math.sin(r)*L)],1.5,CREAM,'start')
+a=np.array(im); ys,xs=np.nonzero(a[...,3]>20)
+dx=round(CX*K-(xs.min()+xs.max())/2); dy=round(CY*K-(ys.min()+ys.max())/2)
+im=Image.fromarray(np.roll(np.roll(a,dy,0),dx,1)); save2(im,'closed-e')

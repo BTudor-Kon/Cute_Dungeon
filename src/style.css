@@ -1510,7 +1510,7 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-b.on { border-color: #ffd36b; color: #ffd36b; box-shadow: 0 0 8px rgba(255, 211, 107, .55); }
 /* 27 Dec: teaserul bonus secret. Pătrățel 38 x 38, rămâne pătrat în toate stările; desenele (96 x 72) pot ieși puțin
    din pătrat fără să-i schimbe mărimea. Repaus: ochi închis crem. Hover: pătratul se luminează puțin.
-   Click (.evil): inelele roșii (poza 3 de la owner) intră rotindu-se, ochiul se deschide, apoi rămâne pe loc. */
+   Click (.evil): inelele roșii intră rotindu-se, ochiul se deschide, apoi rămâne pe loc. */
 #teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; isolation: isolate; padding: 0;
   border: 1px solid rgba(231, 214, 170, .25); border-radius: 3px; background: rgba(255, 255, 255, .03); box-shadow: none;
   transition: background .25s, box-shadow .25s, border-color .25s; }
