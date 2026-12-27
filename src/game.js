@@ -2417,7 +2417,7 @@ function demoTokens(P) {
   });
   for (const [k, placed] of S.board) {
     if (!placed) continue;
-    if (placed.special === 'boss') out.push({ k, kind: placed.defeated ? 'trophy' : 'foe', src: placed.defeated ? null : 'assets/items/monster_token.png', color: '#e5532b' });
+    if (placed.special === 'boss') out.push({ k, kind: placed.defeated ? 'trophy' : 'foe', boss: true, src: placed.defeated ? null : 'assets/items/monster_token.png', color: '#e5532b' });
     if (placed.foe && placed.special !== 'boss') out.push({ k, kind: 'foe', src: `assets/monsters/${placed.foe.key}_cute.webp`, color: ELEMENTS[placed.foe.el || 'fire'].color });
     const pend = S.players.find((p) => p.pending && p.pending.k === k);
     if (placed.wild && !placed.foe && !(pend && pend.pending.type === 'monster')) out.push({ k, kind: 'monster', src: 'assets/items/monster_token.png', color: '#b03030' });

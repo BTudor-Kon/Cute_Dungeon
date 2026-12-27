@@ -487,7 +487,12 @@ export function nudge() {
   if (!ST.on || !ST.board || !ST.cv) return;
   ST.panT = performance.now();
   const wrap = ST.board.parentNode;
-  slide(wrap.getBoundingClientRect(), ST.board.getBoundingClientRect(), ST.panT);
+  const wr = wrap.getBoundingClientRect();
+  // 27 Dec: the fog (and the monsters in it) is drawn again in the same screen frame, so they never lag behind a fast drag
+  if (slide(wr, ST.board.getBoundingClientRect(), ST.panT) && ST.fog) {
+    const heroTk = ST.tokens.find((t) => t.kind === 'hero' && t.cur);
+    if (heroTk) drawFogLayer(wr, heroTk, ST.lurks || [], ST.cam === 'iso' ? 'iso' : 'top', ST.panT, ST.slid);
+  }
 }
 export function qlen() { return ST.queue.length; }
 export function profReset() { PROF.frame.length = 0; }
@@ -512,7 +517,7 @@ function frame0() {
   const anim = now - (ST.lastBorn || 0) < 900;
   const heroTk = ST.fog ? ST.tokens.find((t) => t.kind === 'hero' && t.cur) : null;
   const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fog}|${ST.fogShape}|${heroTk ? heroTk.k : ''}`;
-  const fogTick = ST.fog && now - (ST.fogT || 0) > 70; // the eyes in the fog glow slowly, ~14 pictures a second
+  const fogTick = ST.fog && now - (ST.fogT || 0) > 33; // the monsters in the fog move slowly, ~30 pictures a second
   const objs = anim || ST.dirty || sig !== ST.last;
   if (!objs && !fogTick) return;
   if (!objs) { drawFogLayer(wr, heroTk, ST.lurks || [], ST.cam === 'iso' ? 'iso' : 'top', now); return; } // only the fog moved
@@ -566,7 +571,9 @@ function frame0() {
     if (!pos) continue;
     const X = br.left - wr.left + (b.clientLeft + pos.x) * sx, Y = br.top - wr.top + (b.clientTop + pos.y) * sy;
     const ps = (pos.w * sx) / T, pv = (pos.w * sy) / T;
-    const heroes = list.filter((t) => t.kind === 'hero'), others = list.filter((t) => t.kind !== 'hero');
+    const heroes = list.filter((t) => t.kind === 'hero'), boss = list.filter((t) => t.boss), others = list.filter((t) => t.kind !== 'hero' && !t.boss);
+    // 27 Dec: the boss coin is 2x bigger, in the middle of its tile, with a glow behind it
+    boss.forEach((tk) => items.push({ d: pos.r * T + 64, coin: tk, x: X + 64 * ps, y: Y + 64 * pv + (view === 'iso' ? 38 : 10) * ps, ps, big: 2 }));
     heroes.forEach((tk, i) => { const ox = 62 + (i - (heroes.length - 1) / 2) * 26; items.push({ d: pos.r * T + 78 + i * 0.1, coin: tk, x: X + ox * ps, y: Y + 78 * pv, ps }); });
     others.forEach((tk, i) => { items.push({ d: pos.r * T + 56 + i * 0.1, coin: tk, x: X + (98 - i * 20) * ps, y: Y + (56 + i * 6) * pv, ps }); });
   }
@@ -575,8 +582,16 @@ function frame0() {
   const ordered = items.filter((it) => !it.coin).concat(items.filter((it) => it.coin));
   for (const it of ordered) {
     if (it.coin) {
-      const cvs = coinCanvas(it.coin), size = (it.coin.kind === 'hero' ? 44 : 38) * it.ps;
+      const cvs = coinCanvas(it.coin), size = (it.coin.kind === 'hero' ? 44 : 38) * it.ps * (it.big || 1);
       g.imageSmoothingEnabled = true;
+      if (it.big) { // boss glow: a warm soft light under the coin
+        const cy = view === 'iso' ? it.y - size / 2 - size * 0.06 : it.y - 10 * it.ps, col = it.coin.kind === 'trophy' ? [255, 200, 70] : [255, 110, 40];
+        g.globalCompositeOperation = 'lighter';
+        for (const [k, a] of [[1.25, 0.9], [0.85, 0.8]]) { const rr = size * k; g.globalAlpha = a; g.drawImage(glowSprite(col), it.x - rr, cy - rr, rr * 2, rr * 2); }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.save(); g.shadowColor = `rgb(${col})`; g.shadowBlur = size * 0.35; g.strokeStyle = `rgba(${col},.9)`; g.lineWidth = Math.max(2, size * 0.05);
+        g.beginPath(); g.arc(it.x, cy, size / 2 + 1, 0, 7); g.stroke(); g.restore();
+      }
       if (view === 'iso') {
         g.fillStyle = 'rgba(20,30,20,.35)'; g.beginPath(); g.ellipse(it.x, it.y, size * 0.42, size * 0.13, 0, 0, 7); g.fill();
         g.globalAlpha = 0.9; g.filter = 'brightness(0.5)'; g.drawImage(cvs, it.x - size / 2 + size * 0.07, it.y - size - size * 0.02, size, size); g.filter = 'none'; g.globalAlpha = 1;
@@ -665,7 +680,7 @@ function lightMask(shape, cw, ch, dpr) {
 function darkBody(sp) {
   if (sp.dark) return sp.dark;
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = 'brightness(0.26) saturate(0.35)'; x.drawImage(sp.cv, 0, 0);
+  const x = c.getContext('2d'); x.filter = 'brightness(0.26) saturate(0.15)'; // 27 Dec: less colour, so they sit better in the map x.drawImage(sp.cv, 0, 0);
   return (sp.dark = c);
 }
 // a soft round glow of one colour, made once and then only scaled
@@ -703,7 +718,20 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     if (!sp) continue;
     g.imageSmoothingEnabled = L.ps < 1;
     const Z = lurkDrawK(L.lk.key.split(':')[1]);
-    const dx = Math.round(L.x - sp.ox * L.ps * Z), dy = Math.round(L.y - sp.oy * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
+    const name = L.lk.key.split(':')[1], mv = lurkMove(name, L, now);
+    const bx = L.x + mv.x, by = L.y + mv.y; // ground point after the move
+    const dx = Math.round(bx - sp.ox * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z * mv.k;
+    const dy = Math.round(by - sp.oy * L.ps * Z * mv.k + mv.sink * dh);
+    g.save();
+    if (mv.sink > 0 || mv.dune) { // burrowing: only the part above the ground shows, with a mound of earth where it goes in
+      if (mv.dune) {
+        const rw = Math.max(6, dw * 0.16) * (0.6 + 0.4 * mv.dune), rh = rw * 0.38;
+        g.globalAlpha = L.a * 0.9; g.fillStyle = 'rgb(16,13,22)'; g.beginPath(); g.ellipse(bx, by, rw, rh, 0, Math.PI, 0); g.fill();
+        g.fillStyle = 'rgb(34,29,44)'; g.beginPath(); g.ellipse(bx, by - rh * 0.25, rw * 0.7, rh * 0.55, 0, Math.PI, 0); g.fill();
+        g.globalAlpha = 1;
+      }
+      g.beginPath(); g.rect(-9999, -9999, 30000, 9999 + by); g.clip();
+    }
     // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
     g.globalAlpha = 0.85 * L.a;
     g.drawImage(darkBody(sp), dx, dy, dw, dh);
@@ -711,7 +739,8 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     g.globalCompositeOperation = 'lighter';
     const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed);
     for (const [x, y, z, r, col, str] of sp.glows) {
-      const cx = L.x + x * L.ps * Z, cy = L.y + (y * P - z) * L.ps * Z, rr = Math.max(3, r * L.ps * 0.6);
+      const cx = bx + x * L.ps * Z, cy = by + (y * P - z) * L.ps * Z * mv.k + mv.sink * dh, rr = Math.max(3, r * L.ps * 0.6);
+      if (cy > by + 1 && (mv.sink > 0 || mv.dune)) continue; // eyes under the ground
       g.globalAlpha = Math.min(1, str * pulse * L.a * 0.45);
       g.drawImage(glowSprite(col), cx - rr, cy - rr, rr * 2, rr * 2);
     }
@@ -721,8 +750,33 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     g.globalAlpha = L.a * pulse * 0.7;
     g.drawImage(sp.eyes || (sp.eyes = eyeLayer(sp)), dx, dy, dw, dh);
     g.globalAlpha = 1;
+    g.restore();
   }
   g.restore();
+}
+// 27 Dec: the monsters in the fog move slowly, in a loop. Worms and serpents dig into the ground and come out again
+// (a mound of earth shows where they are), spiders and crawlers walk around a little, flyers float, the rest breathe.
+const BURROW = new Set(['caveWorm', 'groundSerpent', 'snowSerpent', 'tentaclePit']);
+const CRAWL = new Set(['longSpider', 'caveSpider', 'scorpion', 'ratSwarm', 'giantLizard', 'basilisk', 'slime', 'toad', 'goblins', 'darkWolves', 'frostWolves', 'giantBoar', 'snake']);
+const FLY = new Set(['bats', 'harpy', 'banshee', 'iceWraith', 'griffin', 'gargoyle', 'blueFeeder']);
+function lurkMove(name, L, now) {
+  const s = L.lk.seed, ps = L.ps, t = now / 1000;
+  const out = { x: 0, y: 0, k: 1, sink: 0, dune: 0 };
+  if (BURROW.has(name)) {
+    const P = 10, p = ((t + s * 0.37) % P) / P, ease = (u) => u * u * (3 - 2 * u);
+    // 0-.18 comes out, .18-.55 up, .55-.73 goes in, .73-1 under (only the mound, which moves a little)
+    out.sink = p < 0.18 ? 1 - ease(p / 0.18) : p < 0.55 ? 0 : p < 0.73 ? ease((p - 0.55) / 0.18) : 1;
+    out.dune = p < 0.18 ? 1 - p / 0.18 * 0.5 : p < 0.55 ? 0.5 : p < 0.73 ? 0.5 + (p - 0.55) / 0.18 * 0.5 : 1;
+    out.x = p > 0.73 ? Math.sin(((p - 0.73) / 0.27) * Math.PI) * 6 * ps : 0; // the mound travels while it is under
+    out.k = 1 + 0.03 * Math.sin(t * 2.2 + s);
+  } else if (CRAWL.has(name)) {
+    const w = t * 0.35 + s;
+    out.x = Math.sin(w) * 9 * ps; out.y = Math.sin(w * 2) * 3 * ps;
+    out.k = 1 + 0.025 * Math.abs(Math.sin(t * 6 + s)); // little steps
+  } else if (FLY.has(name)) {
+    out.y = -(4 + 4 * Math.sin(t * 1.3 + s)) * ps; out.x = Math.sin(t * 0.5 + s) * 4 * ps;
+  } else out.k = 1 + 0.03 * Math.sin(t * 1.4 + s); // breathing
+  return out;
 }
 // only the very bright pixels of a sprite (the eyes), so they can be drawn again above the dark shape
 function eyeLayer(sp) {
