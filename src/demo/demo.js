@@ -9,7 +9,8 @@
 // - The objects are drawn on one canvas above the map. It is redrawn only when the map moves or something changes.
 // - Modular: objects are placed from a field that looks at the neighbour tiles. Forest next to forest fills the
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
-import { LURKERS, LURK_BY_NAME, LURK_SIZE, EYE_RAMPS } from './lurk.js';
+import * as CAVE from './cave.js';
+import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, EYE_RAMPS } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -98,20 +99,79 @@ const LURK_K = 1.6;
 // past that the built sprite is drawn bigger, since more spread would leave holes between the voxels.
 const lurkBuildK = (name) => Math.max(0.6, Math.min(2.5, LURK_SIZE[name] || 1));
 const lurkDrawK = (name) => (LURK_SIZE[name] || 1) / lurkBuildK(name);
-function lurkBuild(a, name, s) {
-  const k = LURK_K * lurkBuildK(name), eyesL = [], rest = [], eyeCells = new Set();
+// 27 Dec: every fog monster is baked as LURK_F pictures of a loop (walking legs, a slithering body, swaying tentacles,
+// flapping wings...). The voxels are bent for each picture before they are baked, so the motion is real voxel motion.
+const LURK_F = 10;
+function lurkBend(name, pts, glows, f) {
+  const o = LURK_ANIM[name] || { t: 'breathe', A: 0.05, P: 2 };
+  const ph0 = (f / LURK_F) * Math.PI * 2;
+  let H = 1, cx = 0, cy = 0, mx = 1, my = 1, n = 0;
+  for (const p of pts) { H = Math.max(H, p[2]); cx += p[0]; cy += p[1]; n++; }
+  cx /= n || 1; cy /= n || 1;
+  for (const p of pts) { mx = Math.max(mx, Math.abs(p[0] - cx)); my = Math.max(my, Math.abs(p[1] - cy)); }
+  const ax = o.axis === 'x';
+  const sn = Math.sin, cs = Math.cos, PI = Math.PI;
+  const bend = (x, y, z) => {
+    let lat = ax ? y - cy : x - cx, lon = ax ? x - cx : y - cy;
+    const mLat = ax ? my : mx, mLon = ax ? mx : my;
+    if (o.t === 'legs') {
+      const LH = o.legH * H, A = o.A || Math.max(1.2, LH * 0.42);
+      if (z < LH) {
+        const w = 1 - z / LH;
+        const odd = o.group ? (Math.floor(lat / 4) + Math.floor(lon / 5)) & 1 : o.arms ? lat > 0 : (lat > 0) !== (lon > 0);
+        const ph = ph0 + (odd ? PI : 0);
+        lon += A * sn(ph) * w; z += A * 0.5 * Math.max(0, cs(ph)) * w;
+      } else {
+        z += A * 0.12 * cs(ph0 * 2);
+        if (o.arms && z > H * 0.4 && z < H * 0.88 && Math.abs(lat) > mLat * 0.5) lon -= A * 0.55 * sn(ph0 + (lat > 0 ? 0 : PI)) * Math.min(1, (Math.abs(lat) - mLat * 0.5) / (mLat * 0.3));
+        if (o.wings && Math.abs(lat) > mLat * 0.4) z += 3 * sn(ph0 * 2) * (Math.abs(lat) - mLat * 0.4) / (mLat * 0.6);
+      }
+      if (o.tail && lon < -mLon * 0.45) lat += A * 0.7 * sn(ph0 + lon * 0.25) * Math.min(1, (-lon - mLon * 0.45) / (mLon * 0.4));
+    } else if (o.t === 'spider') {
+      const r = Math.hypot(lat, lon);
+      if (r > o.body) {
+        const k = Math.min(1, (r - o.body) / (Math.max(mLat, mLon) - o.body)), sec = Math.floor((Math.atan2(lon, lat) + PI) / (PI / 4));
+        const ph = ph0 + (sec & 1 ? PI : 0);
+        lon += o.A * sn(ph) * k; z += (z < H * 0.25 ? 3 : 1) * Math.max(0, cs(ph)) * k;
+      } else z += 1.5 * cs(ph0 * 2);
+    } else if (o.t === 'slither') {
+      lat += o.A * sn(ph0 + lon * o.f) * (0.35 + 0.65 * Math.min(1, Math.abs(lon) / mLon + 0.3));
+      z = Math.max(0, z + 0.6 * sn(ph0 + lon * o.f + 1.2) * (z > 1 ? 1 : 0));
+    } else if (o.t === 'sway') {
+      const z0 = (o.z0 || 0) * H, w = Math.max(0, (z - z0) / Math.max(1, H - z0));
+      lat += o.A * sn(ph0 + z * 0.12) * w; lon += o.A * 0.5 * cs(ph0 + z * 0.12) * w;
+      if (o.float) z += o.float * (1 + sn(ph0));
+    } else if (o.t === 'fly') {
+      const d = Math.abs(lat);
+      if (d > mLat * 0.3) z += o.A * sn(ph0) * (d - mLat * 0.3) / (mLat * 0.7);
+      if (o.float) z += o.float * (1 + sn(ph0 + 1));
+    } else if (o.t === 'breathe') {
+      const k = o.A * sn(ph0);
+      lat *= 1 + k; lon *= 1 + k; z *= 1 - k * 0.8;
+      if (o.chomp && z > H * 0.55) z += 3.5 * Math.max(0, sn(ph0 * 2));
+    }
+    return ax ? [lon + cx, lat + cy, z] : [lat + cx, lon + cy, z];
+  };
+  for (const p of pts) { const [x, y, z] = bend(p[0], p[1], p[2]); p[0] = x; p[1] = y; p[2] = Math.max(0, z); }
+  for (const g of glows) { const [x, y, z] = bend(g[0], g[1], g[2]); g[0] = x; g[1] = y; g[2] = z; }
+}
+function lurkBuild(a, name, s, f = 0) {
+  const k = LURK_K * lurkBuildK(name), eyesL = [], rest = [], eyeCells = new Set(), glows = [];
   const cell = (x, y, z) => `${Math.round(x * k / 3)},${Math.round(y * k / 3)},${Math.round(z * k / 3)}`;
   LURK_BY_NAME[name]({
     lit: a.lit,
-    emit: (x, y, z, ramp, v) => { if (EYE_RAMPS.has(ramp)) { eyesL.push([x, y, z, ramp, v]); eyeCells.add(cell(x, y, z)); } else rest.push([x, y, z, ramp, v]); },
-    glow: (x, y, z, r, col, str) => a.glow(x * k, y * k, z * k, r * k, col, str),
+    emit: (x, y, z, ramp, v) => { (EYE_RAMPS.has(ramp) ? eyesL : rest).push([x, y, z, ramp, v]); },
+    glow: (x, y, z, r, col, str) => glows.push([x, y, z, r, col, str]),
     noShadow: a.noShadow,
   }, s);
+  lurkBend(name, eyesL.concat(rest), glows, f);
+  for (const [x, y, z] of eyesL) eyeCells.add(cell(x, y, z));
+  for (const [x, y, z, r, col, str] of glows) a.glow(x * k, y * k, z * k, r * k, col, str);
   for (const [x, y, z, r, v] of eyesL) a.emit(x * k, y * k, z * k, r, v);
   for (const [x, y, z, r, v] of rest) if (!eyeCells.has(cell(x, y, z))) a.emit(x * k, y * k, z * k, r, v);
 }
 const BUILD = {
-  lurk: (name, s) => (a) => lurkBuild(a, name, +s), // fog-of-war monsters (lurk.js)
+  lurk: (name, s, f) => (a) => lurkBuild(a, name, +s, +(f || 0)), // fog-of-war monsters (lurk.js), f = picture of the loop
   oak: (s, sz) => (a) => V.oak(a, 0, 0, +s, sz / 100),
   fruit: (s, f) => (a) => V.fruitTree(a, 0, 0, +s, f === 'o' ? V.RAMP.amber : V.RAMP.flowerR),
   bush: (s, fl) => (a) => V.bush(a, 0, 0, +s, 0.9, fl === '1' ? V.RAMP.flowerR : fl === '2' ? V.RAMP.flowerY : null),
@@ -139,6 +199,13 @@ const BUILD = {
   bones: (s) => (a) => V.bones(a, 0, 0, +s),
   cart: (s) => (a) => V.cart(a, 0, 0, +s),
   post: (ax) => (a) => V.minePost(a, 0, 0, ax === '1'),
+  // 27 Dec: more cave props (cave.js)
+  miner: (s) => (a) => CAVE.deadMiner(a, 0, 0, +s),
+  pick: (s) => (a) => CAVE.pickaxe(a, 0, 0, +s, H3(+s, 4, 4) * 3, 0),
+  tcart: (s) => (a) => CAVE.tippedCart(a, 0, 0, +s),
+  vein: (s, k) => (a) => CAVE.oreVein(a, 0, 0, +s, k),
+  mcamp: (s) => (a) => CAVE.minersCamp(a, 0, 0, +s),
+  cavein: (s) => (a) => CAVE.cavein(a, 0, 0, +s),
   lantern: () => (a) => V.lantern(a, 0, 0, 24),
   tower: () => (a) => V.tower(a, 0, 0, { w: 24, h: 54 }),
   wall: (L, ax) => (a) => (ax === '1' ? V.stoneWall(a, 0, 0, 0, +L) : V.stoneWall(a, 0, 0, +L, 0)),
@@ -164,7 +231,7 @@ const BUILD = {
   fence: (L, ax) => (a) => (ax === '1' ? V.fenceLine(a, 0, 0, 0, +L) : V.fenceLine(a, 0, 0, +L, 0)),
   bfence: (L, ax, s) => (a) => (ax === '1' ? V.brokenFence(a, 0, 0, 0, +L, +s) : V.brokenFence(a, 0, 0, +L, 0, +s)),
 };
-const DARK = new Set(['crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones', 'stal', 'gpool', 'skulls', 'ore', 'gold']);
+const DARK = new Set(['miner', 'pick', 'tcart', 'vein', 'mcamp', 'cavein', 'crock', 'coal', 'cry', 'bigcry', 'shroom', 'cart', 'post', 'bones', 'stal', 'gpool', 'skulls', 'ore', 'gold']);
 
 const ST = {
   on: false, cam: 'top', sun: true, fog: false,
@@ -206,7 +273,7 @@ function bakeOne(job) {
 const THEMES = {
   1: [['forest', 24], ['birches', 10], ['meadow', 16], ['farm', 12], ['yard', 14], ['ruin', 8], ['pond', 7], ['mill', 4], ['market', 3], ['campfire', 4]],
   2: [['pines', 38], ['rocks', 16], ['cabin', 16], ['camp', 10], ['frozen', 10], ['watch', 6], ['deadwood', 4]],
-  3: [['crystals', 30], ['shrooms', 20], ['mine', 20], ['stalag', 14], ['pool', 8], ['rubble', 8]],
+  3: [['crystals', 28], ['shrooms', 18], ['mine', 16], ['stalag', 12], ['pool', 7], ['rubble', 7], ['minecamp', 7], ['deadmine', 7]],
 };
 const FIELD = new Set(['forest', 'birches', 'pines', 'crystals', 'shrooms', 'stalag', 'deadwood']); // objects spread over a density field
 const GROUP = new Set(['farm', 'yard', 'cabin', 'mine']); // share one fence / yard
@@ -276,6 +343,10 @@ function layoutTile(k, t) {
   const corners = [0, 1, 2, 3].sort((a, b) => h(a) - h(b)).map((i) => CORNERS[i]);
   const put = (key, rad, ci, dx = 0, dy = 0) => { const [x, y] = corners[ci % 4]; const X = x + dx, Y = y + dy; if (room(X, Y, rad)) add(key, X, Y, rad); };
   const s6 = Math.floor(h(9) * 6);
+  if (z === 3 && FIELD.has(th) && h(21) < 0.4) { // 27 Dec: the caves are not empty: a dead miner, a lost pickaxe, ore in the rock
+    const pick = h(22), key = pick < 0.3 ? `miner:${s6}` : pick < 0.55 ? `vein:${s6}:${['ruby', 'emerald', 'gold'][s6 % 3]}` : pick < 0.8 ? `pick:${s6}` : `cavein:${s6}`;
+    for (let i = 0; i < 4; i++) { const [x, y] = CORNERS[(i + Math.floor(h(23) * 4)) % 4]; const ok = objs.filter((o) => Math.hypot(o.x - x, o.y - y) < 16); if (roadAt(roads, x, y) > 26) { for (const o of ok) objs.splice(objs.indexOf(o), 1); add(key, x, y, 14); break; } }
+  }
   if (th === 'meadow') {
     put(`bush:${s6}:1`, 8, 0); put(`bush:${(s6 + 1) % 6}:2`, 8, 1, -6, 4); put(`rock:${s6}:6:0`, 6, 2); put(`stump:${s6}`, 4, 3, 6, -4);
     if (h(5) < 0.5) put(`oak:${s6}:70`, 9, 3, -8, 6); else put(`bush:${s6}:0`, 8, 3, -8, 8);
@@ -314,9 +385,14 @@ function layoutTile(k, t) {
   } else if (th === 'camp') {
     put(`tent:${s6}`, 12, 0); put(`logs:${s6}:1`, 10, 1); put(`wagon:${s6}`, 16, 2); put(`rock:${s6}:7:1`, 7, 3);
   } else if (th === 'mine') {
-    put(`cart:${s6}`, 13, 0); put(`coal:${s6}`, 8, 1); put(`lantern`, 4, 2); put(h(13) < 0.5 ? `ore:${s6}:7:g` : `crate:${s6}`, 7, 3); put(`barrels:${s6}`, 7, 1, 12, 8);
+    put(`cart:${s6}`, 13, 0); put(`coal:${s6}`, 8, 1); put(`lantern`, 4, 2); put(h(13) < 0.5 ? `vein:${s6}:${['ruby', 'emerald', 'gold'][s6 % 3]}` : `crate:${s6}`, 9, 3); put(`barrels:${s6}`, 7, 1, 12, 8);
+    put(h(14) < 0.5 ? `pick:${s6}` : `miner:${s6}`, 9, 2, -14, 10);
   } else if (th === 'rubble') {
-    put(`crock:${s6}:12`, 12, 0); put(`ore:${(s6 + 1) % 6}:7:c`, 7, 1); put(`skulls:${s6}`, 8, 2); put(`cry:${s6}:pink:60`, 8, 3);
+    put(`cavein:${s6}`, 14, 0); put(`ore:${(s6 + 1) % 6}:7:c`, 7, 1); put(`skulls:${s6}`, 8, 2); put(`cry:${s6}:pink:60`, 8, 3);
+  } else if (th === 'minecamp') { // 27 Dec: the old miners' camp
+    put(`mcamp:${s6}`, 15, 0); put(`vein:${s6}:${['ruby', 'emerald', 'gold'][s6 % 3]}`, 10, 1); put('lantern', 4, 2); put(`post:${s6 % 2}`, 11, 3);
+  } else if (th === 'deadmine') { // 27 Dec: where the miners did not come back
+    put(`miner:${s6}`, 15, 0); put(`tcart:${s6}`, 15, 1); put(`vein:${(s6 + 1) % 6}:${['emerald', 'ruby', 'gold'][s6 % 3]}`, 10, 2); put(`pick:${s6}`, 9, 3);
   } else if (th === 'castle') {
     put('tower', 13, 0); put(`house:${s6}:${snow}`, 21, 1); put('well', 8, 2); put(`barrels:${s6}`, 7, 3);
   } else if (th === 'treasure') {
@@ -725,15 +801,19 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
   lurks.sort((a, b) => a.d - b.d);
   const P = view === 'iso' ? P_ISO : 1;
   for (const L of lurks) {
-    const sp = getSprite(L.lk.key, view);
+    const name = L.lk.key.split(':')[1], an = LURK_ANIM[name] || { P: 2 };
+    // the picture of the loop for this moment; while a picture is not baked yet, the last one shown stays
+    const fr = Math.floor(((now / 1000) / an.P + L.lk.seed * 0.137) * LURK_F) % LURK_F;
+    let sp = getSprite(`${L.lk.key}:${fr}`, view);
+    if (sp) L.lk.sp = sp; else sp = L.lk.sp || getSprite(`${L.lk.key}:0`, view);
     if (!sp) continue;
     g.imageSmoothingEnabled = L.ps < 1;
-    const Z = lurkDrawK(L.lk.key.split(':')[1]);
-    const name = L.lk.key.split(':')[1], mv = lurkMove(name, L, now);
+    const Z = lurkDrawK(name), mv = lurkMove(name, L, now);
     const bx = L.x + mv.x, by = L.y + mv.y; // ground point after the move
-    const dx = Math.round(bx - sp.ox * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z * mv.k;
-    const dy = Math.round(by - sp.oy * L.ps * Z * mv.k + mv.sink * dh);
+    const dx = Math.round(bx - sp.ox * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
+    const dy = Math.round(by - sp.oy * L.ps * Z + mv.sink * dh);
     g.save();
+    if (mv.flip) { g.translate(bx, 0); g.scale(-1, 1); g.translate(-bx, 0); } // walking the other way
     if (mv.sink > 0 || mv.dune) { // burrowing: only the part above the ground shows, with a mound of earth where it goes in
       if (mv.dune) {
         const rw = Math.max(6, dw * 0.16) * (0.6 + 0.4 * mv.dune), rh = rw * 0.38;
@@ -747,46 +827,52 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     g.globalAlpha = 0.85 * L.a;
     g.drawImage(darkBody(sp), dx, dy, dw, dh);
     g.globalAlpha = 1;
-    g.globalCompositeOperation = 'lighter';
-    const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed);
-    for (const [x, y, z, r, col, str] of sp.glows) {
-      const cx = bx + x * L.ps * Z, cy = by + (y * P - z) * L.ps * Z * mv.k + mv.sink * dh, rr = Math.max(3, r * L.ps * 0.6);
-      if (cy > by + 1 && (mv.sink > 0 || mv.dune)) continue; // eyes under the ground
-      g.globalAlpha = Math.min(1, str * pulse * L.a * 0.45);
-      g.drawImage(glowSprite(col), cx - rr, cy - rr, rr * 2, rr * 2);
+    // the eyes: a slow pulse, now and then a sudden flare, and a quick blink every few seconds
+    const t = now / 1000, bl = (t + L.lk.seed * 0.71) % 4.7;
+    if (!(bl < 0.14)) {
+      const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
+      const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
+      g.globalCompositeOperation = 'lighter';
+      for (const [x, y, z, r, col, str] of sp.glows) {
+        const cx = bx + x * L.ps * Z, cy = by + (y * P - z) * L.ps * Z + mv.sink * dh, rr = Math.max(3, r * L.ps * 0.6) * (1 + flare);
+        if (cy > by + 1 && (mv.sink > 0 || mv.dune)) continue; // eyes under the ground
+        g.globalAlpha = Math.min(1, str * pulse * L.a * 0.45);
+        g.drawImage(glowSprite(col), cx - rr, cy - rr, rr * 2, rr * 2);
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      // the eye pixels themselves stay bright in the dark
+      g.globalAlpha = Math.min(1, L.a * pulse * 0.7);
+      g.drawImage(sp.eyes || (sp.eyes = eyeLayer(sp)), dx, dy, dw, dh);
+      g.globalAlpha = 1;
     }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
-    // the eye pixels themselves stay bright in the dark
-    g.globalAlpha = L.a * pulse * 0.7;
-    g.drawImage(sp.eyes || (sp.eyes = eyeLayer(sp)), dx, dy, dw, dh);
-    g.globalAlpha = 1;
     g.restore();
   }
   g.restore();
 }
-// 27 Dec: the monsters in the fog move slowly, in a loop. Worms and serpents dig into the ground and come out again
-// (a mound of earth shows where they are), spiders and crawlers walk around a little, flyers float, the rest breathe.
-const BURROW = new Set(['caveWorm', 'groundSerpent', 'snowSerpent', 'tentaclePit']);
-const CRAWL = new Set(['longSpider', 'caveSpider', 'scorpion', 'ratSwarm', 'giantLizard', 'basilisk', 'slime', 'toad', 'goblins', 'darkWolves', 'frostWolves', 'giantBoar', 'snake']);
-const FLY = new Set(['bats', 'harpy', 'banshee', 'iceWraith', 'griffin', 'gargoyle', 'blueFeeder']);
+// 27 Dec: on top of the baked loop (legs, wave, sway), some monsters also move around their tile:
+// the ones standing sideways walk left and right (turning around at each end), worms and tentacles dig into the ground
+// and come out again (a mound of earth shows where they are), the others stay about where they are.
+const BURROW = new Set(['caveWorm', 'tentaclePit']);
 function lurkMove(name, L, now) {
-  const s = L.lk.seed, ps = L.ps, t = now / 1000;
-  const out = { x: 0, y: 0, k: 1, sink: 0, dune: 0 };
+  const s = L.lk.seed, ps = L.ps, t = now / 1000, an = LURK_ANIM[name] || {};
+  const out = { x: 0, y: 0, sink: 0, dune: 0, flip: false };
   if (BURROW.has(name)) {
     const P = 10, p = ((t + s * 0.37) % P) / P, ease = (u) => u * u * (3 - 2 * u);
     // 0-.18 comes out, .18-.55 up, .55-.73 goes in, .73-1 under (only the mound, which moves a little)
     out.sink = p < 0.18 ? 1 - ease(p / 0.18) : p < 0.55 ? 0 : p < 0.73 ? ease((p - 0.55) / 0.18) : 1;
     out.dune = p < 0.18 ? 1 - p / 0.18 * 0.5 : p < 0.55 ? 0.5 : p < 0.73 ? 0.5 + (p - 0.55) / 0.18 * 0.5 : 1;
     out.x = p > 0.73 ? Math.sin(((p - 0.73) / 0.27) * Math.PI) * 6 * ps : 0; // the mound travels while it is under
-    out.k = 1 + 0.03 * Math.sin(t * 2.2 + s);
-  } else if (CRAWL.has(name)) {
-    const w = t * 0.35 + s;
-    out.x = Math.sin(w) * 9 * ps; out.y = Math.sin(w * 2) * 3 * ps;
-    out.k = 1 + 0.025 * Math.abs(Math.sin(t * 6 + s)); // little steps
-  } else if (FLY.has(name)) {
-    out.y = -(4 + 4 * Math.sin(t * 1.3 + s)) * ps; out.x = Math.sin(t * 0.5 + s) * 4 * ps;
-  } else out.k = 1 + 0.03 * Math.sin(t * 1.4 + s); // breathing
+  } else if (an.axis === 'x') {
+    // walks across its tile and back: speed matches the legs (about one body step per loop), a short pause at each end
+    const range = 16, T = 2 * range / (an.t === 'slither' ? 5 : 7) + 3, p = ((t + s * 1.3) % T) / T;
+    const go = (u) => Math.min(1, Math.max(0, u));
+    const u = p < 0.5 ? go((p - 0.06) / 0.38) : 1 - go((p - 0.56) / 0.38);
+    out.x = (u * 2 - 1) * range * ps;
+    out.flip = p >= 0.5;
+  } else if (an.t === 'legs' || an.t === 'spider') {
+    out.y = Math.sin(t * 0.4 + s) * 3 * ps; out.x = Math.sin(t * 0.23 + s * 2) * 4 * ps;
+  } else if (an.t === 'fly') out.x = Math.sin(t * 0.5 + s) * 6 * ps;
   return out;
 }
 // only the very bright pixels of a sprite (the eyes), so they can be drawn again above the dark shape
@@ -867,4 +953,4 @@ export function off() {
 
 // For tests: how much is cached and waiting.
 export function stats() { return { tiles: ST.tiles.size, sprites: ST.sprites.size, queue: ST.queue.length }; }
-export const __lurkFn = (n, s) => (a) => lurkBuild(a, n, s); // for the test sheet
+export const __lurkFn = (n, s, f = 0) => (a) => lurkBuild(a, n, s, f); // for the test sheet
