@@ -1523,7 +1523,7 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-secret.evil .shut { animation: se-shut 1.6s forwards; }
 /* cercurile se învârt din prima clipă și nu se mai opresc: cercul mic spre stânga, cel mare spre dreapta (proprietatea rotate,
    separată de transform, ca intrarea să nu oprească rotirea) */
-#teaser .tz-secret.evil .rg { animation: se-rg 1.6s forwards, se-spinl 14s linear infinite; }
+#teaser .tz-secret.evil .rg { animation: se-rg 1.6s forwards, se-spinl 28s linear infinite; }  /* cercul mic, 50% mai lent */
 #teaser .tz-secret.evil .rg2 { animation: se-rg 1.6s forwards, se-spinr 14s linear infinite; }
 #teaser .tz-secret.evil .re { animation: se-re 1.6s forwards; }
 @keyframes se-spinl { from { rotate: 0deg; } to { rotate: -360deg; } }
