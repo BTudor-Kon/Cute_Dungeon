@@ -9,7 +9,7 @@
 // - The objects are drawn on one canvas above the map. It is redrawn only when the map moves or something changes.
 // - Modular: objects are placed from a field that looks at the neighbour tiles. Forest next to forest fills the
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
-import { LURKERS, LURK_BY_NAME, EYE_RAMPS } from './lurk.js';
+import { LURKERS, LURK_BY_NAME, LURK_SIZE, EYE_RAMPS } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -94,8 +94,12 @@ const AMB3 = 0.24;
 // Fog monsters are drawn 1.6x bigger than their builder size (more voxels, so faces and eyes read),
 // and the eye voxels go first so the body never paints over them.
 const LURK_K = 1.6;
+// Each monster has its own size (LURK_SIZE). Up to 2.5x it is built bigger (same small voxels);
+// past that the built sprite is drawn bigger, since more spread would leave holes between the voxels.
+const lurkBuildK = (name) => Math.max(0.6, Math.min(2.5, LURK_SIZE[name] || 1));
+const lurkDrawK = (name) => (LURK_SIZE[name] || 1) / lurkBuildK(name);
 function lurkBuild(a, name, s) {
-  const k = LURK_K, eyesL = [], rest = [], eyeCells = new Set();
+  const k = LURK_K * lurkBuildK(name), eyesL = [], rest = [], eyeCells = new Set();
   const cell = (x, y, z) => `${Math.round(x * k / 3)},${Math.round(y * k / 3)},${Math.round(z * k / 3)}`;
   LURK_BY_NAME[name]({
     lit: a.lit,
@@ -596,7 +600,7 @@ function drawFog(g, wr, heroTk, lurks, view, now) {
     const sp = getSprite(L.lk.key, view);
     if (!sp) continue;
     g.imageSmoothingEnabled = L.ps < 1;
-    const Z = 1;
+    const Z = lurkDrawK(L.lk.key.split(':')[1]);
     const dx = Math.round(L.x - sp.ox * L.ps * Z), dy = Math.round(L.y - sp.oy * L.ps * Z), dw = sp.cv.width * L.ps * Z, dh = sp.cv.height * L.ps * Z;
     // the body keeps the colour of the dark around it: only a faint shape, the eyes do the rest
     g.globalAlpha = 0.85 * L.a;

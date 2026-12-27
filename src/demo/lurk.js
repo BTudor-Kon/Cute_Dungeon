@@ -509,3 +509,14 @@ export const LURKERS = {
   3: [['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight], ['hydra', hydra], ['basilisk', side(basilisk)]],
 };
 export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat());
+
+// How big each monster is, as a factor of its builder size (1 = about its builder height x 0.1 m).
+// Small ones 1.5-3 m, big ones 10 m, giants up to 20 m (the long-legged spider), next to an 8 m tile.
+export const LURK_SIZE = {
+  eyeShrooms: 0.45, blueFeeder: 1.4, bear: 1.1, snake: 0.9, shadowStalker: 2, werewolf: 0.95, darkWolves: 0.9, toad: 1,
+  evilTree: 3.3, giantBoar: 1.15, strigoi: 0.7, goblins: 0.8, skinwalker: 1.25, giantLizard: 1.3, groundSerpent: 3,
+  longSpider: 2.2, yeti: 1.05, iceWraith: 1.5, frostWolves: 0.85, wendigo: 1.45, troll: 1.8, harpy: 0.95, iceGolem: 2.5,
+  banshee: 0.85, snowSerpent: 3.5, griffin: 1.75, chimera: 1.5,
+  crystalGolem: 2.1, caveWorm: 3.4, bats: 0.75, slime: 1, tentaclePit: 2, ghoul: 0.9, mimic: 0.75, gargoyle: 1.2,
+  scorpion: 1.7, ratSwarm: 0.8, skeletonKnight: 0.75, hydra: 4.2, basilisk: 1.8,
+};
