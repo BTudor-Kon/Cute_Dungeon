@@ -17,7 +17,7 @@ export const MAP_CM = 65; // marimea fizica a hartii
 export const CLASSES = {
   A: {
     lives: 4, moves: 1,
-    dice: [[3, 2, 1, 1, 1, 0]], // 1 zar (25 Dec, user: 321110, era 321100)
+    dice: [[3, 2, 1, 1, 0, 0]], // 1 zar (27 Dec: înapoi la 321100, clasa A primește puteri noi)
     characters: [
       { name: 'warrior', label: 'Warrior', female: 'warrior_05.jpg', male: 'warrior_08.jpg' },
       { name: 'vampire', label: 'Vampire', female: 'vampire_04.jpg', male: 'vampire_05.jpg' },
@@ -39,6 +39,16 @@ export const CLASSES = {
       { name: 'wolf', label: 'Wolf', female: 'wolf_3.jpg', male: 'wolf_4_boy.jpg' },
     ],
   },
+};
+
+// Puterile personajelor (27 Dec, de la user). Textul apare pe cartea personajului.
+export const POWERS = {
+  warrior: { text: 'Starts with 1 pet', startPet: 1 },
+  vampire: { text: 'Beat a monster at 1 life: +1 life', lastHeartHeal: true },
+  fairy: { text: 'Rotate here: free once per turn', freeRotate: true },
+  witch: { text: '+2 extra spell slots', spellSlots: 7 },
+  druid: { text: '1x free leave before taming', leaveTame: true },
+  wolf: { text: '+2 extra steps', steps: 5 },
 };
 
 // Zone (regiuni). fixed = [min, max]: numarul fix al fiecarui monstru, ales la intamplare intre cele doua (21 Dec). monsterDice = [min, max] zaruri.
