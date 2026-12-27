@@ -3051,52 +3051,12 @@ const TEASERS = [
 // 27 Dec: butonul secret, un pătrățel transparent cu un ochi angelic închis. Hover: se luminează (devine rotund),
 // ochiul se deschide, apar haloul și 2 aripi. Cât ții click apăsat, ochiul e roșu (evil). Aripile ies din buton
 // fără să-i schimbe mărimea (38 x 38).
-// Stil ca la pozele de referință (tuș gros, aripi de pene ca la Sylphy): aripile mici ies din colțurile de sus.
-// Înger: aripi albastru-gri, inel auriu mic. Apăsat (demon): aripi negre zdrențuite, coroană cu țepi, ochi roșu.
-const SECRET_WING = 'A'; // 27 Dec: A = aripi ridicate, B = în lateral, C = aripioare mici
-const SECRET_EYE = (() => {
-  const f = (n) => n.toFixed(2), INK = '#1a1218';
-  const GEOM = {
-    A: { bone: [[-14, -16], [-17, -24], [-21, -31]], rows: [[8, 0.15, 1, [135, 205], [8, 14], [2.6, 3.2]], [7, 0.05, 0.95, [130, 200], [5, 8], [2.6, 2.8]], [5, 0, 0.8, [120, 190], [3, 4.5], [2.2, 2.2]]] },
-    B: { bone: [[-14, -16], [-21, -21], [-29, -25]], rows: [[8, 0.15, 1, [110, 165], [8, 13], [2.6, 3.2]], [7, 0.05, 0.95, [105, 160], [5, 7.5], [2.6, 2.8]], [5, 0, 0.8, [100, 150], [3, 4.2], [2.2, 2.2]]] },
-    C: { bone: [[-14, -16], [-16, -21], [-20, -25]], rows: [[7, 0.15, 1, [140, 215], [6, 10], [2.4, 3]], [6, 0.05, 0.95, [130, 205], [4, 6], [2.4, 2.6]], [4, 0, 0.8, [120, 195], [2.6, 3.6], [2, 2]]] },
-  }[SECRET_WING];
-  const bone = (t) => { const [a, b, c] = GEOM.bone, u = 1 - t; return [u * u * a[0] + 2 * t * u * b[0] + t * t * c[0], u * u * a[1] + 2 * t * u * b[1] + t * t * c[1]]; };
-  const feather = (x, y, ang, len, w, fill, ragged, extra = '') => {
-    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, P = (k, o) => [x + dx * len * k + nx * o, y + dy * len * k + ny * o];
-    if (!ragged) { const m1 = P(0.45, w), m2 = P(0.45, -w), t = P(1, 0); return `<path fill="${fill}"${extra} d="M${f(x)} ${f(y)}Q${f(m1[0])} ${f(m1[1])} ${f(t[0])} ${f(t[1])}Q${f(m2[0])} ${f(m2[1])} ${f(x)} ${f(y)}Z"/>`; }
-    const pts = [[0, 0], [0.35, w], [0.7, w * 0.9], [0.8, w * 0.3], [0.92, w * 0.6], [1, 0], [0.86, -w * 0.4], [0.75, -w * 0.9], [0.4, -w]].map(([k, o]) => P(k, o));
-    return `<path fill="${fill}"${extra} d="M${pts.map((q) => f(q[0]) + ' ' + f(q[1])).join('L')}Z"/>`;
-  };
-  const wing = (demon) => {
-    const pal = demon ? ['#2b2027', '#43303a', '#6a4650'] : ['#5f7fa3', '#93b2cc', '#d7e2ea'];
-    let sil = '', fill = '';
-    GEOM.rows.forEach(([n, t0, t1, [a0, a1], [l0, l1], [w0, w1]], ri) => {
-      for (let k = n - 1; k >= 0; k--) {
-        const t = t0 + (t1 - t0) * k / (n - 1), [x, y] = bone(t), a = [x, y, (a0 + (a1 - a0) * t) * Math.PI / 180, l0 + (l1 - l0) * t, (w0 + (w1 - w0) * t) * 1.35];
-        sil += feather(...a, INK, demon && ri < 2);
-        fill += feather(...a, pal[ri], demon && ri < 2, ` stroke="${INK}" stroke-width=".8" stroke-linejoin="round"`);
-      }
-    });
-    const b = GEOM.bone;
-    return `<g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round">${sil}</g>${fill}<path fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" d="M${b[0]} ${b[1]}Q${b[1][0]} ${b[1][1]} ${b[2][0]} ${b[2][1]}"/>`;
-  };
-  const pair = (demon, cls) => `<g class="${cls}"><g>${wing(demon)}</g><g transform="scale(-1 1)">${wing(demon)}</g></g>`;
-  const spikes = [-5.6, -2.8, 0, 2.8, 5.6].map((x, i) => { const h = i === 2 ? 6 : (i % 2 ? 4 : 5); return `${f(x - 1.2)} -12.5 L${f(x)} ${f(-12.5 - h)} L${f(x + 1.2)} -12.5`; }).join(' L');
-  const al = 'M-11 1 Q-5 -6.5 0 -6.5 Q5 -6.5 11 1 Q5 8 0 8 Q-5 8 -11 1Z';
-  const lash = [[-7, 3.6, -8.6, 7], [-3.4, 5.2, -4.1, 8.7], [0, 5.7, 0, 9.3], [3.4, 5.2, 4.1, 8.7], [7, 3.6, 8.6, 7]]
-    .map(([a, b, c, d]) => `<path d="M${a} ${b}L${c} ${d}" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M${a} ${b}L${c} ${d}" stroke="#e6d6a6" stroke-width="1" stroke-linecap="round"/>`).join('');
-  return '<svg class="se-svg" viewBox="-40 -40 80 66" aria-hidden="true">'
-    + pair(false, 'se-wa') + pair(true, 'se-wd')
-    + `<g class="se-halo"><ellipse cx="0" cy="-13" rx="6" ry="1.9" fill="none" stroke="${INK}" stroke-width="3.4"/><ellipse cx="0" cy="-13" rx="6" ry="1.9" fill="none" stroke="#e8c15a" stroke-width="1.5"/></g>`
-    + `<g class="se-crown"><path d="M-6.5 -11.6 L${spikes} L6.5 -11.6 Q0 -10 -6.5 -11.6Z" fill="#d9a43a" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="0" cy="-13.4" r=".9" fill="#e02020" stroke="${INK}" stroke-width=".5"/></g>`
-    + `<g class="se-open"><path class="se-white" d="${al}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`
-    + `<circle class="se-iris" cy="1" r="5" stroke="${INK}" stroke-width="1.3"/><circle class="se-ring" cy="1" r="3.3"/>`
-    + `<ellipse cy="1" rx="1.2" ry="3.8" fill="${INK}"/><circle class="se-shine" cx="1.8" cy="-1.2" r=".9"/>`
-    + `<path d="M-8.5 -4 Q0 -10.5 8.5 -4" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/></g>`
-    + `<g class="se-shut"><path d="M-10 0 Q0 7.5 10 0" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M-10 0 Q0 7.5 10 0" fill="none" stroke="#e6d6a6" stroke-width="1.5" stroke-linecap="round"/>${lash}</g>`
-    + '</svg>';
-})();
+// 27 Dec: desenul e luat din pozele de referință ale utilizatorului (aripile Sylphy, coroana demonului), pictat, cu tuș gros.
+// Aripile mici ies din colțurile de sus ale pătratului. Înger: aripi albastru-gri, inel auriu mic, ochi auriu.
+// Apăsat (demon): aripile se fac negre, coroana cu țepi, ochiul roșu ca la logo. Pozele sunt în assets/ui/secret/.
+const SECRET_EYE = ['wing-angel-l:se-w l a', 'wing-angel-r:se-w r a', 'wing-demon-l:se-w l d', 'wing-demon-r:se-w r d',
+  'halo:se-halo', 'crown:se-crown', 'eye-closed:se-e shut', 'eye-angel:se-e open', 'eye-demon:se-e evil']
+  .map((x) => { const [f, c] = x.split(':'); return `<img class="${c}" src="assets/ui/secret/${f}.png" alt="" draggable="false">`; }).join('');
 function openTeaser() {
   let w = document.getElementById('teaser');
   if (!w) {

@@ -1508,34 +1508,32 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #teaser .tz-b small { font-size: 11px; position: relative; top: 1px; }
 #teaser .tz-b:hover { border-color: #ffd36b; }
 #teaser .tz-b.on { border-color: #ffd36b; color: #ffd36b; box-shadow: 0 0 8px rgba(255, 211, 107, .55); }
-/* 27 Dec: teaserul bonus secret. Pătrățel 38 x 38 transparent, rămâne pătrat și la hover.
-   Tuș gros, aripi mici din colțurile de sus (desenate în spatele pătratului), inel mic de halo deasupra ochiului. */
-#teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; border: 1px solid rgba(231, 214, 170, .25);
-  border-radius: 4px; background: rgba(255, 255, 255, .03); box-shadow: none; transition: background .25s, box-shadow .25s, border-color .25s; z-index: 0; }
-#teaser .tz-secret .se-svg { position: absolute; left: -21px; top: -21px; width: 80px; height: 66px; overflow: visible; pointer-events: none; z-index: -1; }
-#teaser .tz-secret .se-wa, #teaser .tz-secret .se-wd, #teaser .tz-secret .se-halo, #teaser .tz-secret .se-crown, #teaser .tz-secret .se-open { opacity: 0; transition: opacity .25s, transform .35s cubic-bezier(.2, .9, .3, 1.15); }
-#teaser .tz-secret .se-wa, #teaser .tz-secret .se-wd { transform-origin: 40px 24px; transform: scale(.6) translateY(6px); }
-#teaser .tz-secret .se-white { fill: #efe5cd; }
-#teaser .tz-secret .se-iris { fill: #8fb3a8; }
-#teaser .tz-secret .se-ring { fill: #c9dcc0; opacity: .6; }
-#teaser .tz-secret .se-shine { fill: #fff; }
-#teaser .tz-secret .se-open { transform-box: fill-box; transform-origin: center; transform: scaleY(.1); }
-#teaser .tz-secret .se-shut { transition: opacity .2s; }
+/* 27 Dec: teaserul bonus secret. Pătrățel 38 x 38 transparent, rămâne pătrat și la hover. Straturi de poze pictate
+   (assets/ui/secret): aripi mici din colțurile de sus (în spatele pătratului), inel / coroană, ochi închis / înger / demon. */
+#teaser .tz-b.tz-secret { width: 38px; min-width: 38px; height: 38px; position: relative; overflow: visible; isolation: isolate; border: 1px solid rgba(231, 214, 170, .25);
+  border-radius: 4px; background: rgba(255, 255, 255, .03); box-shadow: none; transition: background .25s, box-shadow .25s, border-color .25s; }
+#teaser .tz-secret img { position: absolute; pointer-events: none; user-select: none; opacity: 0; transition: opacity .22s, transform .35s cubic-bezier(.2, .9, .3, 1.15); }
+#teaser .tz-secret .se-w { height: 30px; width: auto; top: -22px; z-index: -1; }
+#teaser .tz-secret .se-w.l { right: 27px; transform-origin: 100% 100%; transform: rotate(25deg) scale(.5); }
+#teaser .tz-secret .se-w.r { left: 27px; transform-origin: 0 100%; transform: rotate(-25deg) scale(.5); }
+#teaser .tz-secret .se-halo { width: 15px; height: 5px; left: 11px; top: 3px; transform: translateY(3px); }
+#teaser .tz-secret .se-crown { width: 20px; height: 12px; left: 8px; top: 0; transform: translateY(3px); }
+#teaser .tz-secret .se-e { width: 24px; height: 15px; left: 6px; top: 13px; }
+#teaser .tz-secret .se-e.shut { opacity: 1; }
+#teaser .tz-secret .se-e.open { filter: drop-shadow(0 0 2.5px rgba(255, 214, 120, .9)); }
+#teaser .tz-secret .se-e.evil { filter: drop-shadow(0 0 3px rgba(255, 40, 20, .95)); }
+#teaser .tz-secret .se-e.open, #teaser .tz-secret .se-e.evil { transform: scaleY(.15); }
 /* hover (și cât rulează teaserul secret): pătratul se luminează, ochiul se deschide, apar inelul și aripile de înger */
 #teaser .tz-b.tz-secret:hover, #teaser .tz-b.tz-secret.on { border: 1.5px solid #e9c46e;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 246, 220, .85), rgba(238, 207, 168, .4) 55%, rgba(190, 160, 220, .22)); box-shadow: 0 0 10px rgba(255, 220, 150, .4); }
-#teaser .tz-secret:hover .se-wa, #teaser .tz-secret:hover .se-halo, #teaser .tz-secret:hover .se-open,
-#teaser .tz-secret.on .se-wa, #teaser .tz-secret.on .se-halo, #teaser .tz-secret.on .se-open { opacity: 1; transform: none; }
-#teaser .tz-secret:hover .se-shut, #teaser .tz-secret.on .se-shut { opacity: 0; }
-/* apăsat: demon. Aripi negre zdrențuite, coroană cu țepi, ochi negru cu iris roșu, pătratul ca eclipsa */
+  background: radial-gradient(circle at 50% 55%, rgba(255, 246, 220, .8), rgba(238, 207, 168, .38) 55%, rgba(190, 160, 220, .2)); box-shadow: 0 0 10px rgba(255, 220, 150, .4); }
+#teaser .tz-secret:hover .se-w.a, #teaser .tz-secret:hover .se-halo, #teaser .tz-secret:hover .se-e.open,
+#teaser .tz-secret.on .se-w.a, #teaser .tz-secret.on .se-halo, #teaser .tz-secret.on .se-e.open { opacity: 1; transform: none; }
+#teaser .tz-secret:hover .se-e.shut, #teaser .tz-secret.on .se-e.shut { opacity: 0; }
+/* apăsat: demon. Aripi negre, coroană cu țepi, ochi roșu, pătratul ca eclipsa */
 #teaser .tz-b.tz-secret:active { border: 1.5px solid #ff6036;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 106, 50, .55), rgba(122, 10, 20, .45) 60%, rgba(20, 0, 6, .6)); box-shadow: 0 0 12px rgba(255, 70, 30, .55); }
-#teaser .tz-secret:active .se-wa, #teaser .tz-secret:active .se-halo { opacity: 0; }
-#teaser .tz-secret:active .se-wd, #teaser .tz-secret:active .se-crown { opacity: 1; transform: none; }
-#teaser .tz-secret:active .se-white { fill: #0e0a0e; }
-#teaser .tz-secret:active .se-iris { fill: #d1141c; }
-#teaser .tz-secret:active .se-ring { fill: #ff5a2a; opacity: .55; }
-#teaser .tz-secret:active .se-shine { fill: #ffb08a; }
+  background: radial-gradient(circle at 50% 55%, rgba(255, 106, 50, .55), rgba(122, 10, 20, .45) 60%, rgba(20, 0, 6, .6)); box-shadow: 0 0 12px rgba(255, 70, 30, .55); }
+#teaser .tz-secret:active .se-w.a, #teaser .tz-secret:active .se-halo, #teaser .tz-secret:active .se-e.open, #teaser .tz-secret:active .se-e.shut { opacity: 0; }
+#teaser .tz-secret:active .se-w.d, #teaser .tz-secret:active .se-crown, #teaser .tz-secret:active .se-e.evil { opacity: 1; transform: none; }
 #teaser .tz-x { position: absolute; top: -10px; right: -58px; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #8a6a3a; background: linear-gradient(#7a5326, #4a311f);
   color: #fff4dc; font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px #000; }
 #teaser .tz-x:hover { border-color: #ffd36b; color: #ffd36b; }
