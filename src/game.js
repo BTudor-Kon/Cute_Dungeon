@@ -497,6 +497,7 @@ let TUT_NEXT = null;
 function startGame(picks, modeId, startKind = 'middle') {
   // 22 Dec: fiecare meci nou pornește cu consola de admin resetată (nimic activ din meciul trecut).
   ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false; ADM.tp = false;
+  if (ADM.pause) setPause(false);
   const mode = modeFor(modeId);
   const n = picks.length;
   const sides = SIDE_ORDER[n];
@@ -1262,6 +1263,12 @@ function animateRoll(zone, monster, done, pre = null) {
   }
   // B: zarurile zboară în cerc, se rostogolesc, apoi ard și apare totalul.
   if (!tm || !tp || !sm || !sp || !box) return; // fereastra zarurilor nu mai e deschisă
+  // 28 Dec: la Reroll fereastra e aceeași; ștergem starea aruncării de dinainte, ca animația să ruleze iar de la zero.
+  [tm, tp].forEach((t) => t.classList.remove('burn', 'show', 'won'));
+  document.querySelectorAll('#modal-box .arena .side.winner').forEach((e) => e.classList.remove('winner'));
+  const res0 = document.querySelector('#modal-box .result');
+  if (res0) { res0.className = 'result'; res0.innerHTML = ''; }
+  sm.innerHTML = ''; sp.innerHTML = ''; box.innerHTML = '';
   const throwIn = (tray, r, cls) => {
     tray.innerHTML = r.dice.map((d, i) => {
       const a = (i / r.dice.length) * Math.PI * 2 + Math.random() * 0.8, rad = r.dice.length > 1 ? 14 + Math.random() * 10 : 0;
@@ -1274,6 +1281,9 @@ function animateRoll(zone, monster, done, pre = null) {
     document.querySelectorAll('#modal-box .tray .die').forEach((e) => { e.innerHTML = pipFace(); });
     if (++n > 6) clearInterval(flick);
   }, 95);
+  // 28 Dec: zarul se oprește și arată cifra căzută (ex. 1, 1, 0, 0), la tine și la monstru, apoi arde.
+  const showVals = (tray, r) => tray.querySelectorAll('.die.xs').forEach((e, i) => { e.classList.remove('pipd'); e.classList.add('val'); e.textContent = r.dice[i].value; });
+  setTimeout(() => { clearInterval(flick); showVals(tm, m); showVals(tp, p); }, 900);
   // Zarurile ard: fiecare se desface în particule (jar) care urcă și se sting.
   const embers = (tray) => tray.querySelectorAll('.die.xs').forEach((d) => {
     const x = parseFloat(d.style.getPropertyValue('--x')) || 0, y = parseFloat(d.style.getPropertyValue('--y')) || 0;
@@ -1286,14 +1296,14 @@ function animateRoll(zone, monster, done, pre = null) {
       tray.appendChild(e);
     }
   });
-  setTimeout(() => { [tm, tp].forEach((t) => { embers(t); t.classList.add('burn'); }); }, 950);
-  setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('show')); }, 1130);
+  setTimeout(() => { [tm, tp].forEach((t) => { embers(t); t.classList.add('burn'); }); }, 1650);
+  setTimeout(() => { [tm, tp].forEach((t) => t.classList.add('show')); }, 1830);
   setTimeout(() => {
     sm.innerHTML = m.dice.map((d) => `<div class="die sm ${pre ? dieCls(d, '') : 'monster'}">${d.value}</div>`).join('') + fixedChip(m);
     sp.innerHTML = p.dice.map((d) => `<div class="die sm ${dieCls(d, '')}">${d.value}</div>`).join('') + fixedChip(p);
     (p.total > m.total ? tp : tm).classList.add('won');
     finish();
-  }, 1550);
+  }, 2250);
 }
 
 // ---------- Întâlnire cu alt jucător (15 Dec) ----------
@@ -2406,7 +2416,24 @@ function renderBoard() {
 
   // DEMO TEST: new ground + voxel objects + coins (src/demo/demo.js). Other maps: nothing changes.
   if (S.mode.demo) DEMO.decorate(b, S, demoTokens(P), () => render()); else DEMO.off();
+  demoNet(P);
 }
+
+// DEMO TEST în co-op (28 Dec): pozele tile-urilor și stratul cu obiecte se desenează în browserul fiecăruia
+// (copia invitatului nu poate folosi pozele făcute la gazdă). Gazda trimite doar datele tile-urilor și ce stă pe ele.
+const DNET = { last: '', at: 0 };
+function demoNet(P) {
+  if (!ONL.on || ONL.role !== 'host' || !NETW.NET.conns.length) return;
+  const d = S.mode.demo ? {
+    board: [...S.board].filter(([, c]) => c).map(([k, c]) => [k, { roads: c.roads, zone: c.zone, special: c.special, id: c.id }]),
+    cam: S.cam, sun: S.sun, fog: S.fog, fogShape: S.fogShape, curSz: S.curSz, tokens: demoTokens(P),
+  } : { off: true };
+  const str = JSON.stringify(d);
+  if (str === DNET.last && Date.now() - DNET.at < 2000) return; // la 2 s trimitem oricum (un invitat abia intrat)
+  DNET.last = str; DNET.at = Date.now();
+  NETW.toAll({ t: 'demo', s: str });
+}
+setInterval(() => { if (S && !HEADLESS) try { demoNet(cp()); } catch (e) { /* nimic */ } }, 2000);
 
 // DEMO TEST: what stands on each tile, drawn as coins on the Demo Test map.
 function demoTokens(P) {
@@ -2775,7 +2802,19 @@ function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const m
 function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
 function adminClear() {
   ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false; ADM.tp = false;
+  if (ADM.pause) setPause(false);
   if (S) { S.players.forEach((P) => { P.spells = P.admStash || P.spells.filter((c) => !c.admin); P.admStash = null; }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
+}
+// 28 Dec: Pauză (consola ~, mai ales pentru co-op): timerul turei stă pe loc, boții nu joacă, nimeni nu poate apăsa în joc
+// (gazda are un strat peste joc, apăsările invitaților sunt ignorate). Invitații văd același strat „Paused”.
+function setPause(on) {
+  ADM.pause = on;
+  globalThis.__cdPaused = on;
+  let ov = $('pause-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'pause-ov'; ov.innerHTML = '<div class="po-box"><b>⏸️ Paused</b><i>The host paused the game</i></div>'; document.body.appendChild(ov); }
+  ov.classList.toggle('hidden', !on);
+  if (on) AFK.pauseLeft = Math.max(0, (AFK.end || Date.now()) - Date.now());
+  else if (AFK.pauseLeft != null) { AFK.end = Date.now() + AFK.pauseLeft; AFK.pauseLeft = null; }
 }
 function adminRender() {
   const box = $('admin-box');
@@ -2788,12 +2827,14 @@ function adminRender() {
     ${row('luck', '🍀', 'Luck', 'Every chest gives a legendary card', ADM.luck)}
     ${row('place', '<span class="cdx-tiles"><img src="assets/tiles/2.1.jpg"><svg viewBox="0 0 28 30" width="28" height="30"><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 3 A 14 14 0 0 1 23 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 16 L23 21.5 L27.5 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>', 'Free place', 'Any number of tiles anywhere (own zone), unlimited steps', ADM.place)}
     ${row('tp', '📍', 'Teleport', 'Click any tile on the map: your hero goes there (free)', ADM.tp)}
+    ${row('pause', '⏸️', 'Pause', 'Stops the game and the turn timer for everyone', ADM.pause)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
     <div class="cdx-b clear" role="button" tabindex="0" data-a="clear"><span class="cdx-ic">🧹</span><span class="cdx-t"><b>Clear</b><i>Turn everything above off</i></span><span class="cdx-on"></span></div>`;
   box.querySelectorAll('.cdx-b').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.a;
       if (a === 'bots') { BOTS.open = !BOTS.open; botsRender(); adminRender(); return; }
+      if (a === 'pause') { setPause(!ADM.pause); adminRender(); return; }
       if (!S || S.over) return;
       const P = cp();
       if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
@@ -3383,7 +3424,7 @@ function onlineJoin(code) {
     else if (d.t === 'clock') { NETW.NET.left = d.left; NETW.NET.frac = d.frac; NETW.guestNote(); }
     else if (d.t === 'seat') { NETW.NET.note = d.state === 'back' ? 'A bot plays for you. Wait for the host to accept you.' : ''; NETW.guestNote(); }
     else if (d.t === 'sfx') sfx(d.name);
-    else if (d.t === 'fx') NETW.guestFx(d);
+    else if (d.t === 'fx' || d.t === 'demo') NETW.guestFx(d);
     else if (d.t === 'full') { ONL.status = 'The room is full or the game already started.'; ONL.dead = true; renderLobby(); }
     else if (d.t === 'kicked') { ONL.dead = true; ONL.status = 'The host removed you from the room.'; NETW.NET.note = 'The host removed you from the game.'; NETW.guestNote(); NETW.leaveLink(); renderLobby(); }
   };
@@ -3484,7 +3525,7 @@ function focusOn(P) {
 // 24 Dec: timpul e pe toată tura (30 / 45 / 60 s, ales în lobby), cu ceasul real: nu se mai resetează la clic,
 // la o fereastră nouă sau când schimbi tab-ul. Când se termină, jocul face pașii de AFK până se termină tura.
 const AFK = { t: Date.now(), cur: -1, turn: 0, end: 0, act: 0 };
-const TURN_TIMES = [30, 45, 60];
+const TURN_TIMES = [45, 60, 90];
 // 24 Dec: nivelele boților (cheile din tools/sim/bots.mjs): Easy, Smart, Expert (mai îndrăzneț la boss).
 const BOT_NAME = { simple: 'Easy', smart: 'Smart', expert: 'Expert' };
 function afkTouch() { /* 24 Dec: activitatea nu mai dă timp înapoi */ }
@@ -3621,6 +3662,7 @@ setInterval(() => {
   const seat = ONL.seats[actor()];
   const open = !$('modal').classList.contains('hidden');
   if (AFK.cur !== S.cur || AFK.turn !== S.turn) { AFK.cur = S.cur; AFK.turn = S.turn; AFK.end = Date.now() + (SEL.turnSec || 45) * 1000; AFK.act = 0; }
+  if (ADM.pause) { AFK.end = Date.now() + (AFK.pauseLeft || 0); return; } // pauză: timpul stă, nimeni nu joacă
   const total = (SEL.turnSec || 45) * 1000, ms = Math.max(0, AFK.end - Date.now());
   const left = Math.ceil(ms / 1000);
   turnBar(ms / total, left);

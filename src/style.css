@@ -749,9 +749,15 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #stuck-box .st-bolt { width: 13px; height: 13px; }
 #stuck-box .st-ic svg { width: 30px; height: 30px; display: block; margin-top: -1px; }
 /* Consola de admin (~): mărime fixă, nimic nu sare */
-#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 530px; /* 27 Dec: 8 rows (Teleport added) */ box-sizing: border-box; padding: 10px;
+#admin-box { position: fixed; left: 14px; top: 8px; z-index: 9999; width: 300px; height: 590px; /* 28 Dec: 9 rows (Pause added); 27 Dec: 8 rows (Teleport added) */ box-sizing: border-box; padding: 10px;
   background: linear-gradient(#4a311f, #332216); border: 3px solid #8a6a3a; border-radius: 12px; color: #fff4dc; box-shadow: 0 8px 30px #000; display: flex; flex-direction: column; gap: 6px; }
 #admin-box.hidden { display: none; }
+#pause-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 6, 2, .55); display: flex; align-items: center; justify-content: center; }
+#pause-ov.hidden { display: none; }
+#pause-ov .po-box { width: 320px; height: 110px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: #3a2210; border: 3px solid #c89a52; border-radius: 12px; box-shadow: 0 10px 40px #000; color: #fff4dc; }
+#pause-ov .po-box b { font: 900 34px/1 Nunito, sans-serif; color: #ffd36b; }
+#pause-ov .po-box i { font: 600 15px/1 Nunito, sans-serif; font-style: normal; opacity: .85; }
 #admin-box .cdx-h { height: 24px; display: flex; justify-content: space-between; align-items: center; color: #ffd36b; font-size: 15px; }
 #admin-box .cdx-h span { font-size: 11px; opacity: .6; color: #fff4dc; }
 #admin-box .cdx-b { flex: none; height: 54px; user-select: none; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; cursor: pointer;
@@ -1264,6 +1270,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 .tray .die.xs { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 5px; border-width: 1.5px;
   transform: translate(var(--x), var(--y)); animation: thrown .62s cubic-bezier(.25, .9, .35, 1) both; animation-delay: var(--d); transition: opacity .35s, transform .35s, filter .35s; }
 .tray .die.xs.monster { background: #f7dede; }
+.tray .die.xs.val { display: flex; align-items: center; justify-content: center; font: 900 15px/1 Nunito, sans-serif; color: #3a2210; animation: none; transform: translate(var(--x), var(--y)); }
 @keyframes thrown {
   0% { transform: translate(var(--fx), var(--fy)) rotate(var(--rot)) scale(1.7); opacity: 0; }
   30% { opacity: 1; }
