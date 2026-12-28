@@ -1579,9 +1579,9 @@ function meetMonster(zone, m0 = null) {
   }]);
   showModal(monsterHtml(m, false, 'Try to tame it. If you succeed, it becomes your pet.'), btns);
 }
-// Vampire (27 Dec): când bate un monstru (îl îmblânzește sau îl învinge cu vrăji) și mai are doar 1 viață, primește +1 viață.
+// Vampire (27 Dec, 28 Dec: de la 2 vieți în jos): când bate un monstru (tame sau vrăji) și are cel mult 2 vieți, primește +1 viață.
 function vampHeal(P) {
-  if (!pw(P).lastHeartHeal || P.lives !== 1 || P.lives >= maxLives(P)) return;
+  if (!pw(P).lastHeartHeal || P.lives > pw(P).lastHeartHeal || P.lives >= maxLives(P)) return;
   P.lives++;
   log(`${P.name} drinks: +1 life (${P.lives}).`);
 }
