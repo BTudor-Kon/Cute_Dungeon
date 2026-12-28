@@ -1282,7 +1282,13 @@ function animateRoll(zone, monster, done, pre = null) {
     if (++n > 6) clearInterval(flick);
   }, 95);
   // 28 Dec: zarul se oprește și arată cifra căzută (ex. 1, 1, 0, 0), la tine și la monstru, apoi arde.
-  const showVals = (tray, r) => tray.querySelectorAll('.die.xs').forEach((e, i) => { e.classList.remove('pipd'); e.classList.add('val'); e.textContent = r.dice[i].value; });
+  // 28 Dec (user): fața căzută cu puncte: 1 = un punct, 2 = două, 3 = trei, 0 = față goală (doar zarul de admin 20 rămâne cifră).
+  const pipsOf = (v) => (v === 0 ? '<svg viewBox="0 0 24 24"></svg>' : PIPS[v] ? `<svg viewBox="0 0 24 24">${PIPS[v].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3"/>`).join('')}</svg>` : null);
+  const showVals = (tray, r) => tray.querySelectorAll('.die.xs').forEach((e, i) => {
+    const v = r.dice[i].value, svg = pipsOf(v);
+    e.style.animation = 'none';
+    if (svg) e.innerHTML = svg; else { e.classList.remove('pipd'); e.classList.add('val'); e.textContent = v; }
+  });
   setTimeout(() => { clearInterval(flick); showVals(tm, m); showVals(tp, p); }, 900);
   // Zarurile ard: fiecare se desface în particule (jar) care urcă și se sting.
   const embers = (tray) => tray.querySelectorAll('.die.xs').forEach((d) => {
