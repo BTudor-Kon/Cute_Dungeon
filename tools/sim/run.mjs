@@ -2,6 +2,7 @@
 // Exemplu: node tools/sim/run.mjs --map diamond --players 2 --games 200 --bot smart
 // Opțiuni: --map rings|diamond|band|random  --size physical|digital  --start middle|corner|random (doar Random)
 //          --players 1-4  --games N  --bot simple|smart|expert (Easy / Smart / Expert)  --classes ABC (ce clase iau jucătorii, pe rând)
+//          --hero all|warrior|vampire|fairy|witch|druid|wolf  --pvp (boții atacă alți jucători)
 //          --seed N  --maxTurns N  --json fișier.json  --workers N
 //          --workers N (câte procese în paralel, implicit 3)
 import { fork } from 'child_process';
@@ -30,6 +31,6 @@ await Promise.all(Array.from({ length: WORKERS }, async () => { while (chunks.le
 const games = results.filter(Boolean).flat();
 const secs = (Date.now() - t0) / 1000;
 
-console.log(summarize(games, { map: MAP, size: SIZE, start: START, players: NP, bot: BOT, maxTurns: MAX_TURNS, secs }));
+console.log(summarize(games, { map: MAP, size: SIZE, start: START, players: NP, hero: args.hero || 'all', pvp: args.pvp ? 'on' : 'off', bot: BOT, maxTurns: MAX_TURNS, secs }));
 if (args.hashes) console.log('\nGame fingerprints: ' + games.map((g) => g.hash).join(' '));
 if (args.json) fs.writeFileSync(args.json, JSON.stringify({ args, games: games.map(({ events: _, ...g }) => g) }, null, 1));

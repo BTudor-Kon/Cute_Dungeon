@@ -35,12 +35,12 @@ export async function runBots(o, onProgress, shouldStop = () => false) {
   const t0 = Date.now();
   try {
     for (let g = 0; g < o.games && !shouldStop(); g++) {
-      games.push(playGame(G, bot, { g, map: o.map, size: o.size, start: o.start || 'middle', players: o.players, maxTurns: o.maxTurns || 200 }));
+      games.push(playGame(G, bot, { g, map: o.map, size: o.size, start: o.start || 'middle', players: o.players, hero: o.hero || 'all', pvp: o.pvp === 'on', maxTurns: o.turns || o.maxTurns || 200 }));
       onProgress(g + 1, o.games);
       await new Promise((r) => setTimeout(r, 0)); // lasă pagina să respire între partide
     }
   } finally {
     fr.remove();
   }
-  return summarize(games, { ...o, start: o.start || 'middle', maxTurns: o.maxTurns || 200, secs: (Date.now() - t0) / 1000 });
+  return summarize(games, { ...o, start: o.start || 'middle', maxTurns: o.turns || o.maxTurns || 200, secs: (Date.now() - t0) / 1000 });
 }

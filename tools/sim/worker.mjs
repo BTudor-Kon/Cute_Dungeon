@@ -17,7 +17,7 @@ const games = [];
 const FROM = +args.from, TO = +args.to;
 for (let g = FROM; g < TO; g++) {
   reseed(SEED * 100003 + g);
-  const r = playGame(G, bot, { g, map: MAP, size: SIZE, start: START, players: NP, classes: args.classes || 'ABC', maxTurns: MAX_TURNS });
+  const r = playGame(G, bot, { g, map: MAP, size: SIZE, start: START, players: NP, classes: args.classes || 'ABC', hero: args.hero || 'all', pvp: !!args.pvp, maxTurns: MAX_TURNS });
   r.seed = SEED * 100003 + g;
   r.hash = crypto.createHash('md5').update(JSON.stringify(r.events.map(({ duration_s, think_avg_s, think_max_s, ...e }) => e))).digest('hex').slice(0, 10);
   games.push(r);
