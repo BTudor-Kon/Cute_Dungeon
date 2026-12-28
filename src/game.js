@@ -1565,6 +1565,7 @@ new MutationObserver(fitFightNames).observe(document.getElementById('modal-box')
 function meetMonster(zone, m0 = null) {
   const P = cp();
   const m = m0 || makeMonster(zone);
+  S.meetM = m; // boții (Druid) se uită la monstru înainte să aleagă Leave sau Tame
   log(`You met ${m.name} (zone ${zone}).`);
   const btns = [['Tame', () => tame(m)]];
   // Druid (27 Dec): vede monstrul și poate pleca înainte de zar, 1 dată pe tură. Monstrul rămâne pe placă, la fel (ca la Skip).
@@ -2817,13 +2818,17 @@ function adminRender() {
 // ---------- Bots (consola ~) ----------
 // Fereastra Bots: alegi harta, jucătorii, botul și câte partide; boții joacă într-un iframe ascuns
 // (tools/sim/browser.mjs, încărcat doar când apeși Run) și aici apar cifrele. Mărime fixă, nimic nu sare.
-const BOTS = { open: false, map: 'rings', size: 'physical', start: 'middle', players: 1, bot: 'smart', games: 50, running: false, stop: false, done: 0, text: '' };
+const BOTS = { open: false, map: 'rings', size: 'physical', start: 'middle', players: 1, hero: 'all', bot: 'smart', pvp: 'off', turns: 200, games: 50, running: false, stop: false, done: 0, text: '' };
 const BOT_OPTS = [
   ['map', 'Map', [['rings', 'Square'], ['diamond', 'Diamond'], ['band', 'Band'], ['random', 'Random'], ['free', 'Free for all']]],
   ['size', 'Size', [['physical', 'Physical'], ['digital', 'Digital']]], // Square/Diamond/Band
   ['start', 'Start', [['middle', 'Middle'], ['corner', 'Corner'], ['random', 'Random']]], // doar Random map
   ['players', 'Players', [[1, '1'], [2, '2'], [3, '3'], [4, '4']]],
+  // 28 Dec: Hero = toți pe rând (fiecare personaj joacă la fel de des) sau toți boții cu același personaj.
+  ['hero', 'Hero', [['all', 'All'], ['warrior', 'Warrior'], ['vampire', 'Vampire'], ['fairy', 'Fairy'], ['witch', 'Witch'], ['druid', 'Druid'], ['wolf', 'Wolf']]],
   ['bot', 'Bot', [['simple', 'Easy'], ['smart', 'Smart'], ['expert', 'Expert']]],
+  ['pvp', 'PvP', [['off', 'Off'], ['on', 'On']]], // On: Smart/Expert atacă alt jucător când au zaruri mai bune
+  ['turns', 'Max turns', [[100, '100'], [200, '200'], [300, '300']]],
   ['games', 'Games', [[20, '20'], [50, '50'], [100, '100'], [200, '200']]],
 ];
 // Rândul 2 are loc fix: Size (Square/Diamond/Band), Start (Random), sau gol invizibil (Free for all).
@@ -2843,13 +2848,13 @@ function botsRender() {
   box.innerHTML = `<div class="bb-h"><b>🤖 Bots</b><span>balance test, your game is not touched</span><button class="bb-x" title="Close">✕</button></div>
     ${BOT_OPTS.map(([k, label, opts]) => k === 'size' || k === 'start' ? null : [k, label, opts]).filter(Boolean).slice(0, 1).map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
     ${botsSizeRow(dis)}
-    ${BOT_OPTS.filter(([k]) => !['map', 'size', 'start'].includes(k)).map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
+    ${BOT_OPTS.filter(([k]) => !['map', 'size', 'start'].includes(k)).map(([k, label, opts]) => `<div class="bb-row"><span class="bb-l">${label}</span>${opts.map(([v, t]) => `<button class="bb-o${BOTS[k] === v ? ' on' : ''}${k === 'hero' ? ' sm' : ''}" data-k="${k}" data-v="${v}"${dis}>${t}</button>`).join('')}</div>`).join('')}
     <div class="bb-run"><button class="bb-go${BOTS.running ? ' stop' : ''}">${BOTS.running ? '■ Stop' : '▶ Run'}</button>
       <div class="bb-bar"><i style="width:${pct}%"></i><span>${BOTS.running || BOTS.done ? `Game ${BOTS.done} / ${BOTS.games}` : 'Not started'}</span></div></div>
     <pre class="bb-out">${BOTS.text ? BOTS.text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) : 'Press Run. The numbers show up here.'}</pre>`;
   box.querySelector('.bb-x').onclick = () => { BOTS.open = false; botsRender(); adminRender(); };
   box.querySelectorAll('.bb-o').forEach((b) => {
-    b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; BOTS[k] = ['players', 'games'].includes(k) ? +v : v; botsRender(); };
+    b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; BOTS[k] = ['players', 'games', 'turns'].includes(k) ? +v : v; botsRender(); };
   });
   box.querySelector('.bb-go').onclick = async () => {
     if (BOTS.running) { BOTS.stop = true; return; }
@@ -3747,7 +3752,7 @@ function renderLobby() {
 
 // Pentru teste din consolă.
 window.__cd = {
-  get state() { return S; }, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
+  get state() { return S; }, playerDice, canAttack, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
   meetMonster, fight, bossFight, stealSpell, meetFightMonster, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },

@@ -2,7 +2,7 @@
 // simple = merge spre boss, pune cele mai scumpe vrăji, ia tot ce găsește, se luptă cu tot.
 // smart  = alege cea mai bună combinație de vrăji (cu ×2 / ×½), păstrează vrăjile bune când e plin,
 //          sare peste monștri când are 1 viață, bea poțiunea, se luptă cu bossul doar când are șanse.
-import { elementMult, ZONE_ELEMENTS, MAX_CAST } from '../../src/rules.js';
+import { elementMult, ZONE_ELEMENTS, MAX_CAST, monsterDieFor } from '../../src/rules.js';
 import { TILES, rotate, MONSTERS } from '../../src/tiles.js';
 
 const parse = (k) => k.split(',').map(Number);
@@ -27,6 +27,21 @@ export function winChance(spells, m, zone, bonus = 0) {
   const els = ZONE_ELEMENTS[zone];
   return els.filter((el) => bestCombo(spells, m.mana, el, bonus).total >= m.power).length / els.length;
 }
+
+// 28 Dec: șansa exactă ca suma zarurilor tale să bată monstrul (fără zar aruncat, deci nu schimbă partida).
+const sumDist = (faceLists) => faceLists.reduce((d, f) => {
+  const n = new Map();
+  for (const [s, p] of d) for (const v of f) n.set(s + v, (n.get(s + v) || 0) + p / f.length);
+  return n;
+}, new Map([[0, 1]]));
+export function tameChance(myFaces, myFixed, m) {
+  const me = sumDist(myFaces), mo = sumDist(Array.from({ length: m.dice }, () => monsterDieFor(m.zone)));
+  let w = 0;
+  for (const [a, pa] of me) for (const [b, pb] of mo) if (a + myFixed > b + m.fixed) w += pa * pb;
+  return w;
+}
+const flatBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
+const meanDice = (list) => list.reduce((a, d) => a + d.faces.reduce((x, y) => x + y, 0) / d.faces.length, 0);
 
 // Cât valorează o vrajă pentru botul deștept: dmg pe care îl aduce, puțin mai mult dacă e ieftină.
 const spellValue = (c) => c.dmg - c.cost * 0.35;
@@ -57,8 +72,17 @@ export function makeBot(kind = 'simple') {
         }
         throw new Error('no arrow spot');
       }
-      // Întâlnire cu alt jucător: mereu în pace (PvP încă netestat de boți).
-      if (P.meet != null) { cd.comeInPeace(); return true; }
+      // Întâlnire cu alt jucător: în pace, afară de cazul când PvP e pornit la test (28 Dec):
+      // Smart/Expert atacă doar dacă au zaruri mai bune în medie, cel puțin 2 vieți și voie să atace.
+      if (P.meet != null) {
+        const D = S.players[P.meet];
+        if (smart && G.pvp && D && D.lives > 0 && P.lives >= 2 && cd.canAttack(P) && meanDice(cd.playerDice(P)) > meanDice(cd.playerDice(D)) + 0.5) {
+          cd.pvpFight();
+          if (P.meet == null) return true;
+        }
+        cd.comeInPeace();
+        return true;
+      }
       if (smart && P.lives === 1 && P.bonuses.some((b) => b.type === 'fullhp')) { cd.drinkPotion(); }
       if (P.pending) {
         const p = P.pending;
@@ -99,10 +123,12 @@ export function makeBot(kind = 'simple') {
           return true;
         }
         // Blocat: arunci o placă (gratis o dată), rotești placa ta, sau te întorci la start.
-        if (!P.discardUsed) { P.selected = 0; cd.discardSelected(); return true; }
+        // Fairy (28 Dec): rotirea ei e gratis o dată pe tură, deci încearcă întâi rotirea.
+        const fairyRot = P.ch && P.ch.name === 'fairy' && !P.freeRotUsed;
+        if (!P.discardUsed && !fairyRot) { P.selected = 0; cd.discardSelected(); return true; }
         const cell = S.board.get(P.heroPos);
         // Rotirea plăcii tale doar dacă rămâne legată de drumul pe care ai venit (altfel te rupi de restul hărții).
-        if (cell && cell.owner === P.idx && !cell.special) {
+        if (cell && (cell.owner === P.idx || fairyRot) && !cell.special) {
           // Alege rotirea care deschide un loc de pus ȘI păstrează cât mai multe legături cu vecinii.
           const [hr, hc] = parse(P.heroPos);
           const links = () => [[-1, 0], [0, 1], [1, 0], [0, -1]].filter(([dr, dc], d) => { const b = S.board.get(`${hr + dr},${hc + dc}`); return cell.roads[d] && b && b.roads[(d + 2) % 4]; }).length;
@@ -112,8 +138,9 @@ export function makeBot(kind = 'simple') {
           cd.rotateHere(); // înapoi la poziția inițială (4 rotiri)
           for (let i = 0; i < bestRot; i++) cd.rotateHere();
           cd.finishRotate(bestRot > 0);
-          if (bestRot > 0) return true;
+          if (bestRot > 0) { P.botRot = (P.botRot || 0) + 1; return true; }
         }
+        if (!P.discardUsed) { P.selected = 0; cd.discardSelected(); return true; }
         // Înapoi la start doar dacă de acolo chiar poți pune ceva (altfel rămâi blocat pe start pentru totdeauna).
         if (P.heroPos !== P.startPos && this.bestPlacement(G, S, P, P.startPos)) { cd.backToStart(); return true; }
         // Blocat de tot: nimic din ce are un om pe ecran nu ajută. Botul folosește mutarea ascunsă „Old tile”
@@ -321,6 +348,17 @@ export function makeBot(kind = 'simple') {
           if (nt && BONUS_RANK[nt] > BONUS_RANK[P.bonuses[worst].type]) { click(b[worst]); return true; }
         }
         click(b[b.length - 1]);
+        return true;
+      }
+      // Druid (28 Dec): vede monstrul înainte de zar. Smart/Expert pleacă dacă șansa e sub 35% (monstrul rămâne pe placă);
+      // Easy nu se gândește și încearcă mereu. (Înainte, orice bot apăsa primul buton, deci druidul pleca mereu.)
+      const lv = b.find((x) => x.textContent.startsWith('Leave (Druid)'));
+      if (lv) {
+        const tm = b.find((x) => x.textContent === 'Tame');
+        const m = S.meetM;
+        const ch = m ? tameChance(G.cd.playerDice(P).map((d) => d.faces), flatBonus(P), m) : 1;
+        if (smart && ch < 0.35) { P.botLeft = (P.botLeft || 0) + 1; click(lv); return true; }
+        click(tm || b[b.length - 1]);
         return true;
       }
       // Reroll la îmblânzire: ambii boți îl folosesc.
