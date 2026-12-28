@@ -632,6 +632,19 @@ export const LURKERS = {
   2: [['ghost', ghost], ['wyvern', wyvern], ['zmeu', zmeu], ['longSpider', longSpider], ['yeti', yeti], ['iceWraith', iceWraith], ['frostWolves', frostWolves], ['wendigo', wendigo], ['troll', troll], ['harpy', harpy], ['iceGolem', iceGolem], ['banshee', banshee], ['snowSerpent', snowSerpent], ['griffin', side(griffin)], ['chimera', side(chimera)]],
   3: [['balaur', balaur], ['vampireBat', vampireBat], ['wisps', wisps], ['crystalGolem', crystalGolem], ['caveWorm', caveWorm], ['bats', bats], ['slime', slime], ['tentaclePit', tentaclePit], ['ghoul', ghoul], ['mimic', mimic], ['gargoyle', gargoyle], ['scorpion', scorpion], ['ratSwarm', ratSwarm], ['skeletonKnight', skeletonKnight], ['hydra', hydra], ['basilisk', side(basilisk)]],
 };
+// 28 Dec: 7 monsters drawn by the owner as pixel-art sprite sheets (assets/demo/lurk/<name>.webp, frames 8 per row:
+// first the w loop, then i, then s; <name>_eyes.webp = only the glowing pixels). m = how tall the frame is, in metres.
+// w = idle/move loop, i = the special loop (fire breath, web...), s = asleep. No s = never sleeps.
+export const ATLAS = {"aGhost": {"fw": 155, "fh": 122, "cols": 8, "n": {"w": 30}, "ox": 79, "oy": 118, "m": 5}, "aRiftmaw": {"fw": 250, "fh": 92, "cols": 8, "n": {"w": 40, "i": 24, "s": 32}, "ox": 145, "oy": 87, "m": 8}, "aSmallSpider": {"fw": 150, "fh": 114, "cols": 8, "n": {"w": 12, "i": 12, "s": 6}, "ox": 74, "oy": 109, "m": 2.6}, "aSpider": {"fw": 249, "fh": 229, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 124, "oy": 220, "m": 14}, "aPumpkin": {"fw": 154, "fh": 119, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 76, "oy": 109, "m": 3.5}, "aDrake": {"fw": 251, "fh": 121, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 148, "oy": 114, "m": 6.5}, "aYeti": {"fw": 185, "fh": 140, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 101, "oy": 135, "m": 5.5}};
+const atlasFn = () => () => {}; // not built from voxels
+// How often each monster shows up (user, 28 Dec): the 7 new ones in front; of the old ones the long-legged spider,
+// yeti, dragons, ghosts and the evil tree stay as often as the new ones; every other old monster shows up 3x less.
+const NEW_W = 3, FAV = new Set(['longSpider', 'yeti', 'balaur', 'zmeu', 'ghost', 'evilTree']);
+const NEW_BY_ZONE = { 1: ['aGhost', 'aPumpkin', 'aSmallSpider'], 2: ['aGhost', 'aSpider', 'aYeti'], 3: ['aRiftmaw', 'aDrake', 'aSmallSpider'] };
+for (const z of [1, 2, 3]) {
+  const list = LURKERS[z].concat(NEW_BY_ZONE[z].map((n) => [n, atlasFn()]));
+  LURKERS[z] = list.flatMap((e) => Array(e[0][0] === 'a' && ATLAS[e[0]] ? NEW_W : FAV.has(e[0]) ? NEW_W : 1).fill(e));
+}
 export const LURK_BY_NAME = Object.fromEntries(Object.values(LURKERS).flat().concat([['siren', siren]]));
 // sirens only live by the water (pond, frozen lake, glowing pool tiles)
 export const WATER_LURKER = 'siren';
@@ -645,6 +658,7 @@ export const LURK_SIZE = {
   banshee: 0.85, snowSerpent: 3.5, griffin: 1.75, chimera: 1.5,
   crystalGolem: 2.1, caveWorm: 3.4, bats: 0.75, slime: 1, tentaclePit: 2, ghoul: 0.9, mimic: 0.75, gargoyle: 1.2,
   scorpion: 1.7, ratSwarm: 0.8, skeletonKnight: 0.75, hydra: 4.2, basilisk: 1.8,
+  aGhost: 1, aRiftmaw: 1, aSmallSpider: 1, aSpider: 1, aPumpkin: 1, aDrake: 1, aYeti: 1, // sprite sheets: size from ATLAS.m
   ghost: 0.9, wisps: 0.8, mumaPadurii: 1.1, iele: 1, wyvern: 1.6, zmeu: 2.2, balaur: 3.2, vampireBat: 1, siren: 1,
 };
 
@@ -704,10 +718,12 @@ export const LURK_ANIM = {
   balaur: { t: 'legs', axis: 'y', legH: 0.3, P: 2.2, tail: 1 },
   vampireBat: { t: 'fly', A: 5, P: 0.6, float: 3, awake: 1 },
   siren: { t: 'sway', A: 1.2, z0: 0.4, P: 3.4 },
+  aGhost: { t: 'fly', A: 0, P: 3, awake: 1 }, aRiftmaw: { t: 'legs', P: 2 }, aSmallSpider: { t: 'legs', P: 2 }, aSpider: { t: 'spider', P: 2 },
+  aPumpkin: { t: 'legs', P: 2 }, aDrake: { t: 'legs', P: 2 }, aYeti: { t: 'legs', P: 2 },
 };
 // fly, float and ghost types (awake: 1) never fall asleep
 
 // 28 Dec: how big each one looks. Next to the light only the small ones show; medium and large ones stay further out in the dark.
-const MEDIUM = ['blueFeeder', 'skinwalker', 'giantLizard', 'wendigo', 'iceWraith', 'chimera', 'griffin', 'crystalGolem', 'scorpion', 'basilisk', 'mumaPadurii', 'iele', 'wyvern', 'yeti', 'troll'];
-const LARGE = ['shadowStalker', 'evilTree', 'groundSerpent', 'longSpider', 'iceGolem', 'snowSerpent', 'caveWorm', 'tentaclePit', 'hydra', 'zmeu', 'balaur'];
+const MEDIUM = ['aDrake', 'aYeti', 'blueFeeder', 'skinwalker', 'giantLizard', 'wendigo', 'iceWraith', 'chimera', 'griffin', 'crystalGolem', 'scorpion', 'basilisk', 'mumaPadurii', 'iele', 'wyvern', 'yeti', 'troll'];
+const LARGE = ['aRiftmaw', 'aSpider', 'shadowStalker', 'evilTree', 'groundSerpent', 'longSpider', 'iceGolem', 'snowSerpent', 'caveWorm', 'tentaclePit', 'hydra', 'zmeu', 'balaur'];
 export const LURK_CLASS = Object.fromEntries(Object.keys(LURK_SIZE).map((n) => [n, LARGE.includes(n) ? 2 : MEDIUM.includes(n) ? 1 : 0]));

@@ -187,7 +187,8 @@ export function startHostMirror(getTurnSlot, names = []) {
   };
   const push = () => {
     hostTimer = null;
-    const html = mirrorRoots().map((e) => e.outerHTML).join('');
+    // 28 Dec: pozele făcute în browserul gazdei (blob:) și canvas-urile nu merg la invitat: el le face singur (Demo Test).
+    const html = mirrorRoots().map((e) => e.outerHTML).join('').replace(/<canvas\b[^>]*><\/canvas>/g, '').replace(/src="blob:[^"]*"/g, 'src="data:image/gif;base64,R0lGODlhAQABAAAAACw="');
     const panel = document.getElementById('panel');
     const msg = { t: 'dom', w: innerWidth, h: innerHeight, turn: getTurnSlot(), sp: panel ? panel.scrollTop : 0, bc: document.body.className.replace(/\bnet-\S+/g, '').trim() };
     banner(msg.turn);
@@ -207,6 +208,7 @@ export function stopHostMirror() {
 // Gazda: apasă în pagina ei ce a apăsat invitatul.
 let hovEl = null;
 export function applyRemote(d) {
+  if (globalThis.__cdPaused && d.t !== 'hover') return; // 28 Dec: pauză de la gazdă
   const roots = mirrorRoots();
   if (d.t === 'key') { document.dispatchEvent(new KeyboardEvent('keydown', { key: d.key, code: d.code, bubbles: true })); return; }
   const el = byPath(d.path, roots);
@@ -268,6 +270,20 @@ export function showGuestMirror(on) {
         }
         return v;
       };
+      // 28 Dec: Demo Test: copia desenează singură pământul tile-urilor și obiectele (src/demo/demo.js), după datele gazdei.
+      let DEMO = null; const G = { board: new Map() }; let lastDemo = null;
+      globalThis.__cdDemoRedo = () => { if (DEMO && lastDemo && !lastDemo.off) { const b = document.getElementById('board'); if (b) DEMO.decorate(b, G, lastDemo.tokens, () => {}); } };
+      addEventListener('message', async (e) => {
+        const d0 = e.data;
+        if (d0 && d0.t === 'demo') {
+          const v = JSON.parse(d0.s); lastDemo = v;
+          if (v.off) { if (DEMO) DEMO.off(); return; }
+          if (!DEMO) DEMO = await import('${base}src/demo/demo.js');
+          G.board = new Map(v.board); Object.assign(G, { cam: v.cam, sun: v.sun, fog: v.fog, fogShape: v.fogShape, curSz: v.curSz });
+          globalThis.__cdDemoRedo();
+          return;
+        }
+      });
       addEventListener('message', (e) => {
         const d = e.data; if (!d || d.t !== 'fx' || !FX[d.name]) return;
         const a = un(d.args);
@@ -349,9 +365,10 @@ export function guestDom(d, mySlot, names) {
   if (d.html != null) {
     const next = fdoc.createElement('body');
     next.innerHTML = d.html;
-    morphdom(fdoc.body, next, { onBeforeElUpdated: (a, b) => !a.isEqualNode(b), onBeforeNodeDiscarded: (n) => !(n.nodeType === 1 && (LOCAL_TAGS.includes(n.tagName) || n.classList.contains('net-skip'))) });
+    morphdom(fdoc.body, next, { onBeforeElUpdated: (a, b) => !a.isEqualNode(b) && !(a.tagName === 'IMG' && a.classList.contains('dg') && b.classList.contains('dg') && (b.getAttribute('src') || '').startsWith('data:image/gif')), onBeforeNodeDiscarded: (n) => !(n.nodeType === 1 && (LOCAL_TAGS.includes(n.tagName) || n.classList.contains('net-skip'))) });
   }
   if (d.bc != null && fdoc.body.className !== d.bc) fdoc.body.className = d.bc;
+  if (d.html != null && frame.contentWindow.__cdDemoRedo) frame.contentWindow.__cdDemoRedo(); // celule noi: pozele lor din Demo Test
   // 24 Dec: panoul din dreapta îl derulează fiecare invitat cum vrea (scroll-ul gazdei nu-l mai mută înapoi sus).
   // Doar când se schimbă tura (alt jucător în panou) urmăm scroll-ul gazdei.
   const panel = fdoc.getElementById('panel');

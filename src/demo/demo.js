@@ -11,7 +11,7 @@
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
 import * as CAVE from './cave.js';
 import * as PROPS from './props.js';
-import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, LURK_CLASS, WATER_LURKER, EYE_RAMPS } from './lurk.js';
+import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, LURK_CLASS, WATER_LURKER, EYE_RAMPS, ATLAS } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -925,6 +925,7 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
   const P = view === 'iso' ? P_ISO : 1;
   for (const L of lurks) {
     const name = L.lk.key.split(':')[1], an = LURK_ANIM[name] || { P: 2 };
+    if (ATLAS[name]) { drawAtlasLurk(g, L, name, an, now); continue; }
     const st = lurkState(an, L.lk.seed, now / 1000);
     // the picture of the loop for this moment; while a picture is not baked yet, the last one shown stays
     const n = LURK_FR[st.mode], per = st.mode === 'w' ? an.P : st.mode === 'i' ? 2.6 : 3.6;
@@ -978,6 +979,64 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
     g.restore();
   }
   g.restore();
+}
+// 28 Dec: the owner's sprite-sheet monsters (lurk.js ATLAS). Same look in the dark as the voxel ones:
+// the body darkened into the night (darkBody), the glowing pixels (eyes, flames) on top with a soft glow.
+const ATL = new Map();
+function atlasSheets(name) {
+  if (ATL.has(name)) return ATL.get(name);
+  const e = { body: new Image(), eyes: new Image(), ok: 0, frames: new Map() };
+  e.body.onload = e.eyes.onload = () => { e.ok++; ST.dirty = true; };
+  e.body.src = `assets/demo/lurk/${name}.webp`; e.eyes.src = `assets/demo/lurk/${name}_eyes.webp`;
+  ATL.set(name, e);
+  return e;
+}
+// one frame cut out of the sheet once: dark body, eye pixels, and a blurred glow of the eye pixels
+function atlasFrame(name, i, z) {
+  const A = ATLAS[name], e = atlasSheets(name);
+  if (e.ok < 2) return null;
+  const k = i + '|' + z;
+  if (e.frames.has(k)) return e.frames.get(k);
+  const sx = (i % A.cols) * A.fw, sy = Math.floor(i / A.cols) * A.fh;
+  const cut = (img) => { const c = document.createElement('canvas'); c.width = A.fw; c.height = A.fh; c.getContext('2d').drawImage(img, sx, sy, A.fw, A.fh, 0, 0, A.fw, A.fh); return c; };
+  const raw = cut(e.body), eyes = cut(e.eyes);
+  // the drawn sheets are brighter than the voxel monsters: bring each one to the same mean brightness first
+  const LUM = { aDrake: 56, aGhost: 115, aPumpkin: 79, aRiftmaw: 50, aSmallSpider: 71, aSpider: 55, aYeti: 107 }[name] || 60;
+  const rx = raw.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = A.fw; tmp.height = A.fh;
+  tmp.getContext('2d').drawImage(raw, 0, 0); rx.clearRect(0, 0, A.fw, A.fh); rx.filter = `brightness(${Math.min(1, 62 / LUM).toFixed(2)})`; rx.drawImage(tmp, 0, 0); rx.filter = 'none';
+  const pad = 12, glow = document.createElement('canvas'); glow.width = A.fw + pad * 2; glow.height = A.fh + pad * 2;
+  const gx = glow.getContext('2d'); gx.filter = 'blur(5px)'; gx.drawImage(eyes, pad, pad); gx.drawImage(eyes, pad, pad);
+  const f = { body: darkBody({ cv: raw }, z), eyes, glow, pad };
+  e.frames.set(k, f);
+  return f;
+}
+function drawAtlasLurk(g, L, name, an, now) {
+  const A = ATLAS[name], t = now / 1000;
+  const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
+  const mode = A.n[st.mode] ? st.mode : 'w';
+  const base = mode === 'w' ? 0 : mode === 'i' ? A.n.w : A.n.w + (A.n.i || 0), n = A.n[mode];
+  const fr = base + Math.floor((t * 10 + L.lk.seed * 3.7) % n); // 10 pictures a second
+  const f = atlasFrame(name, fr, L.lk.z) || L.lk.af;
+  if (!f) return;
+  L.lk.af = f;
+  const k = (A.m * 16 * L.ps) / A.fh; // 16 art px = 1 m
+  const mv = lurkMove(name, L, st.walkT * 1000);
+  const bx = L.x + mv.x, by = L.y + mv.y, flip = (L.lk.seed & 1) === 1;
+  const dx = -A.ox * k, dy = -A.oy * k, dw = A.fw * k, dh = A.fh * k;
+  g.save(); g.translate(Math.round(bx), Math.round(by)); if (flip) g.scale(-1, 1);
+  g.imageSmoothingEnabled = k < 1;
+  g.globalAlpha = 0.85 * L.a; g.drawImage(f.body, dx, dy, dw, dh);
+  const bl = (t + L.lk.seed * 0.71) % 4.7;
+  if (mode !== 's' && !(bl < 0.14)) {
+    const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
+    const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.55);
+    g.drawImage(f.glow, dx - f.pad * k, dy - f.pad * k, f.glow.width * k, f.glow.height * k);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.75);
+    g.drawImage(f.eyes, dx, dy, dw, dh);
+  }
+  g.restore();
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 // 28 Dec: each monster has its own day: it walks (or does its thing), stops and looks around, then falls asleep,
 // and starts again. The ones that fly or float never sleep. walkT = the time spent walking, so a monster that
@@ -1092,3 +1151,5 @@ export function off() {
 // For tests: how much is cached and waiting.
 export function stats() { return { tiles: ST.tiles.size, sprites: ST.sprites.size, queue: ST.queue.length }; }
 export const __lurkFn = (n, s, f = 0, m = 'w') => (a) => lurkBuild(a, n, s, f, m); // for the test sheet
+// for tests: put a given fog monster on a tile
+export const __setLurk = (k, name, seed = 7) => { const t = ST.tiles.get(k); if (t) { t.lurk = { key: `lurk:${name}:${seed % 3}`, x: 64, y: 96, seed, z: t.zone || 1 }; ST.dirty = true; } };
