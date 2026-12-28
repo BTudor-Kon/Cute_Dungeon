@@ -25,7 +25,7 @@ const GC = { cyan: [60, 190, 255], pink: [220, 90, 255] };
 const ZP = {
   1: { grass: ['#4a8a34', '#58993c', '#68a845', '#7fbc4c'], road: ['#cdb07a', '#a8885a'], clump: 0.16, flower: 0.07, pebble: 0.07, flowers: [[255, 255, 255], [255, 220, 80], [255, 140, 170], [190, 160, 255]] },
   2: { grass: ['#c9d6e6', '#d6e1ee', '#e3ebf5', '#f2f6fb'], road: ['#a8a2a4', '#8f8a8c'], clump: 0.05, flower: 0, pebble: 0.10, sparkle: 0.04 },
-  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#5a6176', '#4b5165'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
+  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#8a8fa6', '#767b92'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
 };
 for (const z of [1, 2, 3]) { ZP[z].G = ZP[z].grass.map(hx); ZP[z].RD = ZP[z].road.map(hx); }
 
