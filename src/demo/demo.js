@@ -25,7 +25,7 @@ const GC = { cyan: [60, 190, 255], pink: [220, 90, 255] };
 const ZP = {
   1: { grass: ['#4a8a34', '#58993c', '#68a845', '#7fbc4c'], road: ['#cdb07a', '#a8885a'], clump: 0.16, flower: 0.07, pebble: 0.07, flowers: [[255, 255, 255], [255, 220, 80], [255, 140, 170], [190, 160, 255]] },
   2: { grass: ['#c9d6e6', '#d6e1ee', '#e3ebf5', '#f2f6fb'], road: ['#a8a2a4', '#8f8a8c'], clump: 0.05, flower: 0, pebble: 0.10, sparkle: 0.04 },
-  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#5a6176', '#4b5165'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
+  3: { grass: ['#3a3058', '#433865', '#4d4172', '#5a4c84'], road: ['#8a8fa6', '#767b92'], clump: 0, flower: 0.05, pebble: 0.12, flowers: [[90, 220, 255], [230, 120, 255]] },
 };
 for (const z of [1, 2, 3]) { ZP[z].G = ZP[z].grass.map(hx); ZP[z].RD = ZP[z].road.map(hx); }
 
@@ -716,7 +716,7 @@ function frame0() {
   const anim = now - (ST.lastBorn || 0) < 900;
   const heroTk = ST.fog ? ST.tokens.find((t) => t.kind === 'hero' && t.cur) : null;
   const sig = `${wr.width}x${wr.height}|${br.left},${br.top},${br.width},${br.height}|${ST.cam}|${ST.ver}|${ST.fog}|${ST.fogShape}|${heroTk ? heroTk.k : ''}`;
-  const fogTick = ST.fog && now - (ST.fogT || 0) > 33; // the monsters in the fog move slowly, ~30 pictures a second
+  const fogTick = ST.fog && now - (ST.fogT || 0) > 66; // the monsters in the fog move slowly: ~15 pictures a second (28 Dec: was 30, half the work, less lag)
   const objs = anim || ST.dirty || sig !== ST.last;
   if (!objs && !fogTick) return;
   if (!objs) { drawFogLayer(wr, heroTk, ST.lurks || [], ST.cam === 'iso' ? 'iso' : 'top', now); return; } // only the fog moved
@@ -1015,7 +1015,7 @@ function drawAtlasLurk(g, L, name, an, now) {
   const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
   const mode = A.n[st.mode] ? st.mode : 'w';
   const base = mode === 'w' ? 0 : mode === 'i' ? A.n.w : A.n.w + (A.n.i || 0), n = A.n[mode];
-  const fr = base + Math.floor((t * 10 + L.lk.seed * 3.7) % n); // 10 pictures a second
+  const fr = base + Math.floor((t * 5 + L.lk.seed * 3.7) % n); // 5 pictures a second (28 Dec: was 10, too fast)
   const f = atlasFrame(name, fr, L.lk.z) || L.lk.af;
   if (!f) return;
   L.lk.af = f;
