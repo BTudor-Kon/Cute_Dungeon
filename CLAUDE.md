@@ -16,3 +16,7 @@
 ## Version number: update it in every PR
 - `src/version.js`: `APP_VERSION` = the new PR number / 100 (PR 107 = "1.07", PR 200 = "2.00"), `LAST_UPDATE` = today's date (for example "24 Dec 2026").
 - It is shown bottom-left on the start screen, above the statistics notice.
+
+## Unity folder: only on request
+- `unity/` is a one-time C# port of the game (web v1.41) for Unity. It is NOT kept in sync with every web change.
+- Update it only when the owner asks for it. See `unity/README.md` and `unity/PORTING.md`.

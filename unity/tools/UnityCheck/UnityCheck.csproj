@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Verifică doar că scripturile Unity se compilează (cu UnityStubs.cs în locul lui UnityEngine). -->
+  <PropertyGroup><OutputType>Library</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../CuteDungeon/Assets/CuteDungeon/Scripts/**/*.cs" />
+  </ItemGroup>
+</Project>

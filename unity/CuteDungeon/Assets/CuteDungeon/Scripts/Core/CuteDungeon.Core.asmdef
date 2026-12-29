@@ -1,0 +1,7 @@
+{
+    "name": "CuteDungeon.Core",
+    "rootNamespace": "CuteDungeon.Core",
+    "references": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}

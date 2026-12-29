@@ -1,0 +1,6 @@
+{
+    "name": "CuteDungeon.Game",
+    "rootNamespace": "CuteDungeon.Game",
+    "references": ["CuteDungeon.Core"],
+    "autoReferenced": true
+}

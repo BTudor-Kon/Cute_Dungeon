@@ -2,19 +2,19 @@
 // simple = merge spre boss, pune cele mai scumpe vrăji, ia tot ce găsește, se luptă cu tot.
 // smart  = alege cea mai bună combinație de vrăji (cu ×2 / ×½), păstrează vrăjile bune când e plin,
 //          sare peste monștri când are 1 viață, bea poțiunea, se luptă cu bossul doar când are șanse.
-import { elementMult, ZONE_ELEMENTS, MAX_CAST, monsterDieFor } from '../../src/rules.js';
+import { elementMult, ZONE_ELEMENTS, monsterDieFor } from '../../src/rules.js';
 import { TILES, rotate, MONSTERS } from '../../src/tiles.js';
 
 const parse = (k) => k.split(',').map(Number);
 
-// Cea mai mare lovitură posibilă cu vrăjile din mână: cel mult MAX_CAST cărți, cel mult `mana`.
-export function bestCombo(spells, mana, el, bonus = 0) {
+// Cea mai mare lovitură posibilă cu vrăjile din mână: cel mult `cap` cărți (jocul lasă cât ai sloturi de vrăji), cel mult `mana`.
+export function bestCombo(spells, mana, el, bonus = 0, cap = Infinity) {
   const n = spells.length;
   let best = { total: bonus, pick: [] };
   for (let mask = 1; mask < 1 << n; mask++) {
     let cost = 0, dmg = 0, cnt = 0;
     for (let i = 0; i < n; i++) if (mask & (1 << i)) { cost += spells[i].cost; dmg += spells[i].dmg * elementMult(spells[i].el, el); cnt++; }
-    if (cost > mana || cnt > MAX_CAST) continue;
+    if (cost > mana || cnt > cap) continue;
     if (dmg + bonus > best.total || (dmg + bonus === best.total && cnt < best.pick.length)) {
       best = { total: dmg + bonus, pick: [...Array(n).keys()].filter((i) => mask & (1 << i)) };
     }
@@ -368,10 +368,11 @@ export function makeBot(kind = 'simple') {
       return true;
     },
 
-    // Elementul monstrului din fereastra de luptă (din titlul iconiței).
+    // Elementul monstrului din fereastra de luptă.
+    // 29 Dec: din data-el (titlul a fost scos când a venit eticheta la hover, iar botul juca fără să știe elementul).
     fightEl(G) {
       const t = G.$('#modal-box .sf-el');
-      return t ? t.title.toLowerCase() : null;
+      return t ? t.dataset.el || null : null;
     },
     newBonusType(text) {
       const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', 'Flat damage': 'flat', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };

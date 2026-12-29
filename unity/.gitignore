@@ -1,0 +1,11 @@
+# Unity
+CuteDungeon/[Ll]ibrary/
+CuteDungeon/[Tt]emp/
+CuteDungeon/[Oo]bj/
+CuteDungeon/[Bb]uild/
+CuteDungeon/[Ll]ogs/
+CuteDungeon/[Uu]ser[Ss]ettings/
+*.csproj.user
+# dotnet (tools)
+tools/*/bin/
+tools/*/obj/

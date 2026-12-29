@@ -787,6 +787,8 @@ function artFor(h, cellZone) {
   return { id: t.id, rot: h.rot, special: t.special };
 }
 
+// La fel ca canPlace, dar fără să ceară energie (rotirea gratis a Fairy).
+const canActFree = (P) => !S.over && !S.setup && !P.pending && !P.rotating && P.meet == null;
 const canPlace = (P) => !S.over && !S.setup && (ADM.place || (P.movesLeft > 0 && !P.pending)) && !P.rotating && P.meet == null; // 25 Dec: meet = 0 (Player 1) era „fals” și lăsa jocul să meargă mai departe cu oferta de luptă deschisă
 
 function placeTile(r, c) {
@@ -1029,7 +1031,7 @@ const freeRot = (P) => !!pw(P).freeRotate && !P.freeRotUsed;
 const canRotateHere = (P) => { const c = S.board.get(P.heroPos); return !!c && c.special !== 'plaza' && c.special !== 'boss'; };
 function startRotate() {
   const P = cp();
-  if (!canRotateHere(P)) return;
+  if (!canRotateHere(P) || P.rotating || (!freeRot(P) && P.movesLeft < 1)) return;
   const c = S.board.get(P.heroPos);
   P.rotating = { rot: c.rot, roads: c.roads.slice(), free: freeRot(P) };
   P.retrace = false;
@@ -1117,11 +1119,13 @@ function askKeep(title, olds, newLabel, done) {
 function applyGain(P, b) {
   if (b.type === 'hp') P.lives = Math.min(P.lives + 1, maxLives(P));
   if (b.type === 'move') P.movesLeft++;
+  if (b.type === 'steps') P.stepsLeft = (P.stepsLeft || 0) + 2; // 29 Dec: +2 Steps se simte din tura în care îl iei
 }
 function removeBonus(P, i) {
   P.bonuses.splice(i, 1);
   P.lives = Math.min(P.lives, maxLives(P));
   P.movesLeft = Math.min(P.movesLeft, movesPerTurn(P));
+  P.stepsLeft = Math.min(P.stepsLeft, stepsPerTurn(P));
 }
 
 // Poțiunea Full HP stă într-un slot; o bei când vrei și cartea se aruncă.
@@ -1365,13 +1369,16 @@ function pvpFight() {
     const won = a.total > d.total;
     const res = document.querySelector('#modal-box .result');
     const L = won ? D : A;
-    L.lives--;
-    stOf(A).pvpAtt++; stOf(D).pvpDef++; stOf(L).lifeLost++;
+    // 29 Dec (user): Scutul apără și în PvP: pierde o barieră în loc de o viață; la 0 cartea dispare.
+    const sh = L.bonuses.findIndex((b) => b.type === 'shield');
+    if (sh >= 0) { const sb = L.bonuses[sh]; sb.charges = (sb.charges ?? SHIELD_CHARGES) - 1; if (sb.charges <= 0) removeBonus(L, sh); } else L.lives--;
+    stOf(A).pvpAtt++; stOf(D).pvpDef++; if (sh < 0) stOf(L).lifeLost++;
     if (won) stOf(A).pvpWon++;
     T('pvp', { ...who(A), defender: D.idx + 1, d_cls: D.classKey, a_dice: playerDice(A).length, d_dice: playerDice(D).length, a_total: a.total, d_total: d.total, attacker_won: won });
     res.className = 'result ' + (won ? 'win' : 'lose');
-    res.textContent = won ? `You won (${a.total} to ${d.total}). ${D.name} loses 1 life.` : `You lost (${a.total} to ${d.total}). You lose 1 life.`;
-    log(`Player ${(won ? A : D).idx + 1} won the fight. Player ${L.idx + 1} loses 1 life.`);
+    const hit = sh >= 0 ? (shLeft(L) ? `Shield took the hit (${shLeft(L)}x left), no life lost.` : 'Shield took the last hit and broke, no life lost.') : null;
+    res.textContent = won ? `You won (${a.total} to ${d.total}). ${hit ? D.name + "'s " + hit : D.name + ' loses 1 life.'}` : `You lost (${a.total} to ${d.total}). ${hit ? 'Your ' + hit : 'You lose 1 life.'}`;
+    log(`Player ${(won ? A : D).idx + 1} won the fight. ${hit ? `Player ${L.idx + 1}'s Shield blocked it.` : `Player ${L.idx + 1} loses 1 life.`}`);
     setButtons([['Continue', () => {
       hideModal();
       // 24 Dec: cine câștigă poate lua 1 vrajă de la celălalt (sau Skip).
@@ -1581,6 +1588,9 @@ new MutationObserver(fitFightNames).observe(document.getElementById('modal-box')
 function meetMonster(zone, m0 = null) {
   const P = cp();
   const m = m0 || makeMonster(zone);
+  // 29 Dec: odată văzut, monstrul are elementul fixat și rămâne același dacă pleci (End turn, Skip, Leave) și te întorci.
+  if (!m.el) m.el = pick(ZONE_ELEMENTS[m.zone]);
+  if (P.pending && P.pending.type === 'monster') P.pending.m = m;
   S.meetM = m; // boții (Druid) se uită la monstru înainte să aleagă Leave sau Tame
   log(`You met ${m.name} (zone ${zone}).`);
   const btns = [['Tame', () => tame(m)]];
@@ -2048,7 +2058,8 @@ function endTurnNow() {
   P.movesLeft = 0;
   P.retrace = false;
   // 24 Dec: și dacă termini tura fără să lupți, monstrul rămâne pe placă.
-  if (P.pending && P.pending.type === 'monster') { const c = S.board.get(P.pending.k); if (c) c.wild = { zone: P.pending.zone }; }
+  // 29 Dec: un monstru văzut (fereastra lui s-a deschis) își păstrează numele și elementul; unul nevăzut poate fi altul data viitoare.
+  if (P.pending && P.pending.type === 'monster') { const c = S.board.get(P.pending.k || P.heroPos); if (c) c.wild = { zone: P.pending.zone, m: P.pending.m }; }
   P.pending = null;
   P.meet = null; P.meetMon = null;
   nextPlayer();
@@ -2717,7 +2728,8 @@ function renderStuck(P) {
     { icon: ST_IC.drop, name: 'Drop tile', cost: free ? 0 : 1, off: !active || !handOf(P)[P.selected], fn: discardSelected,
       tip: free ? 'Drop the selected tile and draw a new one (first drop this turn is free)' : 'Drop the selected tile and draw a new one (1 energy)' },
     { icon: ST_IC.start, name: 'Back to start', cost: 1, off: !active || P.forced || noEnergy || P.heroPos === P.startPos, fn: backToStart },
-    { icon: ST_IC.rotate, name: 'Rotate here', cost: freeRot(P) ? 0 : 1, off: !active || P.forced || (noEnergy && !freeRot(P)) || !canRotateHere(P), fn: startRotate },
+    // 29 Dec: Fairy își poate roti gratis placa și cu 0 energie (o dată pe tură).
+    { icon: ST_IC.rotate, name: 'Rotate here', cost: freeRot(P) ? 0 : 1, off: !(active || (freeRot(P) && canActFree(P))) || P.forced || (noEnergy && !freeRot(P)) || !canRotateHere(P), fn: startRotate },
     active && fullyStuck(P) ? { icon: ST_IC.old, name: 'Old tile', cost: 1, off: noEnergy || !retraceTargets(P).length, tip: 'You are completely stuck: go back to one of your old tiles that still has room', fn: () => { P.retrace = true; render(); } } : null]);
 }
 
@@ -3649,10 +3661,10 @@ function afkAct() {
     const nm = (mb.querySelector('.sf-el-nm') || {}).textContent || '';
     const el = Object.keys(ELEMENTS).find((k) => ELEMENTS[k].name === nm.trim());
     mb.querySelectorAll('.sf-play [data-p]').forEach((e) => e.click()); // înapoi în mână ce era pus
-    const pickI = BOT && el ? BOT.bestCombo(P.spells, mana, el, dmgBonus(P)).pick : [];
+    const pickI = BOT && el ? BOT.bestCombo(P.spells, mana, el, dmgBonus(P), Math.max(1, spellCap(P))).pick : [];
     if (!BOT || !el) { // fără bot: cele mai mari dmg întâi
       let used = 0;
-      [...P.spells.keys()].sort((a, b) => P.spells[b].dmg - P.spells[a].dmg).forEach((i) => { if (pickI.length < 6 && used + P.spells[i].cost <= mana) { pickI.push(i); used += P.spells[i].cost; } });
+      [...P.spells.keys()].sort((a, b) => P.spells[b].dmg - P.spells[a].dmg).forEach((i) => { if (pickI.length < Math.max(1, spellCap(P)) && used + P.spells[i].cost <= mana) { pickI.push(i); used += P.spells[i].cost; } });
     }
     for (const i of pickI) { const e = mb.querySelector(`.sf-hand [data-h="${i}"]`); if (e) e.click(); }
     log(`${P.name} was away. The game played their spells.`);
@@ -3803,5 +3815,5 @@ window.__cd = {
   get state() { return S; }, playerDice, canAttack, fullyStuck, SEL, startGame, walkTo, drinkPotion, comeInPeace, pvpFight, fillHand, openChest, afterMoveForTest: () => afterMove(), placeTile, validCells, retraceTo, retraceTargets,
   endTurnNow, placeArrow, resolvePending, skipPending, backToStart, startRotate, rotateHere, finishRotate, discardSelected,
   startTutorialGame: (picks, cfg) => { TUT_NEXT = cfg; SEL.size = 'physical'; startGame(picks, 'diamond', 'middle'); }, backToSelect, cp: () => cp(), focusOn, makeMonster,
-  meetMonster, fight, bossFight, stealSpell, meetFightMonster, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
+  meetMonster, applyGain, removeBonus, fight, bossFight, stealSpell, meetFightMonster, setDiceFx: (v) => { DICE_FX.mode = v; }, victory, gainSpell, gainPet, render, rollFor, ADM, syncHandZone, openBestiary, BX, autoPick, smartPick, elementChart, setChartFlip: (v) => { CHART_FLIP = v; }, setChartDark: (v) => { CHART_DARK = v; }, drawSpell, walkTargets, arrowCells, anyMovePossible, takerOf, setKind: (k) => { S.setupKind = k; },
 };
