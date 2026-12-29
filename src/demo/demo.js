@@ -889,7 +889,7 @@ function darkBody(sp, z = 1, soft = 0) {
   const k = 'dark' + z + (soft ? 's' : '');
   if (sp[k]) return sp[k];
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = soft ? 'brightness(0.22) saturate(0.45)' : 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
+  const x = c.getContext('2d'); x.filter = soft ? 'contrast(0.75) brightness(0.22) saturate(0.27)' : 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
   x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = soft ? 0.12 : 0.3; // soft (drawn ones): keep their own colour, only a hint of the zone tint x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
   return (sp[k] = c);
 }
@@ -1053,9 +1053,9 @@ function drawAtlasLurk(g, L, name, an, now) {
   if (mode !== 's' && !(bl < 0.14)) {
     const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
     const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.36);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.42);
     g.drawImage(f.glow, dx - f.pad * k, dy - f.pad * k, f.glow.width * k, f.glow.height * k);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.5);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.6);
     g.drawImage(f.eyes, dx, dy, dw, dh);
   }
   g.restore();
