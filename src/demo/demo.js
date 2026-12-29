@@ -1052,7 +1052,7 @@ function drawAtlasLurk(g, L, name, an, now) {
   const bl = (t + L.lk.seed * 0.71) % 4.7;
   if (mode !== 's' && !(bl < 0.14)) {
     const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
-    const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
+    const pulse = (0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare) * (A.gl || 1); // gl: own glow strength (Ghost 15% less, user 30 Dec)
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.42);
     g.drawImage(f.glow, dx - f.pad * k, dy - f.pad * k, f.glow.width * k, f.glow.height * k);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.6);
