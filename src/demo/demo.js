@@ -1001,7 +1001,7 @@ function atlasFrame(name, i, z) {
   const cut = (img) => { const c = document.createElement('canvas'); c.width = A.fw; c.height = A.fh; c.getContext('2d').drawImage(img, sx, sy, A.fw, A.fh, 0, 0, A.fw, A.fh); return c; };
   const raw = cut(e.body), eyes = cut(e.eyes);
   // the drawn sheets are brighter than the voxel monsters: bring each one to the same mean brightness first
-  const LUM = { aDrake: 56, aGhost: 115, aPumpkin: 79, aRiftmaw: 50, aSmallSpider: 71, aSpider: 55, aYeti: 107 }[name] || 60;
+  const LUM = A.L || { aDrake: 56, aGhost: 115, aPumpkin: 79, aRiftmaw: 50, aSmallSpider: 71, aSpider: 55, aYeti: 107 }[name] || 60;
   const rx = raw.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = A.fw; tmp.height = A.fh;
   tmp.getContext('2d').drawImage(raw, 0, 0); rx.clearRect(0, 0, A.fw, A.fh); rx.filter = `brightness(${Math.min(1, 62 / LUM).toFixed(2)})`; rx.drawImage(tmp, 0, 0); rx.filter = 'none';
   const pad = 12, glow = document.createElement('canvas'); glow.width = A.fw + pad * 2; glow.height = A.fh + pad * 2;
@@ -1010,18 +1010,38 @@ function atlasFrame(name, i, z) {
   e.frames.set(k, f);
   return f;
 }
+// where each loop starts in the sheet: the loops follow each other in the order of A.n
+const atlasBase = (A, mode) => { let b = 0; for (const m in A.n) { if (m === mode) return b; b += A.n[m]; } return 0; };
+// 30 Dec: the Sandworm goes along under the ground (only the spikes and the sand show), comes out at the other end,
+// stays up a while (and spits once), goes back in, and the next time it goes the other way.
+function wormState(A, seed, t) {
+  const C = 18 + (seed % 5) * 2, u = t + seed * 2.3, k = Math.floor(u / C), tt = u - k * C, dir = k % 2 ? -1 : 1;
+  const tb = C * 0.42, te = tb + 1.2, td = C - 1.2, ts = (te + td) / 2 - 0.6, f5 = (x) => Math.max(0, Math.min(5, Math.floor(x * 5)));
+  const loop = (m, x) => atlasBase(A, m) + Math.floor(x * 5) % A.n[m];
+  let fr, x;
+  if (tt < tb) { fr = loop('w', tt); x = -dir + 2 * dir * (tt / tb); }
+  else { x = dir; fr = tt < te ? atlasBase(A, 'e') + f5(tt - tb) : tt >= td ? atlasBase(A, 'e') + 5 - f5(tt - td) : tt >= ts && tt < ts + 1.2 ? atlasBase(A, 'a') + f5(tt - ts) : loop('i', tt); }
+  return { fr, x, flip: dir > 0, mode: 'w' };
+}
 function drawAtlasLurk(g, L, name, an, now) {
   const A = ATLAS[name], t = now / 1000;
-  const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
-  const mode = A.n[st.mode] ? st.mode : 'w';
-  const base = mode === 'w' ? 0 : mode === 'i' ? A.n.w : A.n.w + (A.n.i || 0), n = A.n[mode];
-  const fr = base + Math.floor((t * 5 + L.lk.seed * 3.7) % n); // 5 pictures a second (28 Dec: was 10, too fast)
+  let fr, mode, mv, flip;
+  if (A.worm) {
+    const w = wormState(A, L.lk.seed, t);
+    fr = w.fr; mode = w.mode; flip = w.flip; mv = { x: w.x * 20 * L.ps, y: 0 };
+  } else {
+    const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
+    mode = A.n[st.mode] ? st.mode : 'w';
+    fr = atlasBase(A, mode) + Math.floor((t * 5 + L.lk.seed * 3.7) % A.n[mode]); // 5 pictures a second (28 Dec: was 10, too fast)
+    mv = lurkMove(name, L, st.walkT * 1000);
+    // the ones that walk left and right turn around at each end; the others look one way or the other
+    flip = an.axis === 'x' ? mv.flip !== (A.face < 0) : (L.lk.seed & 1) === 1;
+  }
   const f = atlasFrame(name, fr, L.lk.z) || L.lk.af;
   if (!f) return;
   L.lk.af = f;
   const k = (A.m * 16 * L.ps) / A.fh; // 16 art px = 1 m
-  const mv = lurkMove(name, L, st.walkT * 1000);
-  const bx = L.x + mv.x, by = L.y + mv.y, flip = (L.lk.seed & 1) === 1;
+  const bx = L.x + mv.x, by = L.y + mv.y;
   const dx = -A.ox * k, dy = -A.oy * k, dw = A.fw * k, dh = A.fh * k;
   g.save(); g.translate(Math.round(bx), Math.round(by)); if (flip) g.scale(-1, 1);
   g.imageSmoothingEnabled = k < 1;
