@@ -885,12 +885,12 @@ function lightMask(shape, cw, ch, dpr) {
 // a monster in the dark, darkened once (not with a filter at every frame)
 // 28 Dec: 30 % more blended into the map: less colour, and 30 % of the zone's own dark colour mixed in
 const ZONE_TINT = { 1: 'rgb(16, 34, 24)', 2: 'rgb(44, 54, 80)', 3: 'rgb(36, 22, 56)' };
-function darkBody(sp, z = 1) {
-  const k = 'dark' + z;
+function darkBody(sp, z = 1, soft = 0) {
+  const k = 'dark' + z + (soft ? 's' : '');
   if (sp[k]) return sp[k];
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
-  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.3; x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
+  const x = c.getContext('2d'); x.filter = soft ? 'brightness(0.3) saturate(0.1)' : 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
+  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = soft ? 0.45 : 0.3; // soft: more of the night colour = less contrast, without turning grey x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
   return (sp[k] = c);
 }
 // a soft round glow of one colour, made once and then only scaled
@@ -999,14 +999,17 @@ function atlasFrame(name, i, z) {
   if (e.frames.has(k)) return e.frames.get(k);
   const sx = (i % A.cols) * A.fw, sy = Math.floor(i / A.cols) * A.fh;
   const cut = (img) => { const c = document.createElement('canvas'); c.width = A.fw; c.height = A.fh; c.getContext('2d').drawImage(img, sx, sy, A.fw, A.fh, 0, 0, A.fw, A.fh); return c; };
-  const raw = cut(e.body), eyes = cut(e.eyes);
+  // 30 Dec (user): the drawn ones stood out (too colourful, too much contrast): about 30% softer than before,
+  // body closer to the night colour, eyes and glow less saturated and dimmer
+  const raw = cut(e.body), eyes0 = cut(e.eyes), eyes = document.createElement('canvas'); eyes.width = A.fw; eyes.height = A.fh;
+  { const ex = eyes.getContext('2d'); ex.filter = 'saturate(0.7)'; ex.drawImage(eyes0, 0, 0); ex.filter = 'none'; }
   // the drawn sheets are brighter than the voxel monsters: bring each one to the same mean brightness first
   const LUM = A.L || { aDrake: 56, aGhost: 115, aPumpkin: 79, aRiftmaw: 50, aSmallSpider: 71, aSpider: 55, aYeti: 107 }[name] || 60;
   const rx = raw.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = A.fw; tmp.height = A.fh;
   tmp.getContext('2d').drawImage(raw, 0, 0); rx.clearRect(0, 0, A.fw, A.fh); rx.filter = `brightness(${Math.min(1, 62 / LUM).toFixed(2)})`; rx.drawImage(tmp, 0, 0); rx.filter = 'none';
   const pad = 12, glow = document.createElement('canvas'); glow.width = A.fw + pad * 2; glow.height = A.fh + pad * 2;
   const gx = glow.getContext('2d'); gx.filter = 'blur(5px)'; gx.drawImage(eyes, pad, pad); gx.drawImage(eyes, pad, pad);
-  const f = { body: darkBody({ cv: raw }, z), eyes, glow, pad };
+  const f = { body: darkBody({ cv: raw }, z, 1), eyes, glow, pad };
   e.frames.set(k, f);
   return f;
 }
@@ -1045,14 +1048,14 @@ function drawAtlasLurk(g, L, name, an, now) {
   const dx = -A.ox * k, dy = -A.oy * k, dw = A.fw * k, dh = A.fh * k;
   g.save(); g.translate(Math.round(bx), Math.round(by)); if (flip) g.scale(-1, 1);
   g.imageSmoothingEnabled = k < 1;
-  g.globalAlpha = 0.85 * L.a; g.drawImage(f.body, dx, dy, dw, dh);
+  g.globalAlpha = 0.72 * L.a; g.drawImage(f.body, dx, dy, dw, dh);
   const bl = (t + L.lk.seed * 0.71) % 4.7;
   if (mode !== 's' && !(bl < 0.14)) {
     const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
     const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.55);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.38);
     g.drawImage(f.glow, dx - f.pad * k, dy - f.pad * k, f.glow.width * k, f.glow.height * k);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.75);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.52);
     g.drawImage(f.eyes, dx, dy, dw, dh);
   }
   g.restore();
