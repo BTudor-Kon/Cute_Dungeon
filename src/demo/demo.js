@@ -889,8 +889,8 @@ function darkBody(sp, z = 1, soft = 0) {
   const k = 'dark' + z + (soft ? 's' : '');
   if (sp[k]) return sp[k];
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = soft ? 'brightness(0.21) saturate(0.12)' : 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
-  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.3; x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
+  const x = c.getContext('2d'); x.filter = soft ? 'brightness(0.22) saturate(0.45)' : 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
+  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = soft ? 0.12 : 0.3; // soft (drawn ones): keep their own colour, only a hint of the zone tint x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
   return (sp[k] = c);
 }
 // a soft round glow of one colour, made once and then only scaled
