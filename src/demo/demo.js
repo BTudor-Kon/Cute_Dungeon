@@ -885,12 +885,12 @@ function lightMask(shape, cw, ch, dpr) {
 // a monster in the dark, darkened once (not with a filter at every frame)
 // 28 Dec: 30 % more blended into the map: less colour, and 30 % of the zone's own dark colour mixed in
 const ZONE_TINT = { 1: 'rgb(16, 34, 24)', 2: 'rgb(44, 54, 80)', 3: 'rgb(36, 22, 56)' };
-function darkBody(sp, z = 1) {
-  const k = 'dark' + z;
+function darkBody(sp, z = 1, soft = 0) {
+  const k = 'dark' + z + (soft ? 's' : '');
   if (sp[k]) return sp[k];
   const c = document.createElement('canvas'); c.width = sp.cv.width; c.height = sp.cv.height;
-  const x = c.getContext('2d'); x.filter = 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
-  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.3; x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
+  const x = c.getContext('2d'); x.filter = soft ? 'contrast(0.75) brightness(0.22) saturate(0.27)' : 'brightness(0.32) saturate(0.18)'; x.drawImage(sp.cv, 0, 0);
+  x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.globalAlpha = soft ? 0.12 : 0.3; // soft (drawn ones): keep their own colour, only a hint of the zone tint x.fillStyle = ZONE_TINT[z] || ZONE_TINT[1]; x.fillRect(0, 0, c.width, c.height);
   return (sp[k] = c);
 }
 // a soft round glow of one colour, made once and then only scaled
@@ -999,40 +999,63 @@ function atlasFrame(name, i, z) {
   if (e.frames.has(k)) return e.frames.get(k);
   const sx = (i % A.cols) * A.fw, sy = Math.floor(i / A.cols) * A.fh;
   const cut = (img) => { const c = document.createElement('canvas'); c.width = A.fw; c.height = A.fh; c.getContext('2d').drawImage(img, sx, sy, A.fw, A.fh, 0, 0, A.fw, A.fh); return c; };
-  const raw = cut(e.body), eyes = cut(e.eyes);
+  // 30 Dec (user): the drawn ones stood out from the map: same colours, only darker and a bit less saturated (2 steps, the 2nd 20% more)
+  // (darkBody soft), eyes and glow a little dimmer
+  const raw = cut(e.body), eyes0 = cut(e.eyes), eyes = document.createElement('canvas'); eyes.width = A.fw; eyes.height = A.fh;
+  { const ex = eyes.getContext('2d'); ex.filter = 'saturate(0.85) brightness(0.85)'; ex.drawImage(eyes0, 0, 0); ex.filter = 'none'; }
   // the drawn sheets are brighter than the voxel monsters: bring each one to the same mean brightness first
-  const LUM = { aDrake: 56, aGhost: 115, aPumpkin: 79, aRiftmaw: 50, aSmallSpider: 71, aSpider: 55, aYeti: 107 }[name] || 60;
+  const LUM = A.L || { aDrake: 56, aGhost: 115, aPumpkin: 79, aRiftmaw: 50, aSmallSpider: 71, aSpider: 55, aYeti: 107 }[name] || 60;
   const rx = raw.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = A.fw; tmp.height = A.fh;
   tmp.getContext('2d').drawImage(raw, 0, 0); rx.clearRect(0, 0, A.fw, A.fh); rx.filter = `brightness(${Math.min(1, 62 / LUM).toFixed(2)})`; rx.drawImage(tmp, 0, 0); rx.filter = 'none';
   const pad = 12, glow = document.createElement('canvas'); glow.width = A.fw + pad * 2; glow.height = A.fh + pad * 2;
   const gx = glow.getContext('2d'); gx.filter = 'blur(5px)'; gx.drawImage(eyes, pad, pad); gx.drawImage(eyes, pad, pad);
-  const f = { body: darkBody({ cv: raw }, z), eyes, glow, pad };
+  const f = { body: darkBody({ cv: raw }, z, 1), eyes, glow, pad };
   e.frames.set(k, f);
   return f;
 }
+// where each loop starts in the sheet: the loops follow each other in the order of A.n
+const atlasBase = (A, mode) => { let b = 0; for (const m in A.n) { if (m === mode) return b; b += A.n[m]; } return 0; };
+// 30 Dec: the Sandworm goes along under the ground (only the spikes and the sand show), comes out at the other end,
+// stays up a while (and spits once), goes back in, and the next time it goes the other way.
+function wormState(A, seed, t) {
+  const C = 18 + (seed % 5) * 2, u = t + seed * 2.3, k = Math.floor(u / C), tt = u - k * C, dir = k % 2 ? -1 : 1;
+  const tb = C * 0.42, te = tb + 1.2, td = C - 1.2, ts = (te + td) / 2 - 0.6, f5 = (x) => Math.max(0, Math.min(5, Math.floor(x * 5)));
+  const loop = (m, x) => atlasBase(A, m) + Math.floor(x * 5) % A.n[m];
+  let fr, x;
+  if (tt < tb) { fr = loop('w', tt); x = -dir + 2 * dir * (tt / tb); }
+  else { x = dir; fr = tt < te ? atlasBase(A, 'e') + f5(tt - tb) : tt >= td ? atlasBase(A, 'e') + 5 - f5(tt - td) : tt >= ts && tt < ts + 1.2 ? atlasBase(A, 'a') + f5(tt - ts) : loop('i', tt); }
+  return { fr, x, flip: dir > 0, mode: 'w' };
+}
 function drawAtlasLurk(g, L, name, an, now) {
   const A = ATLAS[name], t = now / 1000;
-  const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
-  const mode = A.n[st.mode] ? st.mode : 'w';
-  const base = mode === 'w' ? 0 : mode === 'i' ? A.n.w : A.n.w + (A.n.i || 0), n = A.n[mode];
-  const fr = base + Math.floor((t * 5 + L.lk.seed * 3.7) % n); // 5 pictures a second (28 Dec: was 10, too fast)
+  let fr, mode, mv, flip;
+  if (A.worm) {
+    const w = wormState(A, L.lk.seed, t);
+    fr = w.fr; mode = w.mode; flip = w.flip; mv = { x: w.x * 20 * L.ps, y: 0 };
+  } else {
+    const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
+    mode = A.n[st.mode] ? st.mode : 'w';
+    fr = atlasBase(A, mode) + Math.floor((t * 5 + L.lk.seed * 3.7) % A.n[mode]); // 5 pictures a second (28 Dec: was 10, too fast)
+    mv = lurkMove(name, L, st.walkT * 1000);
+    // the ones that walk left and right turn around at each end; the others look one way or the other
+    flip = an.axis === 'x' ? mv.flip !== (A.face < 0) : (L.lk.seed & 1) === 1;
+  }
   const f = atlasFrame(name, fr, L.lk.z) || L.lk.af;
   if (!f) return;
   L.lk.af = f;
   const k = (A.m * 16 * L.ps) / A.fh; // 16 art px = 1 m
-  const mv = lurkMove(name, L, st.walkT * 1000);
-  const bx = L.x + mv.x, by = L.y + mv.y, flip = (L.lk.seed & 1) === 1;
+  const bx = L.x + mv.x, by = L.y + mv.y;
   const dx = -A.ox * k, dy = -A.oy * k, dw = A.fw * k, dh = A.fh * k;
   g.save(); g.translate(Math.round(bx), Math.round(by)); if (flip) g.scale(-1, 1);
   g.imageSmoothingEnabled = k < 1;
-  g.globalAlpha = 0.85 * L.a; g.drawImage(f.body, dx, dy, dw, dh);
+  g.globalAlpha = 0.8 * L.a; g.drawImage(f.body, dx, dy, dw, dh);
   const bl = (t + L.lk.seed * 0.71) % 4.7;
   if (mode !== 's' && !(bl < 0.14)) {
     const flare = Math.max(0, Math.sin(t * 0.9 + L.lk.seed * 2.3)) ** 12 * 0.6;
-    const pulse = 0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare;
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.55);
+    const pulse = (0.72 + 0.28 * Math.sin(now / 650 + L.lk.seed) + flare) * (A.gl || 1); // gl: own glow strength (Ghost 15% less, user 30 Dec)
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * pulse * 0.42);
     g.drawImage(f.glow, dx - f.pad * k, dy - f.pad * k, f.glow.width * k, f.glow.height * k);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.75);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.6);
     g.drawImage(f.eyes, dx, dy, dw, dh);
   }
   g.restore();

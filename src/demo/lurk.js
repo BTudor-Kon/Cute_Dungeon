@@ -635,12 +635,18 @@ export const LURKERS = {
 // 28 Dec: 7 monsters drawn by the owner as pixel-art sprite sheets (assets/demo/lurk/<name>.webp, frames 8 per row:
 // first the w loop, then i, then s; <name>_eyes.webp = only the glowing pixels). m = how tall the frame is, in metres.
 // w = idle/move loop, i = the special loop (fire breath, web...), s = asleep. No s = never sleeps.
-export const ATLAS = {"aGhost": {"fw": 155, "fh": 122, "cols": 8, "n": {"w": 30}, "ox": 79, "oy": 118, "m": 5}, "aRiftmaw": {"fw": 250, "fh": 92, "cols": 8, "n": {"w": 40, "i": 24, "s": 32}, "ox": 145, "oy": 87, "m": 8}, "aSmallSpider": {"fw": 150, "fh": 114, "cols": 8, "n": {"w": 12, "i": 12, "s": 6}, "ox": 74, "oy": 109, "m": 2.6}, "aSpider": {"fw": 249, "fh": 229, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 124, "oy": 220, "m": 14}, "aPumpkin": {"fw": 154, "fh": 119, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 76, "oy": 109, "m": 3.5}, "aDrake": {"fw": 251, "fh": 121, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 148, "oy": 114, "m": 6.5}, "aYeti": {"fw": 185, "fh": 140, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 101, "oy": 135, "m": 5.5}};
+// 30 Dec: 16 more (Bat ... Cinderbriar). L = mean brightness of the sheet (brought down to the voxel ones),
+// gl = how strong its glow is (1 = normal). face: -1 = drawn looking left. worm (Sandworm): w = going under the ground, e = coming out, i = up, a = spit.
+export const ATLAS = {"aGhost": {"fw": 155, "fh": 122, "cols": 8, "n": {"w": 30}, "ox": 79, "oy": 118, "m": 5, "gl": 0.85}, "aRiftmaw": {"fw": 250, "fh": 92, "cols": 8, "n": {"w": 40, "i": 24, "s": 32}, "ox": 145, "oy": 87, "m": 8}, "aSmallSpider": {"fw": 150, "fh": 114, "cols": 8, "n": {"w": 12, "i": 12, "s": 6}, "ox": 74, "oy": 109, "m": 2.6}, "aSpider": {"fw": 249, "fh": 229, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 124, "oy": 220, "m": 14}, "aPumpkin": {"fw": 154, "fh": 119, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 76, "oy": 109, "m": 3.5}, "aDrake": {"fw": 251, "fh": 121, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 148, "oy": 114, "m": 6.5}, "aYeti": {"fw": 185, "fh": 140, "cols": 8, "n": {"w": 12, "i": 6, "s": 6}, "ox": 101, "oy": 135, "m": 5.5}, "aBellmaw": {"fw": 128, "fh": 113, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 67, "oy": 110, "m": 3.2, "L": 79}, "aGolem": {"fw": 125, "fh": 120, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 68, "oy": 113, "m": 5, "L": 57}, "aSkeleton": {"fw": 118, "fh": 115, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 47, "oy": 112, "m": 3, "L": 101}, "aGragoile": {"fw": 123, "fh": 122, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 56, "oy": 109, "m": 4, "L": 81}, "aPegasus": {"fw": 125, "fh": 119, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 31, "oy": 99, "m": 4, "L": 102}, "aGryphone": {"fw": 125, "fh": 120, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 85, "oy": 99, "m": 4.5, "L": 58}, "aHiveback": {"fw": 120, "fh": 112, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 54, "oy": 109, "m": 3.6, "L": 63}, "aBat": {"fw": 212, "fh": 151, "cols": 8, "n": {"w": 7, "i": 7, "s": 7}, "ox": 113, "oy": 141, "m": 4.5, "L": 67}, "aHydra": {"fw": 219, "fh": 165, "cols": 8, "n": {"w": 7, "i": 7, "s": 7}, "ox": 125, "oy": 160, "m": 8, "L": 77}, "aChimera": {"fw": 283, "fh": 145, "cols": 8, "n": {"w": 7, "i": 7, "s": 7}, "ox": 119, "oy": 141, "m": 5, "L": 56}, "aSnake": {"fw": 211, "fh": 165, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 81, "oy": 161, "m": 4.5, "face": -1, "L": 65}, "aSandworm": {"fw": 215, "fh": 177, "cols": 8, "n": {"w": 6, "i": 6, "e": 6, "a": 6}, "ox": 107, "oy": 171, "m": 6.5, "face": -1, "L": 72, "worm": 1}, "aSkinwalker": {"fw": 154, "fh": 166, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 82, "oy": 163, "m": 4.2, "L": 49}, "aWendigo": {"fw": 151, "fh": 170, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 78, "oy": 167, "m": 5, "L": 59}, "aGhostTree": {"fw": 214, "fh": 188, "cols": 8, "n": {"w": 6, "i": 6, "s": 6}, "ox": 113, "oy": 184, "m": 8, "L": 69}, "aCinderbriar": {"fw": 337, "fh": 108, "cols": 8, "n": {"w": 4, "i": 4, "s": 4}, "ox": 142, "oy": 103, "m": 6, "face": -1, "L": 90}};
 const atlasFn = () => () => {}; // not built from voxels
 // How often each monster shows up (user, 28 Dec): the 7 new ones in front; of the old ones the long-legged spider,
 // yeti, dragons, ghosts and the evil tree stay as often as the new ones; every other old monster shows up 3x less.
 const NEW_W = 3, FAV = new Set(['longSpider', 'yeti', 'balaur', 'zmeu', 'ghost', 'evilTree']);
-const NEW_BY_ZONE = { 1: ['aGhost', 'aPumpkin', 'aSmallSpider'], 2: ['aGhost', 'aSpider', 'aYeti'], 3: ['aRiftmaw', 'aDrake', 'aSmallSpider'] };
+const NEW_BY_ZONE = {
+  1: ['aGhost', 'aPumpkin', 'aSmallSpider', 'aBellmaw', 'aHiveback', 'aSkinwalker', 'aGhostTree', 'aPegasus', 'aSnake', 'aCinderbriar'],
+  2: ['aGhost', 'aSpider', 'aYeti', 'aGryphone', 'aGragoile', 'aWendigo', 'aGolem', 'aChimera', 'aBat'],
+  3: ['aRiftmaw', 'aDrake', 'aSmallSpider', 'aHydra', 'aSkeleton', 'aSandworm', 'aBat', 'aGolem'],
+};
 for (const z of [1, 2, 3]) {
   const list = LURKERS[z].concat(NEW_BY_ZONE[z].map((n) => [n, atlasFn()]));
   LURKERS[z] = list.flatMap((e) => Array(e[0][0] === 'a' && ATLAS[e[0]] ? NEW_W : FAV.has(e[0]) ? NEW_W : 1).fill(e));
@@ -659,6 +665,7 @@ export const LURK_SIZE = {
   crystalGolem: 2.1, caveWorm: 3.4, bats: 0.75, slime: 1, tentaclePit: 2, ghoul: 0.9, mimic: 0.75, gargoyle: 1.2,
   scorpion: 1.7, ratSwarm: 0.8, skeletonKnight: 0.75, hydra: 4.2, basilisk: 1.8,
   aGhost: 1, aRiftmaw: 1, aSmallSpider: 1, aSpider: 1, aPumpkin: 1, aDrake: 1, aYeti: 1, // sprite sheets: size from ATLAS.m
+  aBellmaw: 1, aGolem: 1, aSkeleton: 1, aGragoile: 1, aPegasus: 1, aGryphone: 1, aHiveback: 1, aBat: 1, aHydra: 1, aChimera: 1, aSnake: 1, aSandworm: 1, aSkinwalker: 1, aWendigo: 1, aGhostTree: 1, aCinderbriar: 1,
   ghost: 0.9, wisps: 0.8, mumaPadurii: 1.1, iele: 1, wyvern: 1.6, zmeu: 2.2, balaur: 3.2, vampireBat: 1, siren: 1,
 };
 
@@ -720,10 +727,11 @@ export const LURK_ANIM = {
   siren: { t: 'sway', A: 1.2, z0: 0.4, P: 3.4 },
   aGhost: { t: 'fly', A: 0, P: 3, awake: 1 }, aRiftmaw: { t: 'legs', P: 2 }, aSmallSpider: { t: 'legs', P: 2 }, aSpider: { t: 'spider', P: 2 },
   aPumpkin: { t: 'legs', P: 2 }, aDrake: { t: 'legs', P: 2 }, aYeti: { t: 'legs', P: 2 },
+  aBellmaw: { t: 'sway', P: 2 }, aGolem: { t: 'legs', P: 2 }, aSkeleton: { t: 'legs', P: 2 }, aGragoile: { t: 'sway', P: 2 }, aPegasus: { t: 'legs', P: 2 }, aGryphone: { t: 'legs', P: 2 }, aHiveback: { t: 'legs', P: 2 }, aBat: { t: 'fly', A: 0, P: 2 }, aHydra: { t: 'sway', P: 2 }, aChimera: { t: 'legs', P: 2 }, aSnake: { t: 'slither', axis: 'x', P: 2 }, aSandworm: { t: 'worm', P: 2 }, aSkinwalker: { t: 'legs', P: 2 }, aWendigo: { t: 'legs', P: 2 }, aGhostTree: { t: 'sway', P: 2 }, aCinderbriar: { t: 'legs', P: 2 }, // 30 Dec; aSnake walks left and right
 };
 // fly, float and ghost types (awake: 1) never fall asleep
 
 // 28 Dec: how big each one looks. Next to the light only the small ones show; medium and large ones stay further out in the dark.
-const MEDIUM = ['aDrake', 'aYeti', 'blueFeeder', 'skinwalker', 'giantLizard', 'wendigo', 'iceWraith', 'chimera', 'griffin', 'crystalGolem', 'scorpion', 'basilisk', 'mumaPadurii', 'iele', 'wyvern', 'yeti', 'troll'];
-const LARGE = ['aRiftmaw', 'aSpider', 'shadowStalker', 'evilTree', 'groundSerpent', 'longSpider', 'iceGolem', 'snowSerpent', 'caveWorm', 'tentaclePit', 'hydra', 'zmeu', 'balaur'];
+const MEDIUM = ['aDrake', 'aYeti', 'aGolem', 'aGryphone', 'aChimera', 'aWendigo', 'aCinderbriar', 'aSnake', 'aBat', 'blueFeeder', 'skinwalker', 'giantLizard', 'wendigo', 'iceWraith', 'chimera', 'griffin', 'crystalGolem', 'scorpion', 'basilisk', 'mumaPadurii', 'iele', 'wyvern', 'yeti', 'troll'];
+const LARGE = ['aRiftmaw', 'aSpider', 'aHydra', 'aGhostTree', 'aSandworm', 'shadowStalker', 'evilTree', 'groundSerpent', 'longSpider', 'iceGolem', 'snowSerpent', 'caveWorm', 'tentaclePit', 'hydra', 'zmeu', 'balaur'];
 export const LURK_CLASS = Object.fromEntries(Object.keys(LURK_SIZE).map((n) => [n, LARGE.includes(n) ? 2 : MEDIUM.includes(n) ? 1 : 0]));
