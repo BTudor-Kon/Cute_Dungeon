@@ -368,10 +368,11 @@ export function makeBot(kind = 'simple') {
       return true;
     },
 
-    // Elementul monstrului din fereastra de luptă (din titlul iconiței).
+    // Elementul monstrului din fereastra de luptă.
+    // 29 Dec: din data-el (titlul a fost scos când a venit eticheta la hover, iar botul juca fără să știe elementul).
     fightEl(G) {
       const t = G.$('#modal-box .sf-el');
-      return t ? t.title.toLowerCase() : null;
+      return t ? t.dataset.el || null : null;
     },
     newBonusType(text) {
       const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', 'Flat damage': 'flat', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
