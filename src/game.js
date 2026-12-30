@@ -238,12 +238,12 @@ const RARITY = {
   common: { name: 'COMMON', color: '#c5cbd3' }, rare: { name: 'RARE', color: '#4a8cff' },
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDARY', color: '#ffb81c' },
 };
-// 30 Dec (Tudor): pachetul de cufere depinde de câți jucători sunt: din fiecare carte comună 3 pe jucător,
-// din fiecare rară și epică 2 pe jucător, din fiecare legendară 1 pe jucător (2 jucători = 40 de cărți).
+// 30 Dec (Tudor, v1.45): pachetul de cufere depinde de câți jucători sunt: din fiecare carte comună 4 pe jucător,
+// din fiecare rară 3, din fiecare epică 2, din fiecare legendară 1 (23 de cărți pe jucător, 2 jucători = 46).
 // w = cărți pe jucător; șansa unei cărți e aceeași oricâți jucători sunt (în prototip tragi cu înlocuire).
 const CHEST_TABLE = [
-  { w: 3, type: 'hp', r: 'common' },
-  { w: 2, type: 'die', r: 'rare' }, { w: 2, type: 'spellslot', r: 'rare' },
+  { w: 4, type: 'hp', r: 'common' },
+  { w: 3, type: 'die', r: 'rare' }, { w: 3, type: 'spellslot', r: 'rare' },
   { w: 2, type: 'move', r: 'epic' }, { w: 2, type: 'fullhp', r: 'epic' }, { w: 2, type: 'steps', r: 'epic' }, { w: 2, type: 'flat', r: 'epic' },
   { w: 1, type: 'revive', r: 'legendary' }, { w: 1, type: 'dmg', r: 'legendary' },
   { w: 1, type: 'reroll', r: 'legendary' }, { w: 1, type: 'shield', r: 'legendary' },
