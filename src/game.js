@@ -858,10 +858,10 @@ function contentOf(k, special) {
   if (special === 'chest') return { type: 'chest' };
   const deadEnd = shapeOf(S.board.get(k).roads) === '1';
   const x = Math.random();
-  // Procente (Tudor, 16 Dec). Fundătură (risc/recompensă): 55% monstru, 45% cufăr.
-  // Restul: 69% monstru, 16% cufăr, 3% altar HP, 12% gol. Media: ~67 monstru, ~20 cufăr, ~3 altar, ~10 gol.
-  if (deadEnd) return x < 0.55 ? { type: 'monster' } : { type: 'chest' };
-  if (x < 0.69) return { type: 'monster' };
+  // Procente (Tudor, 16 Dec; 30 Dec v1.44: mai puține cufere, jocul mai greu). Fundătură (risc/recompensă): 65% monstru, 35% cufăr.
+  // Restul: 75% monstru, 10% cufăr, 3% altar HP, 12% gol.
+  if (deadEnd) return x < 0.65 ? { type: 'monster' } : { type: 'chest' };
+  if (x < 0.75) return { type: 'monster' };
   if (x < 0.85) return { type: 'chest' };
   if (x < 0.88) return { type: 'heal', where: 'a fountain of living water' };
   return { type: 'none' };
