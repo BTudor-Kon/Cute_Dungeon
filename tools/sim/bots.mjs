@@ -375,7 +375,7 @@ export function makeBot(kind = 'simple') {
       return t ? t.dataset.el || null : null;
     },
     newBonusType(text) {
-      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', '+2 Steps': 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', 'Flat damage': 'flat', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
+      const names = { 'Extra life': 'hp', 'Extra die': 'die', 'Golden die': 'gdie', 'Extra energy': 'move', Steps: 'steps', 'Full HP potion': 'fullhp', 'Spell slots': 'spellslot', 'Flat damage': 'flat', Damage: 'dmg', Revive: 'revive', 'Taming reroll': 'reroll', Shield: 'shield' };
       const m = text.match(/You get: .. ?([^.]+)\./);
       if (!m) return null;
       for (const [n, t] of Object.entries(names)) if (m[1].includes(n)) return t;

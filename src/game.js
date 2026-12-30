@@ -225,9 +225,9 @@ const BONUS = {
   die: { icon: '🎲', name: 'Extra die', text: '+1 die 1 1 1 0 0 0' },
   gdie: { icon: '🎲', svg: '<svg class="ic-die" viewBox="0 0 24 24" width="1.1em" height="1.1em"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#ffe9a8" stroke="#e8a91c" stroke-width="2.8"/><circle cx="8" cy="8" r="1.9" fill="#7a5200"/><circle cx="12" cy="12" r="1.9" fill="#7a5200"/><circle cx="16" cy="16" r="1.9" fill="#7a5200"/></svg>', name: 'Golden die', text: '+1 golden die 2 2 2 1 1 1' },
   move: { icon: '👟', name: 'Extra energy', text: '+1 energy per turn' },
-  steps: { icon: '👣', name: '+2 Steps', text: '+2 steps every turn while you keep it' },
+  steps: { icon: '👣', name: 'Steps', text: 'extra steps every turn while you keep it (+1 common, +2 rare, +3 epic)' },
   fullhp: { icon: '🧪', name: 'Full HP potion', text: 'press Drink any time to heal to full life, then the card is discarded' },
-  spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 zone 1, +2 zone 2, +3 zone 3)' },
+  spellslot: { icon: '📜', name: 'Spell slots', text: 'extra spell slots while you keep it (+1 common, +2 rare, +3 epic)' },
   dmg: { icon: '⚔️', name: 'Damage', text: 'bonus on every roll (+1 zone 1, +2 zone 2, +3 zone 3)' },
   revive: { icon: '💫', name: 'Revive', text: 'when you lose all lives you get up with 1 life and do not skip a turn (used once)' },
   reroll: { icon: '🎲', svg: '<svg class="ic-reroll" viewBox="0 0 32 32" width="1.15em" height="1.15em"><defs><mask id="rr-cut"><rect width="32" height="32" fill="#fff"/><rect x="6.4" y="6.4" width="19.2" height="19.2" rx="4.4" fill="#000" transform="rotate(-12 16 16)"/></mask></defs><g mask="url(#rr-cut)" fill="#5ab0ff"><path d="M3.6 13.5 A12.6 12.6 0 0 1 25.6 6.6" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M28.6 2.6 L27.9 10.6 L20.6 8.2 Z"/><path d="M28.4 18.5 A12.6 12.6 0 0 1 6.4 25.4" fill="none" stroke="#5ab0ff" stroke-width="2.8" stroke-linecap="round"/><path d="M3.4 29.4 L4.1 21.4 L11.4 23.8 Z"/></g><g transform="rotate(-12 16 16)"><rect x="8.2" y="8.2" width="15.6" height="15.6" rx="3.4" fill="#fff" stroke="#3a2a1a" stroke-width="1.3"/><g fill="#3a2a1a"><circle cx="11.9" cy="11.9" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="20.1" cy="20.1" r="1.6"/></g></g></svg>', name: 'Taming reroll', text: 'when taming fails, roll all dice again once (every tame, the card stays)' },
@@ -238,13 +238,15 @@ const RARITY = {
   common: { name: 'COMMON', color: '#c5cbd3' }, rare: { name: 'RARE', color: '#4a8cff' },
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDARY', color: '#ffb81c' },
 };
-// 30 Dec (Tudor, v1.45): pachetul de cufere depinde de câți jucători sunt: din fiecare carte comună 4 pe jucător,
-// din fiecare rară 3, din fiecare epică 2, din fiecare legendară 1 (23 de cărți pe jucător, 2 jucători = 46).
+// 30 Dec (Tudor, v1.45): pachetul de cufere depinde de câți jucători sunt. Pe jucător: fiecare carte comună x4,
+// fiecare rară x3, fiecare epică x2, fiecare legendară x1 (35 de cărți pe jucător, 2 jucători = 70).
+// Spell slots și Steps există pe 3 rarități: +1 comun, +2 rar, +3 epic (val).
 // w = cărți pe jucător; șansa unei cărți e aceeași oricâți jucători sunt (în prototip tragi cu înlocuire).
 const CHEST_TABLE = [
-  { w: 4, type: 'hp', r: 'common' },
-  { w: 3, type: 'die', r: 'rare' }, { w: 3, type: 'spellslot', r: 'rare' },
-  { w: 2, type: 'move', r: 'epic' }, { w: 2, type: 'fullhp', r: 'epic' }, { w: 2, type: 'steps', r: 'epic' }, { w: 2, type: 'flat', r: 'epic' },
+  { w: 4, type: 'hp', r: 'common' }, { w: 4, type: 'spellslot', r: 'common', val: 1 }, { w: 4, type: 'steps', r: 'common', val: 1 },
+  { w: 3, type: 'die', r: 'rare' }, { w: 3, type: 'spellslot', r: 'rare', val: 2 }, { w: 3, type: 'steps', r: 'rare', val: 2 },
+  { w: 2, type: 'move', r: 'epic' }, { w: 2, type: 'fullhp', r: 'epic' }, { w: 2, type: 'spellslot', r: 'epic', val: 3 },
+  { w: 2, type: 'steps', r: 'epic', val: 3 }, { w: 2, type: 'flat', r: 'epic' },
   { w: 1, type: 'revive', r: 'legendary' }, { w: 1, type: 'dmg', r: 'legendary' },
   { w: 1, type: 'reroll', r: 'legendary' }, { w: 1, type: 'shield', r: 'legendary' },
   { w: 1, type: 'gdie', r: 'legendary' },
@@ -263,7 +265,7 @@ const pw = (P) => POWERS[P.ch && P.ch.name] || {}; // puterea personajului (27 D
 const baseSlots = (P) => pw(P).spellSlots || SPELL_SLOTS;
 const baseSteps = (P) => pw(P).steps || STEPS;
 const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || baseSlots(P) + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0) + petPass(P, 'slot');
-const stepsPerTurn = (P) => baseSteps(P) + 2 * count(P, 'steps') + petPass(P, 'step');
+const stepsPerTurn = (P) => baseSteps(P) + P.bonuses.filter((b) => b.type === 'steps').reduce((a, b) => a + (b.val || 2), 0) + petPass(P, 'step');
 // Singurul dmg flat: cartea Damage (legendară, +1/+2/+3 după zonă) și cărțile +1 flat (epice). Se adună.
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
 
@@ -1120,7 +1122,7 @@ function askKeep(title, olds, newLabel, done) {
 function applyGain(P, b) {
   if (b.type === 'hp') P.lives = Math.min(P.lives + 1, maxLives(P));
   if (b.type === 'move') P.movesLeft++;
-  if (b.type === 'steps') P.stepsLeft = (P.stepsLeft || 0) + 2; // 29 Dec: +2 Steps se simte din tura în care îl iei
+  if (b.type === 'steps') P.stepsLeft = (P.stepsLeft || 0) + (b.val || 2); // 29 Dec: Steps se simte din tura în care îl iei
 }
 function removeBonus(P, i) {
   P.bonuses.splice(i, 1);
@@ -1185,7 +1187,8 @@ function openChest(zone) {
   const b = { type: entry.type, rar: entry.r };
   stOf(P).chests++;
   T('chest', { ...who(P), item: entry.type, rarity: entry.r });
-  if (entry.type === 'dmg' || entry.type === 'spellslot') b.val = zone;
+  if (entry.type === 'dmg') b.val = zone;
+  if (entry.val) b.val = entry.val; // v1.45: Spell slots și Steps +1/+2/+3 după raritate
   if (entry.type === 'shield') b.charges = SHIELD_CHARGES;
   if (entry.type === 'flat') b.val = 1;
   open('Chest!', `<b>${BONUS[b.type].svg || BONUS[b.type].icon} ${bonusName(b)}</b>: ${BONUS[b.type].text}.`, () => { hideModal(); gainBonus(b, () => { render(); afterMove(); }); });
@@ -3108,7 +3111,7 @@ const BONUS_DESC = {
   die: () => '+1 die <b>1 1 1 0 0 0</b> on every taming roll.',
   gdie: () => '+1 golden die <b>2 2 2 1 1 1</b> on every taming roll.',
   move: () => '+1 energy every turn: you can place one more tile.',
-  steps: () => '+2 steps every turn: you can walk 2 more tiles.',
+  steps: (b) => `+${b.val || 2} step${(b.val || 2) > 1 ? 's' : ''} every turn: you can walk more tiles.`,
   fullhp: () => 'Press <b>Drink</b> any time to heal to full life. Then the card is discarded.',
   spellslot: (b) => `+${b.val} spell slot${b.val > 1 ? 's' : ''}: you can hold and play more spells.`,
   dmg: (b) => `+${b.val} on every taming roll and +${b.val} damage in every spell fight.`,
@@ -3242,7 +3245,7 @@ function bxItems() {
   if (BX.tab === 'monsters') return MONSTERS[BX.sub];
   if (BX.tab === 'bosses') return BOSSES;
   if (BX.tab === 'spells') return bxSpells(SPELL_ORDER[BX.sub - 1]);
-  return Object.keys(BONUS).map((type) => { const e = CHEST_TABLE.find((x) => x.type === type); return { type, r: e ? e.r : 'common', n: e ? e.w : 0 }; });
+  return Object.keys(BONUS).map((type) => { const es = CHEST_TABLE.filter((x) => x.type === type); return { type, r: es.length ? es[0].r : 'common', n: es.reduce((a, x) => a + x.w, 0) }; });
 }
 const bxCharImg = (ch, male) => `assets/characters/${male ? ch.male : ch.female}`;
 const bxBossCute = (b) => bxChars().find((c) => c.name === BOSS_CUTE[b.key]);
@@ -3281,8 +3284,8 @@ function bxInfo(it) {
   } else {
     const B = BONUS[it.type], R = RARITY[it.r];
     pic = `<div class="bx-big">${B.svg || B.icon}</div>`; name = B.name; sub = R.name; rc = R.color;
-    const val = { spellslot: { val: 1 }, dmg: { val: 1 }, shield: { charges: SHIELD_CHARGES } }[it.type] || {};
-    rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} per player (of ${CHEST_TOTAL})`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'spellslot' || it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : ''}</div>`];
+    const val = { spellslot: { val: 1 }, steps: { val: 1 }, dmg: { val: 1 }, shield: { charges: SHIELD_CHARGES } }[it.type] || {};
+    rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} per player (of ${CHEST_TOTAL})`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : it.type === 'spellslot' || it.type === 'steps' ? ' (+1 common, +2 rare, +3 epic)' : ''}</div>`];
   }
   // 24 Dec: carte 3D cu două fețe (fața de acum și cea de pe spate) și margine groasă, ca la Reverse să se vadă cum se rotește.
   if (src) pic = rev ? `<div class="bx-card"><img class="bx-f" src="${src(BX.rev)}" alt=""><img class="bx-b" src="${src(!BX.rev)}" alt=""><i class="bx-e l"></i><i class="bx-e r"></i></div>` : `<img src="${src(BX.rev)}" alt="">`;
