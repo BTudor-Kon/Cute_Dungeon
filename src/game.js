@@ -2,7 +2,7 @@
 // Regulile sunt în README.md și src/rules.js. Lupta e deocamdată simplă (vezi README).
 // Trei moduri de joc pe același motor (vezi src/modes.js): Square, Diamond, Free.
 // Textele din joc sunt în engleză (cerut de Tudor, 9 Dec); comentariile rămân în română.
-import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, monsterDieFor, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS, POWERS } from './rules.js';
+import { CLASSES, ZONES, PET_DIE, PET_DICE, GOLD_DIE, monsterDieFor, HAND_SIZE, DEFEAT, ELEMENTS, ZONE_ELEMENTS, elementMult, SPELL_DECKS, START_SPELLS, POWERS, PASSIVES, ATYPICAL_CHANCE } from './rules.js';
 import { TILES, shapeOf, rotate, SHAPE_WEIGHTS, MONSTERS, BOSSES } from './tiles.js';
 import { MODES, DIGITAL_MODES, FREE_C, SIDES, SIDE_ORDER, genRandomMap, newSeed } from './modes.js';
 import * as FX0 from './fx.js';
@@ -238,16 +238,16 @@ const RARITY = {
   common: { name: 'COMMON', color: '#c5cbd3' }, rare: { name: 'RARE', color: '#4a8cff' },
   epic: { name: 'EPIC', color: '#b266ff' }, legendary: { name: 'LEGENDARY', color: '#ffb81c' },
 };
-// Pachet de 100 de lăzi (Tudor, 16 Dec; fără extra sloturi, fișa are 3+3 locuri fixe).
-// comun: viață 59 | rar: zar 9, spell slots 9 | epic: mutare 5, full HP 5, +2 Steps 5, +1 flat 3 | legendar (2 din fiecare): revive, daune, reroll (permanent, 1x la fiecare tame), shield.
+// 30 Dec (Tudor): pachetul de cufere depinde de câți jucători sunt: din fiecare carte comună 3 pe jucător,
+// din fiecare rară și epică 2 pe jucător, din fiecare legendară 1 pe jucător (2 jucători = 40 de cărți).
+// w = cărți pe jucător; șansa unei cărți e aceeași oricâți jucători sunt (în prototip tragi cu înlocuire).
 const CHEST_TABLE = [
-  { w: 59, type: 'hp', r: 'common' },
-  { w: 9, type: 'die', r: 'rare' }, { w: 9, type: 'spellslot', r: 'rare' },
-  { w: 5, type: 'move', r: 'epic' }, { w: 5, type: 'fullhp', r: 'epic' }, { w: 5, type: 'steps', r: 'epic' },
-  { w: 3, type: 'flat', r: 'epic' }, // 23 Dec: +1 flat, mai rară decât celelalte epice
-  { w: 2, type: 'revive', r: 'legendary' }, { w: 2, type: 'dmg', r: 'legendary' },
-  { w: 2, type: 'reroll', r: 'legendary' }, { w: 2, type: 'shield', r: 'legendary' },
-  { w: 2, type: 'gdie', r: 'legendary' }, // 19 Dec: zar de aur 222111 (cu cele 3 cărți +1 flat, pachetul fizic are 105 cărți)
+  { w: 3, type: 'hp', r: 'common' },
+  { w: 2, type: 'die', r: 'rare' }, { w: 2, type: 'spellslot', r: 'rare' },
+  { w: 2, type: 'move', r: 'epic' }, { w: 2, type: 'fullhp', r: 'epic' }, { w: 2, type: 'steps', r: 'epic' }, { w: 2, type: 'flat', r: 'epic' },
+  { w: 1, type: 'revive', r: 'legendary' }, { w: 1, type: 'dmg', r: 'legendary' },
+  { w: 1, type: 'reroll', r: 'legendary' }, { w: 1, type: 'shield', r: 'legendary' },
+  { w: 1, type: 'gdie', r: 'legendary' },
 ];
 const CHEST_TOTAL = CHEST_TABLE.reduce((a, e) => a + e.w, 0);
 const SHIELD_CHARGES = 3; // 22 Dec: scutul are 3 bariere (3x), fiecare luptă pierdută consumă una
@@ -255,14 +255,15 @@ const bonusName = (b) => `${BONUS[b.type].name}${b.val ? ' +' + b.val : ''}${b.t
 const bonusLabel = (b) => `${BONUS[b.type].icon} ${bonusName(b)}`;
 const shLeft = (P) => { const b = P.bonuses.find((x) => x.type === 'shield'); return b ? b.charges ?? SHIELD_CHARGES : 0; };
 const count = (P, type) => P.bonuses.filter((b) => b.type === type).length;
+const petPass = (P, k) => P.pets.filter((p) => p.passive === k).length; // 30 Dec: pasivele de la monștrii atipici
 const maxLives = (P) => P.cls.lives + count(P, 'hp');
-const movesPerTurn = (P) => P.cls.moves + count(P, 'move');
+const movesPerTurn = (P) => P.cls.moves + count(P, 'move') + petPass(P, 'energy');
 // Admin Easy fights: în mână ai doar cele 7 vrăji de admin, deci 7 locuri.
 const pw = (P) => POWERS[P.ch && P.ch.name] || {}; // puterea personajului (27 Dec)
 const baseSlots = (P) => pw(P).spellSlots || SPELL_SLOTS;
 const baseSteps = (P) => pw(P).steps || STEPS;
-const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || baseSlots(P) + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0);
-const stepsPerTurn = (P) => baseSteps(P) + 2 * count(P, 'steps');
+const spellCap = (P) => (ADM.easy && P.admStash ? 7 : 0) || baseSlots(P) + P.bonuses.filter((b) => b.type === 'spellslot').reduce((a, b) => a + b.val, 0) + petPass(P, 'slot');
+const stepsPerTurn = (P) => baseSteps(P) + 2 * count(P, 'steps') + petPass(P, 'step');
 // Singurul dmg flat: cartea Damage (legendară, +1/+2/+3 după zonă) și cărțile +1 flat (epice). Se adună.
 const dmgBonus = (P) => P.bonuses.filter((b) => b.type === 'dmg' || b.type === 'flat').reduce((a, b) => a + b.val, 0);
 
@@ -1084,7 +1085,7 @@ function heal(where) {
 // (25% culoare, tăietură roșie crăpată, cele două bucăți puțin despărțite), alt click = revine. Butoane: Skip roșu, Take verde.
 // Fereastra are mărime fixă.
 const ZONE_GLOW = { 1: '#5fd36a', 2: '#4f9bff', 3: '#c27cff' };
-const petCardHtml = (p) => `<div class="pcard" style="--ec:${ZONE_GLOW[p.zone || 1]}"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.name}</span></div>`;
+const petCardHtml = (p) => `<div class="pcard" style="--ec:${ZONE_GLOW[p.zone || 1]}"><img src="assets/monsters/${p.key}_cute.webp" alt=""><span>${p.passive ? PASSIVES[p.passive].icon + ' ' : ''}${p.name}</span></div>`;
 // Tăietura (20 Dec): o lovitură dreaptă de katana, din dreapta sus în stânga jos.
 const CUT = [[100, 14], [0, 86]];
 const CUT_TOP = 'polygon(0% 0%, 100% 0%, 100% 14%, 0% 86%)';
@@ -1152,7 +1153,7 @@ function gainBonus(b, next) {
 }
 
 function gainPet(m, next, P = cp()) {
-  const put = () => P.pets.push({ key: m.key, name: m.name, zone: m.zone || 1 });
+  const put = () => P.pets.push({ key: m.key, name: m.name, zone: m.zone || 1, ...(m.passive ? { passive: m.passive } : {}) });
   if (P.pets.length < P.petCap) { put(); return next(); }
   askDrop('Monsters full', 'monster', P.pets.map(petCardHtml), petCardHtml(m), (sel) => {
     T('drop', { ...who(P), kind: 'monster', took_new: !!sel, new_item: m.name, dropped: sel ? sel.map((i) => P.pets[i].name) : [] });
@@ -1194,7 +1195,12 @@ function openChest(zone) {
 function playerDice(P) {
   const list = P.cls.dice.map((f) => ({ faces: f, kind: 'class' }));
   if (ADM.die20) list.unshift({ faces: [20, 20, 20, 20, 20, 20], kind: 'pet' });
-  P.pets.forEach((p) => list.push({ faces: PET_DICE[p.zone || 1], kind: 'pet', tier: p.zone || 1 }));
+  P.pets.forEach((p) => {
+    const z = p.zone || 1, low = Math.max(1, z - 1), X = PASSIVES[p.passive] || {};
+    const t = X.weakDie ? low : z; // Leech: zarul e cu o zonă mai slab
+    list.push({ faces: PET_DICE[t], kind: 'pet', tier: t });
+    if (X.twin) list.push({ faces: PET_DICE[low], kind: 'pet', tier: low }); // Twin: încă un zar (zona 1: tot zona 1)
+  });
   for (let i = 0; i < count(P, 'die'); i++) list.push({ faces: PET_DIE, kind: 'pet', tier: 1 });
   for (let i = 0; i < count(P, 'gdie'); i++) list.push({ faces: GOLD_DIE, kind: 'pet', tier: 'gold' });
   return list;
@@ -1503,9 +1509,15 @@ function makeMonster(zone) {
   if (S.tut && S.tut.monster) return { ...base, zone, ...S.tut.monster };
   let dice = rand(z.monsterDice[0], z.monsterDice[1]);
   if (z.rareExtra && Math.random() < 0.1) dice = z.rareExtra;
-  if (z.profiles) { const [f, n] = pick(z.profiles); return { ...base, zone, fixed: f, dice: n }; }
-  return { ...base, zone, fixed: rand(z.fixed[0], z.fixed[1]), dice };
+  const m = z.profiles ? (([f, n]) => ({ ...base, zone, fixed: f, dice: n }))(pick(z.profiles)) : { ...base, zone, fixed: rand(z.fixed[0], z.fixed[1]), dice };
+  return S.tut || Math.random() >= ATYPICAL_CHANCE ? m : makeAtypical(m, pick(Object.keys(PASSIVES)));
 }
+// 30 Dec: monstru atipic = același monstru, cu o pasivă pentru pet și mai greu de bătut (fix/zaruri la tame, putere la vrăji).
+function makeAtypical(m, k) {
+  const X = PASSIVES[k], i = m.zone - 1;
+  return { ...m, passive: k, fixed: m.fixed + X.tame[i][0], dice: m.dice + X.tame[i][1], power: m.power + X.power[i] };
+}
+const passTag = (k) => (PASSIVES[k] ? `${PASSIVES[k].icon} ${PASSIVES[k].name}` : '');
 
 const diceWord = (n) => (n === 1 ? '1 die' : `${n} dice`);
 
@@ -1557,7 +1569,7 @@ function monsterHtml(m, horror, text) {
   const P = cp();
   const pGroups = playerGroups(P);
   const pBonus = dmgBonus(P);
-  const monStat = `<div class="fstat"><span class="fz">${m.name}${horror ? ' (angry)' : ''}</span>
+  const monStat = `<div class="fstat"><span class="fz">${m.passive ? PASSIVES[m.passive].icon + ' ' : ''}${m.name}${horror ? ' (angry)' : ''}</span>
       ${diceRow([{ n: m.dice, faces: monsterDieFor(m.zone), fill: '#fff', pip: '#3a2210', stroke: TIER_STROKE[m.zone], label: `zone ${m.zone} monster dice` }], m.fixed, 'fixed')}</div>`;
   const heroStat = `<div class="fstat"><span class="fz">${P.name}</span>
       ${diceRow(pGroups, pBonus, 'bonus')}</div>`;
@@ -1603,10 +1615,13 @@ function meetMonster(zone, m0 = null) {
     hideModal();
     if (P.pending && P.pending.walked) { P.pending = null; render(); } else afterMove();
   }]);
-  showModal(monsterHtml(m, false, 'Try to tame it. If you succeed, it becomes your pet.'), btns);
+  const X = PASSIVES[m.passive];
+  showModal(monsterHtml(m, false, X ? `Rare ${X.icon} ${X.name}: as your pet, ${X.text}. Harder to tame and to beat.` : 'Try to tame it. If you succeed, it becomes your pet.'), btns);
 }
 // Vampire (27 Dec, 28 Dec: de la 2 vieți în jos): când bate un monstru (tame sau vrăji) și are cel mult 2 vieți, primește +1 viață.
 function vampHeal(P) {
+  // Leech (pet atipic, 30 Dec): la 1 viață, când bați un monstru, +1 viață. Nu se adună cu Vampirul în aceeași luptă.
+  if (petPass(P, 'leech') && P.lives === 1 && P.lives < maxLives(P)) { P.lives++; log(`${P.name}'s Leech pet: +1 life (${P.lives}).`); return; }
   if (!pw(P).lastHeartHeal || P.lives > pw(P).lastHeartHeal || P.lives >= maxLives(P)) return;
   P.lives++;
   log(`${P.name} drinks: +1 life (${P.lives}).`);
@@ -1626,7 +1641,7 @@ function tame(m, bk = null, rerolled = false) {
       k.tameAtt++; k.tameZ[m.zone][0]++;
       if (won) { k.tameWin++; k.tameZ[m.zone][1]++; if (m.att === 1) k.tameFirst++; }
     }
-    T('tame', { ...who(P), monster: m.name, m_dice: m.dice, m_fixed: m.fixed, p_dice: playerDice(P).length, p_total: p.total, m_total: mo.total, win: won, attempt: m.att, pets: P.pets.length });
+    T('tame', { ...who(P), boss: !!m.boss, passive: m.passive || null, monster: m.name, m_dice: m.dice, m_fixed: m.fixed, p_dice: playerDice(P).length, p_total: p.total, m_total: mo.total, win: won, attempt: m.att, pets: P.pets.length });
     if (won) vampHeal(P);
     if (won && m.boss) {
       res.className = 'result win';
@@ -1644,10 +1659,11 @@ function tame(m, bk = null, rerolled = false) {
       res.className = 'result lose';
       res.textContent = `It did not listen (${p.total} to ${mo.total}). It gets angry, you must fight!`;
       log(`${m.name} could not be tamed. Fight!`);
-      const rr = P.bonuses.findIndex((b) => b.type === 'reroll');
+      // Rerolluri la fiecare tame: cartea Taming reroll + petul atipic Lucky (30 Dec), câte 1 fiecare.
+      const rrN = count(P, 'reroll') + petPass(P, 'reroll'), used = +rerolled || 0;
       const btns = [['Fight!', () => fight(m, bk)]];
-      if (rr >= 0 && !rerolled) btns.unshift(['Reroll (1x)', () => {
-        log('Taming reroll used.'); render(); tame(m, bk, true);
+      if (used < rrN) btns.unshift([`Reroll (${rrN - used}x)`, () => {
+        log('Taming reroll used.'); render(); tame(m, bk, used + 1);
       }]);
       setButtons(btns);
     }
@@ -1809,7 +1825,7 @@ function fight(m, bk = null) {
     <h2><span class="sf-zi">${ZONE_ICON[m.zone]}</span>Zone ${m.zone}</h2>
     <div class="sf-mon"><img class="monster-img horror" src="${img}" style="--ec:${E.color}">
       <span class="sf-el" data-el="${m.el}" style="--ec:${E.color}">${elIcon(m.el)}<span class="sf-el-nm">${E.name}</span></span></div>${elementWheel(m.zone, m.el)}
-    <div class="sf-name">${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
+    <div class="sf-name">${m.passive ? PASSIVES[m.passive].icon + ' ' : ''}${m.name}${isBoss ? ' (boss)' : ' (angry)'} · <span style="color:${E.color}">${E.name}</span></div>
     <div class="sf-stats"><span class="sf-pow">${swordsDark()} Power <b>${m.power}</b></span><span class="sf-mana"><i class="mdot"></i> Mana <b>${manaMax()}</b></span></div>
     <div class="sf-goal">Deal at least <b>${m.power}</b> damage. Use spells worth up to <b class="sf-mm">${manaMax()}</b> mana.</div>
     <div class="sf-mid"><div class="sf-play"></div><div class="buttons sf-btns"></div></div>
@@ -1902,7 +1918,7 @@ function fight(m, bk = null) {
       k.fights++; k.cards += F.played.length;
       F.played.forEach((i) => { const el = P.spells[i].el; k.casts[el] = (k.casts[el] || 0) + 1; });
       if (win) { k.fightWins++; if (m.fights === 1) k.fightFirst++; } else if (!shield) k.lifeLost++;
-      T('spell_fight', { ...who(P), boss: isBoss, monster: m.name, m_el: m.el, power: m.power, mana: manaMax(), spells: F.played.map((i) => sl(P.spells[i])), n_cards: F.played.length,
+      T('spell_fight', { ...who(P), boss: isBoss, passive: m.passive || null, monster: m.name, m_el: m.el, power: m.power, mana: manaMax(), spells: F.played.map((i) => sl(P.spells[i])), n_cards: F.played.length,
         mana_used: manaUsed(), dmg: t, bonus, win, overkill: win && overkill(t), try: m.fights, hand: P.spells.length, shield: !!shield });
     };
     if (t >= m.power) {
@@ -2601,7 +2617,12 @@ function renderPanel() {
     `<span class="si">${BONUS[b.type].svg || BONUS[b.type].icon}</span>${bonusName(b)}${b.type === 'fullhp' ? '<button class="drink">Drink</button>' : ''}`);
   document.querySelectorAll('#bonus-row .drink').forEach((btn) => { btn.onclick = drinkPotion; });
   $('pet-row').innerHTML = slots(P.petCap, P.pets, (p) =>
-    `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<span class="pdie">1x ${dieSvg('#fff', '#3a2210', TIER_STROKE[p.zone || 1])}</span>`, (p) => 'pz' + (p.zone || 1));
+    {
+      // 30 Dec: petul atipic arată pasiva (iconiță) și zarurile lui (Twin = 2, Leech = zar mai slab). Rândul are aceeași mărime.
+      const X = PASSIVES[p.passive], z = p.zone || 1, lo = Math.max(1, z - 1);
+      const dz = X ? (X.twin ? [z, lo] : X.weakDie ? [lo] : [z]) : [z];
+      return `<img src="assets/monsters/${p.key}_cute.webp">${p.name}<span class="pdie"${X ? ` title="${X.name}: ${X.text}"` : ''}>${dz.length === 1 ? '1x ' : ''}${dz.map((t) => dieSvg('#fff', '#3a2210', TIER_STROKE[t])).join('')}${X ? `<i class="ppas">${X.icon}</i>` : ''}</span>`;
+    }, (p) => 'pz' + (p.zone || 1));
   // Spells: 5 locuri (+1 cu bonusul Extra spell slot). Fiecare vrajă câștigată umple un loc (cărțile nu există încă).
   const sc = spellCap(P), sh = Math.min(P.spells.length, sc);
   $('spell-count').textContent = `${sh}/${sc}`;
@@ -3261,7 +3282,7 @@ function bxInfo(it) {
     const B = BONUS[it.type], R = RARITY[it.r];
     pic = `<div class="bx-big">${B.svg || B.icon}</div>`; name = B.name; sub = R.name; rc = R.color;
     const val = { spellslot: { val: 1 }, dmg: { val: 1 }, shield: { charges: SHIELD_CHARGES } }[it.type] || {};
-    rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} of ${CHEST_TOTAL}`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'spellslot' || it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : ''}</div>`];
+    rows = [row('Rarity', `<span style="color:${R.color}">${R.name}</span>`), row('In the chest deck', `${it.n} per player (of ${CHEST_TOTAL})`), `<div class="bx-desc">${BONUS_DESC[it.type](val)}${it.type === 'spellslot' || it.type === 'dmg' ? ' (+1 zone 1, +2 zone 2, +3 zone 3)' : ''}</div>`];
   }
   // 24 Dec: carte 3D cu două fețe (fața de acum și cea de pe spate) și margine groasă, ca la Reverse să se vadă cum se rotește.
   if (src) pic = rev ? `<div class="bx-card"><img class="bx-f" src="${src(BX.rev)}" alt=""><img class="bx-b" src="${src(!BX.rev)}" alt=""><i class="bx-e l"></i><i class="bx-e r"></i></div>` : `<img src="${src(BX.rev)}" alt="">`;
