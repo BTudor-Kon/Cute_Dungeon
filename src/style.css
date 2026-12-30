@@ -1719,3 +1719,7 @@ body.tut-fire #modal-box .sf-hand [data-h][data-el="fire"] { box-shadow: 0 0 22p
 #vm-panel .vm-sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #c8b89a; transition: left .12s; }
 #vm-panel .vm-r.on .vm-sw { background: #4f9a3a; box-shadow: inset 0 0 0 2px #9fdc6a; }
 #vm-panel .vm-r.on .vm-sw::after { left: 19px; background: #fff; }
+
+/* 30 Dec: iconița pasivei la petul atipic, în rândul cu zarurile (aceeași înălțime) */
+#pet-row .pdie .ppas { font-style: normal; font-size: 13px; line-height: 20px; }
+#pet-row .pdie .ic-die + .ic-die { margin-left: -4px; }

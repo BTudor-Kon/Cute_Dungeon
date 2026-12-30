@@ -60,6 +60,21 @@ export const ZONES = [
   { id: 3, fixed: [2, 3], monsterDice: [1, 1], profiles: [[3, 1], [2, 1], [2, 2], [1, 2], [1, 3]] },
 ];
 
+// 30 Dec (Tudor): monștri atipici. Când îl îmblânzești, petul îți dă o pasivă în plus (cât timp e în slot).
+// Sunt mai greu de bătut, după cât de bună e pasiva: tame = [fix în plus, zaruri în plus] pe zona 1/2/3, power = putere în plus la vrăji pe zona 1/2/3.
+// Ținte la primul tame (erou cu peți obișnuiți): ușoare ~50/30/35%, energie ~38/28/36%, 2 zaruri și reroll ~20% (vrăji ~30%).
+export const ATYPICAL_CHANCE = 0.2; // 1 din 5 monștri (nu bossii)
+export const PASSIVES = {
+  slot: { name: 'Spell slot', icon: '📜', text: '+1 spell slot', tame: [[0, 1], [0, 1], [0, 1]], power: [1, 1, 1] },
+  step: { name: 'Swift', icon: '👣', text: '+1 step each turn', tame: [[0, 1], [0, 1], [0, 1]], power: [1, 1, 1] },
+  // Leech: zarul petului e cu o zonă mai slab (zona 2 dă zar de zona 1); la 1 viață, când bați un monstru (tame sau vrăji) iei +1 viață.
+  leech: { name: 'Leech', icon: '🩸', text: 'at 1 life, beating a monster heals 1', tame: [[0, 1], [0, 1], [0, 1]], power: [1, 1, 1], weakDie: true },
+  energy: { name: 'Energy', icon: '⚡', text: '+1 energy each turn', tame: [[0, 2], [1, 0], [1, 0]], power: [2, 2, 2] },
+  reroll: { name: 'Lucky', icon: '🍀', text: '1 free taming reroll each tame', tame: [[1, 2], [0, 2], [1, 1]], power: [2, 3, 2] },
+  // 2 zaruri: zona 1 = 2 zaruri de zona 1, zona 2 = zar de zona 2 + zar de zona 1, zona 3 = zona 3 + zona 2.
+  twin: { name: 'Twin', icon: '👥', text: '2 dice instead of 1', tame: [[1, 2], [0, 2], [1, 1]], power: [2, 3, 2], twin: true },
+};
+
 export const DEFEAT = { cooldownTurns: 1, spellLossPercent: 50, livesAfter: 1 };
 
 const roll = (die) => die[Math.floor(Math.random() * die.length)];
