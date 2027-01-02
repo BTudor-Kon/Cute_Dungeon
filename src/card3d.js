@@ -38,19 +38,20 @@ export function boot(doc = document) {
   const pic = (f) => { if (!imgs[f]) { imgs[f] = new win.Image(); imgs[f].src = `assets/card3d/${f}.webp`; } return imgs[f]; };
   if (!doc.getElementById('c3d-css')) {
     const st = doc.createElement('style'); st.id = 'c3d-css';
-    st.textContent = '.c3d-under{visibility:hidden!important}.c3d-host{position:relative}canvas.c3d{position:absolute;pointer-events:none;image-rendering:pixelated;transition:none}';
+    st.textContent = '.c3d-under{visibility:hidden!important}.c3d-host{position:relative}.c3d-iso{isolation:isolate}canvas.c3d{position:absolute;z-index:-1;pointer-events:none;image-rendering:pixelated;transition:none}';
     doc.head.appendChild(st);
   }
   const on = () => doc.body && doc.body.classList.contains('pix');
   function detach(img) {
     const c = live.get(img); if (!c) return;
-    c.cv.remove(); img.classList.remove('c3d-under'); c.host.classList.remove('c3d-host'); c.off(); live.delete(img);
+    c.cv.remove(); img.classList.remove('c3d-under'); c.host.classList.remove('c3d-host', 'c3d-iso'); c.off(); live.delete(img);
   }
   function attach(img, set, place) {
     const cv = doc.createElement('canvas'); cv.className = 'c3d';
     const host = img.parentElement;
     // Canvasul se așază față de părintele pozei; dacă părintele nu e poziționat, primește position:relative (fără mutare).
     if (win.getComputedStyle(host).position === 'static') host.classList.add('c3d-host');
+    host.classList.add('c3d-iso'); // canvasul stă sub tot ce e peste poză (ex. simbolul elementului din fight)
     const clockKey = set + '|' + place.key;
     if (!clocks.has(clockKey)) clocks.set(clockKey, { t0: 0, was: false });
     const c = { img, cv, set, place, host, clock: clocks.get(clockKey), on: false, tx: 0, ty: 0, cx: 0, cy: 0, g: cv.getContext('2d') };
