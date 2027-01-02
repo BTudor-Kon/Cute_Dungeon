@@ -260,6 +260,8 @@ export function showGuestMirror(on) {
     <script type="module">
       const L = document.createElement('div'); L.id = 'fx-layer'; document.documentElement.appendChild(L); globalThis.__CD_FXROOT = L;
       const FX = await import('${base}src/fx.js');
+      // 2 Jan 2027: cărțile 3D (Pixelated): copia le desenează singură când gazda are clasa „pix” pe body.
+      import('${base}src/card3d.js').then((C) => C.boot(document)).catch(() => {});
       const roots = () => [...document.body.children].filter((e) => !['SCRIPT', 'CANVAS', 'STYLE', 'LINK'].includes(e.tagName) && !e.classList.contains('net-skip'));
       const un = (v) => {
         if (Array.isArray(v)) return v.map(un);

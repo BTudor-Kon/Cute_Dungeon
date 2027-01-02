@@ -13,6 +13,7 @@ const [startCharge, stopCharge, attackFx, loseFx, dissolveFx, tilePopFx, fumeFx,
 import { track, flush, newGameId, mountNotice, visitSeconds } from './telemetry.js';
 import { sfx, openSettings } from './music.js';
 import * as NETW from './online.js';
+import * as CARD3D from './card3d.js'; // 2 Jan 2027: cărți 3D animate (Pixelated în consola ~)
 import * as DEMO from './demo/demo.js'; // DEMO TEST: the Demo Test map (delete with src/demo/)
 
 const BASE_PET_SLOTS = 3;
@@ -898,7 +899,8 @@ function skipPending() {
 // ---------- Când ești blocat ----------
 // Te muți înapoi pe o placă veche de-a ta. Consumă mutarea.
 // Consola de admin (tasta ~): trucuri pentru testare rapidă. „Clear” le oprește pe toate.
-const ADM = { tele: false, easy: false, die20: false, luck: false, place: false, tp: false };
+const ADM = { tele: false, easy: false, die20: false, luck: false, place: false, tp: false, pix: false };
+CARD3D.boot(document);
 function retraceTargets(P) {
   const out = [];
   for (const [k, cell] of S.board) {
@@ -2182,7 +2184,7 @@ function victory() {
 function backToSelect() {
   if (S && !S.over) endReport('quit');
   clearTimer();
-  adminClear(); adminRender(); // înapoi în meniu: consola de admin se resetează
+  adminClear(true); adminRender(); // înapoi în meniu: consola de admin se resetează (Pixelated rămâne, e și pentru meniu)
   resetSlots();
   renderSelect();
   $('game-screen').classList.add('hidden');
@@ -2842,7 +2844,10 @@ function hideModal() { stopCharge(); $('modal').classList.add('hidden'); const m
 // ---------- Taste și evenimente ----------
 // ---------- Consola de admin (tasta ~) ----------
 function adminSpells() { return ['fire', 'grass', 'water', 'air', 'rock', 'light', 'dark'].map((el) => ({ el, cost: 0, dmg: 20, zone: 3, admin: true })); }
-function adminClear() {
+// 2 Jan 2027: Pixelated = cărțile cu layere devin animate 3D. Clasa „pix” pe <body> ajunge și la invitații din co-op.
+function setPix(on) { ADM.pix = !!on; CARD3D.setPix(ADM.pix); if (ONL.on && ONL.role === 'host') lobbySend(); }
+function adminClear(keepPix) {
+  if (!keepPix) setPix(false);
   ADM.tele = false; ADM.easy = false; ADM.die20 = false; ADM.luck = false; ADM.place = false; ADM.tp = false;
   if (ADM.pause) setPause(false);
   if (S) { S.players.forEach((P) => { P.spells = P.admStash || P.spells.filter((c) => !c.admin); P.admStash = null; }); if (S.players[S.cur]) S.players[S.cur].retrace = false; }
@@ -2871,12 +2876,15 @@ function adminRender() {
     ${row('tp', '📍', 'Teleport', 'Click any tile on the map: your hero goes there (free)', ADM.tp)}
     ${row('pause', '⏸️', 'Pause', 'Stops the game and the turn timer for everyone', ADM.pause)}
     ${row('bots', '🤖', 'Bots', 'Bots play many games and show the balance numbers', !!BOTS.open)}
+    ${row('pix', '🃏', 'Pixelated', 'Animated 3D cards, also for co-op guests', ADM.pix)}
     <div class="cdx-b clear" role="button" tabindex="0" data-a="clear"><span class="cdx-ic">🧹</span><span class="cdx-t"><b>Clear</b><i>Turn everything above off</i></span><span class="cdx-on"></span></div>`;
   box.querySelectorAll('.cdx-b').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.a;
       if (a === 'bots') { BOTS.open = !BOTS.open; botsRender(); adminRender(); return; }
       if (a === 'pause') { setPause(!ADM.pause); adminRender(); return; }
+      if (a === 'pix') { if (ONL.on && ONL.role === 'guest') return; setPix(!ADM.pix); adminRender(); return; } // merge și în meniu; în co-op doar gazda
+      if (a === 'clear' && (!S || S.over)) { setPix(false); adminRender(); return; }
       if (!S || S.over) return;
       const P = cp();
       if (a === 'tele') { ADM.tele = !ADM.tele; P.retrace = ADM.tele; if (ADM.tele) box.classList.add('hidden'); }
@@ -3077,30 +3085,53 @@ addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preve
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });
 
 // Hover pe un spell sau un tamed monster din panou: o fereastră mare în stânga panoului (mărime fixă).
-function hideHoverPop() { const h = $('hover-pop'); if (h) h.classList.add('hidden'); }
-function wireHoverPop(rowId, build) {
+function hideHoverPop() { clearTimeout(POPT); const h = $('hover-pop'); if (h) h.classList.add('hidden'); }
+// 2 Jan 2027 (Pixelated): la tamed și la portretul eroului, fereastra rămâne 0,2 s după ce iei mouse-ul, ca să ajungi cu el
+// peste carte (animată, se înclină). Când pleci de pe ea, dispare după 0,2 s. Fără Pixelated totul e ca înainte.
+let POPT = 0;
+const popGrace = () => document.body.classList.contains('pix');
+function popLater() { clearTimeout(POPT); POPT = setTimeout(hideHoverPop, 200); }
+function showHoverPop(b, grace) {
+  clearTimeout(POPT);
+  let h = $('hover-pop');
+  if (!h) {
+    h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h);
+    h.addEventListener('mouseenter', () => { if (h.classList.contains('grab')) clearTimeout(POPT); });
+    h.addEventListener('mouseleave', () => { if (h.classList.contains('grab')) popLater(); });
+  }
+  const wasHidden = h.classList.contains('hidden');
+  h.className = (b.desc ? 'bon' : '') + (grace ? ' grab' : '') + (wasHidden ? ' hidden' : '');
+  const html = b.desc
+    ? `<div class="hp-ic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-r" style="color:${b.color}">${b.sub}</div><div class="hp-d">${b.desc}</div>`
+    : `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
+  if (h._html !== html || wasHidden) { h.innerHTML = html; h._html = html; } // aceeași carte: nu o redesenăm (animația merge mai departe)
+  // Un singur loc fix pentru toate (spells, tamed, bonusuri, erou). 2 Jan 2027 (user): pe înălțime la mijlocul blocului
+  // format din rândul Bonuses și rândul Tamed monsters (de la sus-ul lui Bonuses la jos-ul lui Tamed).
+  const a = $('bonus-row').getBoundingClientRect(), c = $('pet-row').getBoundingClientRect();
+  const mid = (a.top + c.bottom) / 2;
+  h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
+  // 25 Dec: cartea stă mereu lângă panou (10 px în stânga lui), nu peste el, la orice mărime a ferestrei.
+  h.style.right = `${Math.max(0, innerWidth - $('panel').getBoundingClientRect().left + 10)}px`;
+  h.classList.remove('hidden');
+}
+function wireHoverPop(rowId, build, grace = false) {
   const row = $(rowId);
   row.addEventListener('mouseover', (e) => {
     const slot = e.target.closest('.slot, .scard');
     const i = slot ? [...row.children].indexOf(slot) : -1;
     const b = slot && slot.classList.contains('empty') ? null : (i >= 0 ? build(i) : null);
     if (!b) return hideHoverPop();
-    let h = $('hover-pop');
-    if (!h) { h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h); }
-    h.className = b.desc ? 'bon' : '';
-    h.innerHTML = b.desc
-      ? `<div class="hp-ic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-r" style="color:${b.color}">${b.sub}</div><div class="hp-d">${b.desc}</div>`
-      : `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
-    // Un singur loc fix pentru toate (spells, tamed, bonusuri): la mijloc între rândul Tamed monsters și rândul Spells.
-    const a = $('pet-row').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
-    const mid = (a.top + a.height / 2 + c.top + c.height / 2) / 2;
-    h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
-    // 25 Dec: cartea stă mereu lângă panou (10 px în stânga lui), nu peste el, la orice mărime a ferestrei.
-    h.style.right = `${Math.max(0, innerWidth - $('panel').getBoundingClientRect().left + 10)}px`;
-    h.classList.remove('hidden');
+    showHoverPop(b, grace && popGrace());
   });
-  row.addEventListener('mouseleave', hideHoverPop);
+  row.addEventListener('mouseleave', () => { if (grace && popGrace()) popLater(); else hideHoverPop(); });
 }
+// Portretul eroului din panou: doar cu Pixelated are fereastra (cartea animată), în același loc ca la tamed.
+$('hero-img').addEventListener('mouseenter', () => {
+  if (!S || !popGrace()) return;
+  const P = cp();
+  showHoverPop({ pic: `<img src="${P.img}" alt="">`, title: P.name, sub: `Class ${P.classKey || ''} · ${P.gender}` }, true);
+});
+$('hero-img').addEventListener('mouseleave', () => { if (popGrace()) popLater(); });
 wireHoverPop('spell-row', (i) => {
   const c = cp().spells[i];
   return c && { pic: spellCardHtml(c, 'zoom'), title: `${ELEMENTS[c.el].name} spell`, sub: `Mana ${c.cost} · Damage ${c.dmg}` };
@@ -3129,7 +3160,7 @@ wireHoverPop('bonus-row', (i) => {
 wireHoverPop('pet-row', (i) => {
   const p = cp().pets[i];
   return p && { pic: `<img src="assets/monsters/${p.key}_cute.webp" alt="">`, title: p.name, sub: `Tamed · +1 die ${PET_DICE[p.zone || 1].join(' ')}` };
-});
+}, true);
 
 // 25 Dec: emoji-urile arată diferit pe Windows; clasa .win permite corecturi mici de centrare doar acolo.
 if (/Win/i.test(navigator.userAgentData?.platform || navigator.platform || '')) document.documentElement.classList.add('win');
@@ -3348,7 +3379,7 @@ const pickIn = (p) => p && { classKey: p.classKey, ch: CLASSES[p.classKey].chara
 function lobbySend() {
   if (!ONL.on || ONL.role !== 'host') return;
   const st = { n: SEL.n, mode: SEL.mode, start: SEL.start, size: SEL.size, turnSec: SEL.turnSec, botLevel: SEL.botLevel, seed: SEL.seed, slots: SEL.slots.map(pickOut),
-    seats: ONL.seats.map((x, i) => i === 0 || !!(x && (x.link || x.bot))), bots: ONL.seats.map((x) => !!(x && x.bot)) };
+    seats: ONL.seats.map((x, i) => i === 0 || !!(x && (x.link || x.bot))), bots: ONL.seats.map((x) => !!(x && x.bot)), pix: !!ADM.pix };
   ONL.seats.forEach((x, i) => { if (x && x.link) x.link.send({ t: 'lobby', st, you: i }); });
 }
 // 23 Dec: un loc e „ocupat” dacă e gazda, un invitat conectat sau un bot. Un invitat plecat din lobby nu mai contează.
@@ -3433,6 +3464,7 @@ setInterval(() => {
 }, 2000);
 function onlineLeave() {
   if (!ONL.on) return;
+  CARD3D.setPix(ADM.pix); // înapoi la steagul propriu (la invitat venea de la gazdă)
   if (NETW.NET.peer) try { NETW.NET.peer.destroy(); } catch (e) { /* gata */ }
   NETW.leaveLink();
   NETW.stopHostMirror();
@@ -3449,6 +3481,7 @@ function onlineJoin(code) {
     if (d.t === 'lobby') {
       const st = d.st;
       ONL.my = d.you; ONL.seatsOn = st.seats; ONL.botsOn = st.bots || [];
+      CARD3D.setPix(!!st.pix); // 2 Jan 2027: cărțile 3D apar la invitat doar dacă gazda are Pixelated bifat
       Object.assign(SEL, { n: st.n, mode: st.mode, start: st.start, size: st.size, turnSec: st.turnSec || 45, botLevel: st.botLevel || 'smart', seed: st.seed });
       const mine = SEL.slots[ONL.my];
       SEL.slots = st.slots.map(pickIn);
