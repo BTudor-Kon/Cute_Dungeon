@@ -3105,9 +3105,9 @@ function showHoverPop(b, grace) {
     ? `<div class="hp-ic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-r" style="color:${b.color}">${b.sub}</div><div class="hp-d">${b.desc}</div>`
     : `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
   if (h._html !== html || wasHidden) { h.innerHTML = html; h._html = html; } // aceeași carte: nu o redesenăm (animația merge mai departe)
-  // Un singur loc fix pentru toate (spells, tamed, bonusuri, erou). 2 Jan 2027 (user): pe înălțime la mijloc între
-  // marginea de sus a portretului eroului și marginea de jos a rândului Spells.
-  const a = $('hero-img').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
+  // Un singur loc fix pentru toate (spells, tamed, bonusuri, erou). 2 Jan 2027 (user): pe înălțime la mijlocul blocului
+  // format din rândul Bonuses și rândul Tamed monsters (de la sus-ul lui Bonuses la jos-ul lui Tamed).
+  const a = $('bonus-row').getBoundingClientRect(), c = $('pet-row').getBoundingClientRect();
   const mid = (a.top + c.bottom) / 2;
   h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
   // 25 Dec: cartea stă mereu lângă panou (10 px în stânga lui), nu peste el, la orice mărime a ferestrei.
