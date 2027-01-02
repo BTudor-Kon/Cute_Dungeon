@@ -23,13 +23,12 @@ function frameOf(t, n, fps, kind) {
 }
 // Unde e poza: cum se animă (always / hover / sel) și dacă se înclină.
 function placeOf(img) {
-  if (img.closest('.bx-t')) return { key: 'bxt', mode: 'hover', tilt: false }; // bestiary, lista: doar animație la hover
-  if (img.closest('.bx-pic')) return { key: 'bx', mode: 'hover', tilt: true }; // bestiary, poza mare
+  if (img.closest('.bx-t')) return null; // bestiary, lista din stânga: fără animație
+  if (img.closest('.bx-pic')) return { key: 'bx', mode: 'always', tilt: true }; // bestiary, cartea deschisă în dreapta: animată + 3D
   if (img.closest('.char-card')) return { key: 'sel', mode: 'sel', tilt: true }; // alegerea eroului: hover sau ales (P1)
-  if (img.id === 'hero-img') return { key: 'hero', mode: 'hover', tilt: true }; // inventar dreapta, exemplul A: la hover
-  if (img.closest('#pet-row .slot') || img.closest('.pcard')) return { key: 'pet', mode: 'always', tilt: true }; // inventar dreapta, exemplul B: mereu
+  if (img.closest('#hover-pop')) return { key: 'pop', mode: 'always', tilt: true }; // panoul din dreapta: cartea mare de la hover (tamed, erou)
   if (img.closest('#modal')) return { key: 'fight', mode: 'always', tilt: true }; // tame / fight
-  return null; // în rest (harta, fețele mici) rămâne poza
+  return null; // în rest (portretul și tamed din panou, harta, fețele mici) rămâne poza
 }
 
 export function boot(doc = document) {

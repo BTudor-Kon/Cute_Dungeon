@@ -860,6 +860,7 @@ h1 { font-size: 46px; margin: 8px 0 0; color: #ffd36b; text-shadow: 0 4px 0 #5a2
 #hover-pop { position: fixed; z-index: 60; right: 410px; width: 175px; height: 298px; box-sizing: border-box; padding: 9px; border-radius: 10px;
   background: rgba(30, 20, 12, .96); border: 2px solid #ffd36b; box-shadow: 0 6px 20px rgba(0,0,0,.65); text-align: center; pointer-events: none; }
 #hover-pop.hidden { display: none; }
+#hover-pop.grab { pointer-events: auto; } /* 2 Jan: Pixelated, mouse-ul poate ajunge pe cartea animată */
 /* Bonus (22 Dec): iconița mare, numele, raritatea și ce face. Aceeași mărime fixă 175x298; textul lung se taie. */
 #hover-pop.bon .hp-ic { height: 96px; margin-top: 18px; font-size: 64px; line-height: 96px; }
 #hover-pop.bon .hp-ic svg { width: 72px; height: 72px; vertical-align: middle; }

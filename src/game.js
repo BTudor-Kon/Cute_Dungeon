@@ -3085,30 +3085,52 @@ addEventListener('click', (e) => { if (dragMoved) { e.stopPropagation(); e.preve
 addEventListener('resize', () => { if (S && !$('game-screen').classList.contains('hidden')) renderBoard(); });
 
 // Hover pe un spell sau un tamed monster din panou: o fereastră mare în stânga panoului (mărime fixă).
-function hideHoverPop() { const h = $('hover-pop'); if (h) h.classList.add('hidden'); }
-function wireHoverPop(rowId, build) {
+function hideHoverPop() { clearTimeout(POPT); const h = $('hover-pop'); if (h) h.classList.add('hidden'); }
+// 2 Jan 2027 (Pixelated): la tamed și la portretul eroului, fereastra rămâne 0,2 s după ce iei mouse-ul, ca să ajungi cu el
+// peste carte (animată, se înclină). Când pleci de pe ea, dispare după 0,2 s. Fără Pixelated totul e ca înainte.
+let POPT = 0;
+const popGrace = () => document.body.classList.contains('pix');
+function popLater() { clearTimeout(POPT); POPT = setTimeout(hideHoverPop, 200); }
+function showHoverPop(b, grace) {
+  clearTimeout(POPT);
+  let h = $('hover-pop');
+  if (!h) {
+    h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h);
+    h.addEventListener('mouseenter', () => { if (h.classList.contains('grab')) clearTimeout(POPT); });
+    h.addEventListener('mouseleave', () => { if (h.classList.contains('grab')) popLater(); });
+  }
+  const wasHidden = h.classList.contains('hidden');
+  h.className = (b.desc ? 'bon' : '') + (grace ? ' grab' : '') + (wasHidden ? ' hidden' : '');
+  const html = b.desc
+    ? `<div class="hp-ic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-r" style="color:${b.color}">${b.sub}</div><div class="hp-d">${b.desc}</div>`
+    : `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
+  if (h._html !== html || wasHidden) { h.innerHTML = html; h._html = html; } // aceeași carte: nu o redesenăm (animația merge mai departe)
+  // Un singur loc fix pentru toate (spells, tamed, bonusuri): la mijloc între rândul Tamed monsters și rândul Spells.
+  const a = $('pet-row').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
+  const mid = (a.top + a.height / 2 + c.top + c.height / 2) / 2;
+  h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
+  // 25 Dec: cartea stă mereu lângă panou (10 px în stânga lui), nu peste el, la orice mărime a ferestrei.
+  h.style.right = `${Math.max(0, innerWidth - $('panel').getBoundingClientRect().left + 10)}px`;
+  h.classList.remove('hidden');
+}
+function wireHoverPop(rowId, build, grace = false) {
   const row = $(rowId);
   row.addEventListener('mouseover', (e) => {
     const slot = e.target.closest('.slot, .scard');
     const i = slot ? [...row.children].indexOf(slot) : -1;
     const b = slot && slot.classList.contains('empty') ? null : (i >= 0 ? build(i) : null);
     if (!b) return hideHoverPop();
-    let h = $('hover-pop');
-    if (!h) { h = document.createElement('div'); h.id = 'hover-pop'; document.body.appendChild(h); }
-    h.className = b.desc ? 'bon' : '';
-    h.innerHTML = b.desc
-      ? `<div class="hp-ic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-r" style="color:${b.color}">${b.sub}</div><div class="hp-d">${b.desc}</div>`
-      : `<div class="hp-pic">${b.pic}</div><div class="hp-t">${b.title}</div><div class="hp-s">${b.sub}</div>`;
-    // Un singur loc fix pentru toate (spells, tamed, bonusuri): la mijloc între rândul Tamed monsters și rândul Spells.
-    const a = $('pet-row').getBoundingClientRect(), c = $('spell-row').getBoundingClientRect();
-    const mid = (a.top + a.height / 2 + c.top + c.height / 2) / 2;
-    h.style.top = `${Math.max(8, Math.min(innerHeight - 306, mid - 149))}px`;
-    // 25 Dec: cartea stă mereu lângă panou (10 px în stânga lui), nu peste el, la orice mărime a ferestrei.
-    h.style.right = `${Math.max(0, innerWidth - $('panel').getBoundingClientRect().left + 10)}px`;
-    h.classList.remove('hidden');
+    showHoverPop(b, grace && popGrace());
   });
-  row.addEventListener('mouseleave', hideHoverPop);
+  row.addEventListener('mouseleave', () => { if (grace && popGrace()) popLater(); else hideHoverPop(); });
 }
+// Portretul eroului din panou: doar cu Pixelated are fereastra (cartea animată), în același loc ca la tamed.
+$('hero-img').addEventListener('mouseenter', () => {
+  if (!S || !popGrace()) return;
+  const P = cp();
+  showHoverPop({ pic: `<img src="${P.img}" alt="">`, title: P.name, sub: `Class ${P.classKey || ''} · ${P.gender}` }, true);
+});
+$('hero-img').addEventListener('mouseleave', () => { if (popGrace()) popLater(); });
 wireHoverPop('spell-row', (i) => {
   const c = cp().spells[i];
   return c && { pic: spellCardHtml(c, 'zoom'), title: `${ELEMENTS[c.el].name} spell`, sub: `Mana ${c.cost} · Damage ${c.dmg}` };
@@ -3137,7 +3159,7 @@ wireHoverPop('bonus-row', (i) => {
 wireHoverPop('pet-row', (i) => {
   const p = cp().pets[i];
   return p && { pic: `<img src="assets/monsters/${p.key}_cute.webp" alt="">`, title: p.name, sub: `Tamed · +1 die ${PET_DICE[p.zone || 1].join(' ')}` };
-});
+}, true);
 
 // 25 Dec: emoji-urile arată diferit pe Windows; clasa .win permite corecturi mici de centrare doar acolo.
 if (/Win/i.test(navigator.userAgentData?.platform || navigator.platform || '')) document.documentElement.classList.add('win');
