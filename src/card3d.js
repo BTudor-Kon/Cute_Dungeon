@@ -23,12 +23,13 @@ function frameOf(t, n, fps, kind) {
 }
 // Unde e poza: cum se animă (always / hover / sel) și dacă se înclină.
 function placeOf(img) {
-  if (img.closest('.bx-t')) return null; // bestiary, lista din stânga: fără animație
+  if (img.closest('.bx-t')) return { key: 'still', mode: 'still', tilt: false }; // bestiary, lista din stânga: pixel art fără animație
   if (img.closest('.bx-pic')) return { key: 'bx', mode: 'always', tilt: true }; // bestiary, cartea deschisă în dreapta: animată + 3D
   if (img.closest('.char-card')) return { key: 'sel', mode: 'sel', tilt: true }; // alegerea eroului: hover sau ales (P1)
   if (img.closest('#hover-pop')) return { key: 'pop', mode: 'always', tilt: true }; // panoul din dreapta: cartea mare de la hover (tamed, erou)
   if (img.closest('#modal')) return { key: 'fight', mode: 'always', tilt: true }; // tame / fight
-  return null; // în rest (portretul și tamed din panou, harta, fețele mici) rămâne poza
+  if (img.id === 'hero-img' || img.closest('#pet-row .slot')) return { key: 'still', mode: 'still', tilt: false }; // panoul din dreapta: pixel art fără animație (animația e în pop-out)
+  return null; // în rest (harta, fețele mici) rămâne poza
 }
 
 export function boot(doc = document) {
@@ -37,7 +38,7 @@ export function boot(doc = document) {
   const pic = (f) => { if (!imgs[f]) { imgs[f] = new win.Image(); imgs[f].src = `assets/card3d/${f}.webp`; } return imgs[f]; };
   if (!doc.getElementById('c3d-css')) {
     const st = doc.createElement('style'); st.id = 'c3d-css';
-    st.textContent = '.c3d-under{visibility:hidden!important}.c3d-host{position:relative}.c3d-iso{isolation:isolate}canvas.c3d{position:absolute;z-index:-1;pointer-events:none;image-rendering:pixelated;transition:none}';
+    st.textContent = '.c3d-under{opacity:0!important}.c3d-host{position:relative}.c3d-iso{isolation:isolate}canvas.c3d{position:absolute;z-index:-1;pointer-events:none;image-rendering:pixelated;transition:none}';
     doc.head.appendChild(st);
   }
   const on = () => doc.body && doc.body.classList.contains('pix');
@@ -89,7 +90,7 @@ export function boot(doc = document) {
     const dpr = Math.min(2, win.devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const sty = `left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${w}px;height:${h}px;border:${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor};border-radius:${cs.borderRadius};box-sizing:content-box;box-shadow:${cs.boxShadow};backface-visibility:${cs.backfaceVisibility};`;
-    const act = place.mode === 'always' || c.on || (place.mode === 'sel' && !!img.closest('.char-card.chosen'));
+    const act = place.mode !== 'still' && (place.mode === 'always' || c.on) || (place.mode === 'sel' && !!img.closest('.char-card.chosen'));
     const k0 = c.clock;
     if (act && !k0.was) k0.t0 = now; // pornește de la primul frame de fiecare dată când începe animația
     k0.was = act;
