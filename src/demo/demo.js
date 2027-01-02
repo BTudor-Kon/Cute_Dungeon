@@ -11,7 +11,7 @@
 //   border with trees, so the tiles join into one small forest. Yards and farms share one fence around them.
 import * as CAVE from './cave.js';
 import * as PROPS from './props.js';
-import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, LURK_CLASS, WATER_LURKER, EYE_RAMPS, ATLAS } from './lurk.js';
+import { LURKERS, LURK_BY_NAME, LURK_SIZE, LURK_ANIM, LURK_CLASS, WATER_LURKER, EYE_RAMPS, ATLAS, ORIG_CUTE, CUTE_LIST, CUTE_WATER } from './lurk.js';
 import * as V from './vox.js';
 
 const T = 128; // one tile = 128 art pixels (8 m, a 2 m hero = 32 px)
@@ -734,7 +734,7 @@ function frame0() {
   g.clearRect(-M, -M, wr.width + 2 * M, wr.height + 2 * M);
   const sx = br.width / b.offsetWidth, sy = br.height / b.offsetHeight;
   const view = ST.cam === 'iso' ? 'iso' : 'top';
-  const items = [], lurks = [];
+  const items = [], lurks = [], cutes = [];
   for (const [k, t] of ST.tiles) {
     const pos = ST.cells.get(k);
     if (!pos || !t.objs) continue;
@@ -751,6 +751,12 @@ function frame0() {
         // 28 Dec: next to the light only small monsters; medium ones a ring further, large ones further still
         const cls = LURK_CLASS[lk.key.split(':')[1]] || 0, far = circle ? d - FOG_LURK : d - 2;
         if (show && far >= (cls === 2 ? (circle ? 1.8 : 2) : cls === 1 ? (circle ? 0.8 : 1) : 0)) lurks.push({ lk, x: X + lk.x * ps, y: Y + lk.y * pv, ps, d: pos.r * T + lk.y, a: faint ? 0.55 : 1 });
+      }
+      // 2 Jan: the cute ones, in the light: only on the tiles right around the hero (not his own tile)
+      const ck = cuteOf(k, t);
+      if (ck) {
+        const [hr, hc] = parseK(heroTk.k), d = Math.max(Math.abs(pos.r - hr), Math.abs(parseK(k)[1] - hc));
+        if (d === 1) cutes.push({ lk: ck, x: X + ck.x * ps, y: Y + ck.y * pv, ps, d: pos.r * T + ck.y, a: 1 });
       }
     }
     if (now - (t.lastBorn || 0) > 850) {
@@ -821,6 +827,7 @@ function frame0() {
     g.drawImage(sp.cv, Math.round(it.x - sp.ox * ps), top, w, h * k);
   }
   ST.lurks = lurks;
+  ST.cutes = cutes.sort((a, b2) => a.lk.rank - b2.lk.rank).slice(0, CUTE_MAX); // at most 3 seen at a time (user)
   drawFogLayer(wr, heroTk, lurks, view, now);
 }
 // the fog canvas: same size as the objects canvas; empty (and not drawn again) while the fog is off
@@ -854,6 +861,21 @@ function lurkerOf(k, t) {
   // 28 Dec: only 3 looks per monster kind (the seed still drives where it walks and when it sleeps), so far fewer pictures to bake
   t.lurk = { key: `lurk:${list[i][0]}:${seed % 3}`, x: 40 + V.H3(r, c, 80) * 48, y: 52 + V.H3(r, c, 81) * 40, seed, z };
   return t.lurk;
+}
+// 2 Jan (user): Original_Cute monsters live in the light next to the hero, rarer than the ones in the dark: about
+// 1 tile in 5 around him has one, and never more than 3 show at once. Neris (a mermaid) only on water tiles.
+const CUTE_MAX = 3, CUTE_P = 0.2;
+function cuteOf(k, t) {
+  if (t.cute !== undefined) return t.cute;
+  const [r, c] = parseK(k), seed = Math.floor(V.H3(r, c, 85) * 90) + 1, rank = V.H3(r, c, 86);
+  t.cute = null;
+  if (t.cell.special) return null;
+  const water = ['pond', 'frozen', 'pool'].includes(t.theme);
+  if (water ? V.H3(r, c, 83) < 0.5 : V.H3(r, c, 83) < CUTE_P) {
+    const name = water ? CUTE_WATER : CUTE_LIST[Math.floor(V.H3(r, c, 84) * CUTE_LIST.length)];
+    t.cute = { name, x: 34 + V.H3(r, c, 87) * 60, y: 56 + V.H3(r, c, 88) * 44, seed, rank, z: t.zone || 1 };
+  }
+  return t.cute;
 }
 // 27 Dec: the fog is a dark overlay with a mask for the light: the night colour, then one ready-made light picture
 // is cut out of it at the hero. The light picture (soft square or soft circle) is made once for each tile size, so the
@@ -921,6 +943,7 @@ function drawFog(g, wr, heroTk, lurks, view, now, off = [0, 0]) {
   }
   // the monsters in the dark: a dim shape, then the eyes glowing on top (moved along while the map slides)
   g.save(); g.translate(off[0], off[1]);
+  for (const C of (ST.cutes || []).slice().sort((a, b) => a.d - b.d)) drawCute(g, C, now);
   lurks.sort((a, b) => a.d - b.d);
   const P = view === 'iso' ? P_ISO : 1;
   for (const L of lurks) {
@@ -1033,8 +1056,8 @@ function drawAtlasLurk(g, L, name, an, now) {
     const w = wormState(A, L.lk.seed, t);
     fr = w.fr; mode = w.mode; flip = w.flip; mv = { x: w.x * 20 * L.ps, y: 0 };
   } else {
-    const st = A.n.s ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
-    mode = A.n[st.mode] ? st.mode : 'w';
+    const st = A.n.s || A.n.i ? lurkState(an, L.lk.seed, t) : { mode: 'w', walkT: t };
+    mode = A.n[st.mode] ? st.mode : st.mode === 's' && A.n.i ? 'i' : 'w'; // 2 Jan: the Original_Horror ones never sleep: idle / magic instead
     fr = atlasBase(A, mode) + Math.floor((t * 5 + L.lk.seed * 3.7) % A.n[mode]); // 5 pictures a second (28 Dec: was 10, too fast)
     mv = lurkMove(name, L, st.walkT * 1000);
     // the ones that walk left and right turn around at each end; the others look one way or the other
@@ -1058,8 +1081,48 @@ function drawAtlasLurk(g, L, name, an, now) {
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * pulse * 0.6);
     g.drawImage(f.eyes, dx, dy, dw, dh);
   }
+  // 2 Jan: the horse's head is its own layer: it drifts a little next to the body, on its own rhythm
+  const hf = A.head && (atlasFrame(A.head, fr, L.lk.z) || L.lk.hf);
+  if (hf) {
+    L.lk.hf = hf;
+    const hx = Math.sin(t * 0.7 + L.lk.seed) * 0.35 * 16 * L.ps, hy = Math.sin(t * 1.1 + L.lk.seed * 2) * 0.2 * 16 * L.ps;
+    g.globalAlpha = 0.8 * L.a; g.drawImage(hf.body, dx + hx, dy + hy, dw, dh);
+    if (mode !== 's' && !(bl < 0.14)) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L.a * 0.4); g.drawImage(hf.glow, dx + hx - hf.pad * k, dy + hy - hf.pad * k, hf.glow.width * k, hf.glow.height * k); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, L.a * 0.6); g.drawImage(hf.eyes, dx + hx, dy + hy, dw, dh); }
+  }
   g.restore();
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+// 2 Jan: an Original_Cute monster in the light: its own colours (only a touch less saturated, and darker in the
+// purple cave zone so it sits in the ground), a soft shadow under it. Same walk / stop / nap day as the fog ones.
+const CUTE_FX = { 1: 'saturate(0.9)', 2: 'saturate(0.88) brightness(0.97)', 3: 'saturate(0.85) brightness(0.86)' };
+function cuteFrame(name, i, z) {
+  const A = ORIG_CUTE[name];
+  let e = ATL.get(name);
+  if (!e) { e = { body: new Image(), ok: 0, frames: new Map() }; e.body.onload = () => { e.ok = 2; ST.dirty = true; }; e.body.src = `assets/demo/lurk/${name}.webp`; ATL.set(name, e); }
+  if (e.ok < 2) return null;
+  const key = i + '|' + z;
+  if (e.frames.has(key)) return e.frames.get(key);
+  const c = document.createElement('canvas'); c.width = A.fw; c.height = A.fh;
+  const x = c.getContext('2d'); x.filter = CUTE_FX[z] || CUTE_FX[1];
+  x.drawImage(e.body, (i % A.cols) * A.fw, Math.floor(i / A.cols) * A.fh, A.fw, A.fh, 0, 0, A.fw, A.fh);
+  e.frames.set(key, c);
+  return c;
+}
+function drawCute(g, C, now) {
+  const name = C.lk.name, A = ORIG_CUTE[name], an = LURK_ANIM[name] || {}, t = now / 1000;
+  if (!A) return;
+  const st = lurkState(an, C.lk.seed, t), mode = A.n[st.mode] ? st.mode : 'w';
+  const fr = atlasBase(A, mode) + Math.floor((t * 5 + C.lk.seed * 3.7) % A.n[mode]);
+  const f = cuteFrame(name, fr, C.lk.z) || C.lk.cf;
+  if (!f) return;
+  C.lk.cf = f;
+  const L = { lk: { seed: C.lk.seed }, ps: C.ps }, mv = lurkMove(name, L, st.walkT * 1000);
+  const k = (A.m * 16 * C.ps) / A.fh, bx = C.x + mv.x, by = C.y + mv.y;
+  g.save(); g.translate(Math.round(bx), Math.round(by)); if (mv.flip) g.scale(-1, 1);
+  g.fillStyle = 'rgba(10, 16, 10, 0.28)'; g.beginPath(); g.ellipse(0, 0, A.fw * k * 0.3, A.fw * k * 0.09, 0, 0, 7); g.fill();
+  g.imageSmoothingEnabled = k < 1;
+  g.drawImage(f, -A.ox * k, -A.oy * k, A.fw * k, A.fh * k);
+  g.restore();
 }
 // 28 Dec: each monster has its own day: it walks (or does its thing), stops and looks around, then falls asleep,
 // and starts again. The ones that fly or float never sleep. walkT = the time spent walking, so a monster that
@@ -1175,4 +1238,6 @@ export function off() {
 export function stats() { return { tiles: ST.tiles.size, sprites: ST.sprites.size, queue: ST.queue.length }; }
 export const __lurkFn = (n, s, f = 0, m = 'w') => (a) => lurkBuild(a, n, s, f, m); // for the test sheet
 // for tests: put a given fog monster on a tile
+// for tests: put a given cute monster on a tile (it shows when the tile is next to the hero)
+export const __setCute = (k, name, seed = 7) => { const t = ST.tiles.get(k); if (t) { t.cute = { name, x: 64, y: 90, seed, rank: 0, z: t.zone || 1 }; ST.dirty = true; } };
 export const __setLurk = (k, name, seed = 7) => { const t = ST.tiles.get(k); if (t) { t.lurk = { key: `lurk:${name}:${seed % 3}`, x: 64, y: 96, seed, z: t.zone || 1 }; ST.dirty = true; } };
